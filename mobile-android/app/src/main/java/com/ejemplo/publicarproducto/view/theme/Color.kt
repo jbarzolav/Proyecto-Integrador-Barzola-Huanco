@@ -3,11 +3,11 @@ package com.ejemplo.publicarproducto.view.theme
 import androidx.compose.ui.graphics.Color
 
 // ============================================================
-// Paleta oficial de PulgaTec (misma que la web frontend-user-web)
+// Paleta oficial de PulgaTec (adaptada para contraste accesible en Android)
 // ============================================================
 
-// Paleta editorial compartida con la web.
-val RojoPulgaTec = Color(0xFFE94B43)
+// El rojo principal conserva la identidad visual con mayor contraste para texto.
+val RojoPulgaTec = Color(0xFFBD3631)
 val RojoPulgaTecOscuro = Color(0xFFA92A27)
 val RojoPulgaTecSuave = Color(0xFFFCE9E6)
 
@@ -15,6 +15,7 @@ val RojoPulgaTecSuave = Color(0xFFFCE9E6)
 val FondoNeutro = Color(0xFFF0EDE6)
 val GrisTexto = Color(0xFF5F605D)
 val GrisBorde = Color(0xFFD8D2C8)
+val GrisBordeInteractivo = Color(0xFF8E8980)
 val GrisTarjeta = Color(0xFFFCFBF8)
 val TextoPrincipal = Color(0xFF181817)
 

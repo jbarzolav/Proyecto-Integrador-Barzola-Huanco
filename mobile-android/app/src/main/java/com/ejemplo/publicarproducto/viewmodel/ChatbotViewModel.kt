@@ -31,10 +31,13 @@ enum class ModoChatbot {
 data class ChatbotMensaje(
     val esUsuario: Boolean,
     val texto: String,
-    val productos: List<ProductoResumenResponse> = emptyList()
+    val productos: List<ProductoResumenResponse> = emptyList(),
+    val esError: Boolean = false
 )
 
 class ChatbotViewModel : ViewModel() {
+
+    private var ultimoIntentoFallido: Pair<ModoChatbot, String>? = null
 
     /** Repositorio del chatbot (se resuelve en cada llamada). */
     private val repositorio: ChatbotRepositorio
@@ -74,16 +77,25 @@ class ChatbotViewModel : ViewModel() {
     fun enviarConsulta(consulta: String) {
         val texto = consulta.trim()
         if (texto.isEmpty() || enviando) return
+        enviar(texto, modo, agregarPregunta = true)
+    }
 
-        val modoConsulta = modo
+    /** Repite únicamente la solicitud fallida, sin duplicar la pregunta en el chat. */
+    fun reintentarUltimaConsulta() {
+        val (modoFallido, consultaFallida) = ultimoIntentoFallido ?: return
+        if (enviando || mensajes.lastOrNull()?.esError != true) return
+        mensajes = mensajes.dropLast(1)
+        enviar(consultaFallida, modoFallido, agregarPregunta = false)
+    }
 
+    private fun enviar(texto: String, modoConsulta: ModoChatbot, agregarPregunta: Boolean) {
         enviando = true
         mensajeError = null
+        ultimoIntentoFallido = null
 
-        mensajes = mensajes + ChatbotMensaje(
-            esUsuario = true,
-            texto = texto
-        )
+        if (agregarPregunta) {
+            mensajes = mensajes + ChatbotMensaje(esUsuario = true, texto = texto)
+        }
 
         viewModelScope.launch {
             try {
@@ -92,10 +104,12 @@ class ChatbotViewModel : ViewModel() {
 
                     is ResultadoApi.Error -> {
                         mensajeError = resultado.mensaje
+                        ultimoIntentoFallido = modoConsulta to texto
 
                         mensajes = mensajes + ChatbotMensaje(
                             esUsuario = false,
-                            texto = "⚠️ ${resultado.mensaje}"
+                            texto = "⚠️ ${resultado.mensaje}",
+                            esError = true
                         )
                     }
                 }
@@ -109,10 +123,12 @@ class ChatbotViewModel : ViewModel() {
                 val errorTexto = "${ChatbotRepositorio.SIN_CONEXION}${e.message}"
 
                 mensajeError = errorTexto
+                ultimoIntentoFallido = modoConsulta to texto
 
                 mensajes = mensajes + ChatbotMensaje(
                     esUsuario = false,
-                    texto = "⚠️ $errorTexto"
+                    texto = "⚠️ $errorTexto",
+                    esError = true
                 )
             } finally {
                 enviando = false

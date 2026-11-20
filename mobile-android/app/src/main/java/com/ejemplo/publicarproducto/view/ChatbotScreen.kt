@@ -12,18 +12,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +40,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -107,10 +118,12 @@ fun ChatbotScreen(
                 .weight(1f),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(viewModel.mensajes) { mensaje ->
+            itemsIndexed(viewModel.mensajes) { indice, mensaje ->
                 BurbujaMensaje(
                     mensaje = mensaje,
-                    onSeleccionarProducto = onSeleccionarProducto
+                    onSeleccionarProducto = onSeleccionarProducto,
+                    mostrarReintento = mensaje.esError && indice == viewModel.mensajes.lastIndex && !viewModel.enviando,
+                    onReintentar = viewModel::reintentarUltimaConsulta
                 )
             }
         }
@@ -126,13 +139,20 @@ fun ChatbotScreen(
                 placeholder = {
                     Text(
                         if (viewModel.modo == ModoChatbot.CONSULTAS_TECNICAS) {
-                            "¿Para qué sirve una protoboard?"
+                            "Escribe tu pregunta..."
                         } else {
-                            "Escribe qué producto buscas..."
+                            "Busca un producto..."
                         }
                     )
                 },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = {
+                    if (consulta.isNotBlank() && !viewModel.enviando) {
+                        viewModel.enviarConsulta(consulta)
+                        consulta = ""
+                    }
+                }),
                 modifier = Modifier.weight(1f)
             )
 
@@ -141,7 +161,10 @@ fun ChatbotScreen(
                     viewModel.enviarConsulta(consulta)
                     consulta = ""
                 },
-                enabled = consulta.isNotBlank() && !viewModel.enviando
+                enabled = consulta.isNotBlank() && !viewModel.enviando,
+                shape = CircleShape,
+                contentPadding = ButtonDefaults.ContentPadding,
+                modifier = Modifier.size(52.dp)
             ) {
                 if (viewModel.enviando) {
                     CircularProgressIndicator(
@@ -152,7 +175,7 @@ fun ChatbotScreen(
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                 } else {
-                    Text("Enviar")
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar consulta")
                 }
             }
         }
@@ -162,7 +185,9 @@ fun ChatbotScreen(
 @Composable
 private fun BurbujaMensaje(
     mensaje: ChatbotMensaje,
-    onSeleccionarProducto: (Long) -> Unit
+    onSeleccionarProducto: (Long) -> Unit,
+    mostrarReintento: Boolean,
+    onReintentar: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -172,37 +197,51 @@ private fun BurbujaMensaje(
             Alignment.Start
         }
     ) {
-        Surface(
-            color = if (mensaje.esUsuario) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            },
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth(0.9f)
-        ) {
-            Column(
-                modifier = Modifier.padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = mensaje.texto,
-                    color = if (mensaje.esUsuario) {
-                        MaterialTheme.colorScheme.onPrimary
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                    fontSize = 14.sp
+        Column(modifier = Modifier.widthIn(max = 320.dp)) {
+            Surface(
+                color = when {
+                    mensaje.esError -> MaterialTheme.colorScheme.errorContainer
+                    mensaje.esUsuario -> MaterialTheme.colorScheme.primary
+                    else -> MaterialTheme.colorScheme.surfaceVariant
+                },
+                shape = RoundedCornerShape(
+                    topStart = 16.dp,
+                    topEnd = 16.dp,
+                    bottomEnd = if (mensaje.esUsuario) 4.dp else 16.dp,
+                    bottomStart = if (mensaje.esUsuario) 16.dp else 4.dp
                 )
-
-                // HU 16 - Tarjetas de productos recomendados.
-                mensaje.productos.forEach { producto ->
-                    TarjetaProducto(
-                        producto = producto,
-                        onClick = {
-                            producto.id?.let(onSeleccionarProducto)
-                        }
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    Text(
+                        text = mensaje.texto,
+                        color = when {
+                            mensaje.esError -> MaterialTheme.colorScheme.onErrorContainer
+                            mensaje.esUsuario -> MaterialTheme.colorScheme.onPrimary
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        fontSize = 16.sp,
+                        lineHeight = 22.sp
                     )
+                    if (mostrarReintento) {
+                        TextButton(onClick = onReintentar) { Text("Reintentar") }
+                    }
+                }
+            }
+
+            // Las tarjetas tienen su propio ancho: no quedan apretadas dentro del texto.
+            if (mensaje.productos.isNotEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    mensaje.productos.forEach { producto ->
+                        TarjetaProducto(
+                            producto = producto,
+                            onClick = { producto.id?.let(onSeleccionarProducto) }
+                        )
+                    }
                 }
             }
         }

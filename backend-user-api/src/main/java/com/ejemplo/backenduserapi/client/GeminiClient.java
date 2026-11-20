@@ -45,8 +45,11 @@ public class GeminiClient {
 
     private static final Logger log = LoggerFactory.getLogger(GeminiClient.class);
 
-    private static final Duration TIMEOUT_CONEXION = Duration.ofSeconds(3);
-    private static final Duration TIMEOUT_RESPUESTA = Duration.ofSeconds(15);
+    private static final Duration TIMEOUT_CONEXION = Duration.ofSeconds(2);
+    // Web y Android esperan 10 y 15 segundos: la cascada debe terminar antes
+    // para que la API pueda responder con el respaldo local si Google tarda.
+    private static final Duration TIEMPO_TOTAL = Duration.ofSeconds(8);
+    private static final Duration TIEMPO_POR_MODELO = Duration.ofSeconds(6);
 
     /** Cascada por defecto: modelo principal y luego el más liviano. */
     private static final String MODELOS_POR_DEFECTO =
@@ -86,10 +89,14 @@ public class GeminiClient {
             return Optional.empty();
         }
 
+        long limite = System.nanoTime() + TIEMPO_TOTAL.toNanos();
         for (String modelo : modelos) {
+            long restante = limite - System.nanoTime();
+            if (restante <= 0) break;
             try {
                 Optional<String> respuesta =
-                        intentarModelo(modelo, systemPrompt, consulta);
+                        intentarModelo(modelo, systemPrompt, consulta,
+                                Duration.ofNanos(Math.min(restante, TIEMPO_POR_MODELO.toNanos())));
 
                 if (respuesta.isPresent()) {
                     return respuesta;
@@ -123,11 +130,12 @@ public class GeminiClient {
     private Optional<String> intentarModelo(
             String modelo,
             String systemPrompt,
-            String consulta
+            String consulta,
+            Duration tiempoMaximo
     ) throws Exception {
 
         HttpRequest peticion = HttpRequest.newBuilder(URI.create(urlPorModelo(modelo)))
-                .timeout(TIMEOUT_RESPUESTA)
+                .timeout(tiempoMaximo)
                 .header("Content-Type", "application/json")
                 .header("x-goog-api-key", apiKey)
                 .POST(HttpRequest.BodyPublishers.ofString(

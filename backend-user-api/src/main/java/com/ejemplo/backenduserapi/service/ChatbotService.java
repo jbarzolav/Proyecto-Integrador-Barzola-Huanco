@@ -187,7 +187,7 @@ public class ChatbotService {
 
         try {
             Optional<String> respuesta =
-                    generarContenidoJson(
+                    geminiClient.generarContenidoJson(
                             instrucciones,
                             consulta
                     );

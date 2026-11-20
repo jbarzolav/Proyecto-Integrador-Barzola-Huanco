@@ -2,6 +2,7 @@
 package com.ejemplo.backenduserapi.service;
 
 import com.ejemplo.backenduserapi.client.GeminiClient;
+import com.ejemplo.backenduserapi.client.NvidiaMiniMaxClient;
 import com.ejemplo.backenduserapi.dto.ChatbotRequest;
 import com.ejemplo.backenduserapi.dto.ChatbotResponse;
 import com.ejemplo.backenduserapi.dto.ProductoResumenResponse;
@@ -38,14 +39,22 @@ public class ChatbotService {
 
     private final ProductoRepository productoRepository;
     private final GeminiClient geminiClient;
+    private final NvidiaMiniMaxClient nvidiaMiniMaxClient;
     private final ObjectMapper mapper = new ObjectMapper();
 
     public ChatbotService(
             ProductoRepository productoRepository,
-            GeminiClient geminiClient
+            GeminiClient geminiClient,
+            NvidiaMiniMaxClient nvidiaMiniMaxClient
     ) {
         this.productoRepository = productoRepository;
         this.geminiClient = geminiClient;
+        this.nvidiaMiniMaxClient = nvidiaMiniMaxClient;
+    }
+
+    private Optional<String> generarContenidoJson(String instrucciones, String consulta) {
+        Optional<String> miniMax = nvidiaMiniMaxClient.generarContenidoJson(instrucciones, consulta);
+        return miniMax.isPresent() ? miniMax : geminiClient.generarContenidoJson(instrucciones, consulta);
     }
 
     // ============================================================
@@ -71,7 +80,7 @@ public class ChatbotService {
         Optional<String> jsonGemini;
 
         try {
-            jsonGemini = geminiClient.generarContenidoJson(
+            jsonGemini = generarContenidoJson(
                     construirSystemPrompt(disponibles),
                     texto
             );

@@ -8,6 +8,7 @@ node_modules/
 dist/
 frontend-user-web/.env.local
 .env
+backend-user-api/ai-secrets.properties
 
 # Python / Django
 __pycache__/

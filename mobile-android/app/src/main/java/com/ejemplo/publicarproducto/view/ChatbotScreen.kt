@@ -22,9 +22,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -146,6 +145,7 @@ fun ChatbotScreen(
                     )
                 },
                 singleLine = true,
+                shape = RoundedCornerShape(18.dp),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = {
                     if (consulta.isNotBlank() && !viewModel.enviando) {
@@ -156,14 +156,13 @@ fun ChatbotScreen(
                 modifier = Modifier.weight(1f)
             )
 
-            Button(
+            FilledIconButton(
                 onClick = {
                     viewModel.enviarConsulta(consulta)
                     consulta = ""
                 },
                 enabled = consulta.isNotBlank() && !viewModel.enviando,
                 shape = CircleShape,
-                contentPadding = ButtonDefaults.ContentPadding,
                 modifier = Modifier.size(52.dp)
             ) {
                 if (viewModel.enviando) {
@@ -175,7 +174,11 @@ fun ChatbotScreen(
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                 } else {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar consulta")
+                    Icon(
+                        Icons.AutoMirrored.Filled.Send,
+                        contentDescription = "Enviar consulta",
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
             }
         }

@@ -72,6 +72,7 @@ fun AppNavegacion(
     val estado = rememberEstadoNavegacion(usuario.id to usuario.rol)
     val pestanasPermitidas = remember(usuario.id, usuario.rol) { pestanasPermitidas(usuario) }
     val puedeComprar = usuario.permisos.contains("COMPRAR")
+    val puedeUsarAsistente = usuario.rol == "CLIENTE" && puedeComprar
     val puedePublicar = usuario.permisos.contains("GESTIONAR_PRODUCTOS")
     val avisoMensaje = avisosConversacionViewModel.avisoMensaje
 
@@ -166,7 +167,7 @@ fun AppNavegacion(
             if (estado.enPantallaPrincipal) {
                 TopAppBar(
                     actions = {
-                        if (estado.pestana != IndicesNavegacion.CHATBOT) {
+                        if (puedeUsarAsistente && estado.pestana != IndicesNavegacion.CHATBOT) {
                             IconButton(onClick = { estado.irA(IndicesNavegacion.CHATBOT) }) {
                                 Icon(Icons.Default.SmartToy, contentDescription = "Chatbot")
                             }
@@ -362,12 +363,18 @@ fun AppNavegacion(
                 )
 
                 // HU 16/17 - chatbot -> detalle del producto sugerido
-                IndicesNavegacion.CHATBOT -> ChatbotScreen(
-                    onSeleccionarProducto = { id ->
-                        estado.abrirProducto(id)
-                    },
-                    modifier = Modifier.padding(padding)
-                )
+                IndicesNavegacion.CHATBOT -> if (puedeUsarAsistente) {
+                    ChatbotScreen(
+                        onSeleccionarProducto = { id -> estado.abrirProducto(id) },
+                        modifier = Modifier.padding(padding)
+                    )
+                } else {
+                    BuscarProductosScreen(
+                        modifier = Modifier.padding(padding),
+                        puedeGuardarFavoritos = puedeComprar,
+                        onSeleccionarProducto = { id -> estado.abrirProducto(id) }
+                    )
+                }
 
                 // HU 23 - Pantalla exclusiva de administración.
                 IndicesNavegacion.ROLES -> AdministrarRolesScreen(

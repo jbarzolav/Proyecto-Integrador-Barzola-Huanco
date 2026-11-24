@@ -34,7 +34,7 @@ class BandejaNotificacionesViewModel : BaseOfflineViewModel() {
 
     // Filtros seleccionados; el preset de fecha se convierte en desde/hasta.
     var tipo by mutableStateOf<String?>(null)
-    var estado by mutableStateOf<String?>(null)
+    var estado by mutableStateOf<String?>("PENDIENTE")
     var presetFecha by mutableStateOf<String?>("todas")
     var pagina by mutableStateOf(0)
 
@@ -48,7 +48,7 @@ class BandejaNotificacionesViewModel : BaseOfflineViewModel() {
         val pagina: Int
     )
 
-    private val filtros = MutableStateFlow(Filtros(null, null, "todas", 0))
+    private val filtros = MutableStateFlow(Filtros(null, "PENDIENTE", "todas", 0))
 
     init {
         // R2 - La identidad del usuario se observa de forma reactiva: cuando
@@ -91,7 +91,7 @@ class BandejaNotificacionesViewModel : BaseOfflineViewModel() {
         cargando = false
         accionando = false
         tipo = null
-        estado = null
+        estado = "PENDIENTE"
         presetFecha = "todas"
         pagina = 0
         filtros.value = Filtros(null, null, "todas", 0)

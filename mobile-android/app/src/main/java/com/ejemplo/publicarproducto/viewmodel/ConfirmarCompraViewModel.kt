@@ -48,6 +48,9 @@ class ConfirmarCompraViewModel : ViewModel() {
     var items by mutableStateOf<List<ItemCarritoResponse>>(emptyList())
         private set
 
+    var imagenesProductos by mutableStateOf<Map<Long, String?>>(emptyMap())
+        private set
+
     var totalCarrito by mutableStateOf(BigDecimal.ZERO)
         private set
 
@@ -94,6 +97,16 @@ class ConfirmarCompraViewModel : ViewModel() {
                         is ResultadoApi.Exito -> {
                             totalCarrito = resultadoTotal.valor.total
                             uiState = ConfirmarCompraUiState.Success
+                            items.mapNotNull { it.productoId }.distinct().forEach { prodId ->
+                                viewModelScope.launch {
+                                    when (val resProd = ProveedorDatos.actual.productos.obtenerDetalleProducto(prodId)) {
+                                        is ResultadoApi.Exito -> {
+                                            imagenesProductos = imagenesProductos + (prodId to resProd.valor.imagenUrl)
+                                        }
+                                        else -> {}
+                                    }
+                                }
+                            }
                         }
                         is ResultadoApi.Error -> {
                             uiState = ConfirmarCompraUiState.Error(

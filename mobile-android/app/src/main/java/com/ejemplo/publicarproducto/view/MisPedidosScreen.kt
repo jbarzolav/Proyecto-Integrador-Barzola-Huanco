@@ -22,8 +22,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,17 +74,52 @@ fun MisPedidosScreen(
                 }
             }
         }
+        var filtrosExpandidos by remember { mutableStateOf(false) }
+
         SelectorFiltro("Estado: todos", viewModel.filtroEstado, listOf(
             "" to "Todos", "REGISTRADO" to "Registrado", "EN_PROCESO" to "En proceso",
             "ENTREGADO" to "Entregado", "CANCELADO" to "Cancelado"
         )) { viewModel.filtroEstado = it }
-        OutlinedTextField(viewModel.filtroDesde, { viewModel.filtroDesde = it.take(10) }, label = { Text("Desde (AAAA-MM-DD)") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(viewModel.filtroHasta, { viewModel.filtroHasta = it.take(10) }, label = { Text("Hasta (AAAA-MM-DD)") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(viewModel.filtroMontoMin, { viewModel.filtroMontoMin = it }, label = { Text("Monto mínimo (S/)") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(viewModel.filtroMontoMax, { viewModel.filtroMontoMax = it }, label = { Text("Monto máximo (S/)") }, modifier = Modifier.fillMaxWidth())
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = viewModel::aplicarFiltros) { Text("Filtrar") }
-            TextButton(onClick = viewModel::limpiarFiltros) { Text("Limpiar") }
+
+        TextButton(onClick = { filtrosExpandidos = !filtrosExpandidos }) {
+            Text(if (filtrosExpandidos) "Ocultar filtros avanzados ▴" else "Filtros avanzados de fecha y monto ▾")
+        }
+
+        if (filtrosExpandidos) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = viewModel.filtroDesde,
+                        onValueChange = { viewModel.filtroDesde = it.take(10) },
+                        label = { Text("Desde") },
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = viewModel.filtroHasta,
+                        onValueChange = { viewModel.filtroHasta = it.take(10) },
+                        label = { Text("Hasta") },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = viewModel.filtroMontoMin,
+                        onValueChange = { viewModel.filtroMontoMin = it },
+                        label = { Text("Mín S/") },
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = viewModel.filtroMontoMax,
+                        onValueChange = { viewModel.filtroMontoMax = it },
+                        label = { Text("Máx S/") },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Button(onClick = viewModel::aplicarFiltros) { Text("Filtrar") }
+                    TextButton(onClick = viewModel::limpiarFiltros) { Text("Limpiar") }
+                }
+            }
         }
         viewModel.errorFiltro?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         // Los filtros se aplican en el ViewModel con FiltrosPedidos.
@@ -110,23 +147,53 @@ private fun PedidoCard(
     var detalleVisible by remember(pedido.idPedido) { mutableStateOf(false) }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("N.º de compra: ${pedido.idPedido ?: "-"}", fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Compra #${pedido.idPedido ?: "-"}", fontWeight = FontWeight.Bold)
+                Text("S/ ${pedido.total?.setScale(2)?.toPlainString() ?: "0.00"}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            }
             Text("Fecha: ${fechaHoraPedidoVisible(pedido.fecha)}")
             Text("Estado: ${estadoPedidoVisible(pedido.estado)}")
             Text("Última actualización: ${fechaHoraPedidoVisible(pedido.fechaActualizacion ?: pedido.fecha)}")
-            Text("Total: S/ ${pedido.total?.setScale(2)?.toPlainString() ?: "0.00"}")
-            TextButton(
-                enabled = viewModel.actualizandoEstadoId == null,
-                onClick = { pedido.idPedido?.let(viewModel::actualizarEstado) }
+            
+            // Contenedor para los botones de acción
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (viewModel.actualizandoEstadoId == pedido.idPedido) "Actualizando..." else "Actualizar estado")
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        modifier = Modifier.weight(1f),
+                        enabled = viewModel.actualizandoEstadoId == null,
+                        onClick = { pedido.idPedido?.let(viewModel::actualizarEstado) }
+                    ) {
+                        Text(if (viewModel.actualizandoEstadoId == pedido.idPedido) "Actualizando..." else "Actualizar")
+                    }
+                    TextButton(
+                        modifier = Modifier.weight(1f),
+                        onClick = { detalleVisible = !detalleVisible }
+                    ) {
+                        Text(if (detalleVisible) "Ocultar" else "Productos")
+                    }
+                    TextButton(
+                        modifier = Modifier.weight(1f),
+                        onClick = { pedido.idPedido?.let(onVerDetalle) }
+                    ) {
+                        Text("Detalle")
+                    }
+                }
             }
-            TextButton(onClick = { detalleVisible = !detalleVisible }) { Text(if (detalleVisible) "Ocultar detalle" else "Ver detalle") }
-            // HU 50 - Pantalla dedicada con productos, precios, subtotales y total.
-            TextButton(onClick = { pedido.idPedido?.let(onVerDetalle) }) { Text("Detalle del pedido") }
-            // HU 59.7 - Cancelar la compra mientras el backend la permita
-            // (solo REGISTRADO). El envío se confirma antes y el botón queda
-            // bloqueado mientras `cancelandoId` esté en vuelo.
+
             if (pedido.estado == "REGISTRADO") {
                 var confirmandoCancelacion by remember(pedido.idPedido) { mutableStateOf(false) }
                 Button(

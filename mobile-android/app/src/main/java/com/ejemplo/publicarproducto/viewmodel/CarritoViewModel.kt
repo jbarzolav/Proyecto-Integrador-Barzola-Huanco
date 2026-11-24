@@ -33,7 +33,13 @@ class CarritoViewModel : ViewModel() {
     private val repositorio: CarritoRepositorio
         get() = ProveedorDatos.actual.carrito
 
+    private val productosRepositorio
+        get() = ProveedorDatos.actual.productos
+
     var items by mutableStateOf<List<ItemCarritoResponse>>(emptyList())
+        private set
+
+    var imagenesProductos by mutableStateOf<Map<Long, String?>>(emptyMap())
         private set
 
     var totalCarrito by mutableStateOf(BigDecimal.ZERO)
@@ -59,6 +65,16 @@ class CarritoViewModel : ViewModel() {
                     items = resultado.valor
                     cargarTotalCarrito()
                     uiState = CarritoUiState.Success
+                    items.mapNotNull { it.productoId }.distinct().forEach { prodId ->
+                        viewModelScope.launch {
+                            when (val resProd = productosRepositorio.obtenerDetalleProducto(prodId)) {
+                                is ResultadoApi.Exito -> {
+                                    imagenesProductos = imagenesProductos + (prodId to resProd.valor.imagenUrl)
+                                }
+                                else -> {}
+                            }
+                        }
+                    }
                 }
 
                 is ResultadoApi.Error -> {

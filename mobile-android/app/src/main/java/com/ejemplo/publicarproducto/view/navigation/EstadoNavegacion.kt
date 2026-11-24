@@ -46,13 +46,22 @@ class EstadoNavegacion {
     var conversacionPendienteId by mutableStateOf<Long?>(null)
         private set
 
+    /** HU 39 - conversación activa en pantalla de consultas. */
+    var conversacionActivaId by mutableStateOf<Long?>(null)
+        private set
+
     /** Las subpantallas ocultan la barra superior y la barra inferior. */
     val enPantallaPrincipal: Boolean
         get() = productoDetalleId == null &&
             productoEnEdicionId == null &&
             !publicando &&
             !confirmandoCompra &&
-            pedidoDetalleId == null
+            pedidoDetalleId == null &&
+            conversacionActivaId == null
+
+    fun abrirConversacionActiva(id: Long?) {
+        conversacionActivaId = id
+    }
 
     fun irA(indice: Int) {
         pestana = indice

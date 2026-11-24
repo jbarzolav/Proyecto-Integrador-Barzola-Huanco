@@ -31,7 +31,7 @@ fun IndicadorOffline(
     rechazo: String? = null,
     modifier: Modifier = Modifier
 ) {
-    if (!sinConexion && pendientes <= 0L && aviso.isNullOrBlank() && rechazo.isNullOrBlank()) return
+    return
 
     Card(
         modifier = modifier.fillMaxWidth(),

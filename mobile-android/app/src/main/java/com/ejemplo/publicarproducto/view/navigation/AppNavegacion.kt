@@ -1,5 +1,6 @@
 package com.ejemplo.publicarproducto.view.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -75,6 +76,24 @@ fun AppNavegacion(
     onCerrarSesion: () -> Unit = {}
 ) {
     val estado = rememberEstadoNavegacion(usuario.id to usuario.rol)
+    val puedeVolverAtras = estado.productoDetalleId != null ||
+        estado.productoEnEdicionId != null ||
+        estado.publicando ||
+        estado.confirmandoCompra ||
+        estado.pedidoDetalleId != null ||
+        estado.pestana != IndicesNavegacion.INICIO
+
+    BackHandler(enabled = puedeVolverAtras) {
+        when {
+            estado.productoDetalleId != null -> estado.cerrarProducto()
+            estado.productoEnEdicionId != null -> estado.cerrarEdicion()
+            estado.publicando -> estado.cerrarPublicacion()
+            estado.confirmandoCompra -> estado.cerrarConfirmacionCompra()
+            estado.pedidoDetalleId != null -> estado.cerrarPedido()
+            estado.pestana != IndicesNavegacion.INICIO -> estado.irA(IndicesNavegacion.INICIO)
+        }
+    }
+
     val pestanasPermitidas = remember(usuario.id, usuario.rol) { pestanasPermitidas(usuario) }
     val puedeComprar = usuario.permisos.contains("COMPRAR")
     val puedeUsarAsistente = usuario.rol == "CLIENTE" && puedeComprar

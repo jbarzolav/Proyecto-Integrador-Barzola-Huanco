@@ -14,6 +14,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.ViewModelStore
@@ -90,19 +94,27 @@ fun ConsultasScreen(esVendedor: Boolean, modifier: Modifier = Modifier,
         model.iniciarSondeo()
         onStopOrDispose { model.detenerSondeo() }
     }
-    val seleccion = model.conversacionSeleccionada
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+    val abierta = model.conversaciones.find { it.idConversacion == model.conversacionSeleccionada }
+    BackHandler(enabled = abierta != null) { if (!model.enviando) model.seleccionarConversacion(null) }
+    Column(modifier.fillMaxSize().imePadding().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Consultas", style = MaterialTheme.typography.headlineSmall)
-        Button(onClick = { model.cargar(true) }, enabled = !model.cargando && !model.enviando) { Text("Actualizar consultas") }
-        if (model.cargando) CircularProgressIndicator()
-        model.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (abierta == null) Text("Consultas", modifier = Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+            else TextButton(onClick = { model.seleccionarConversacion(null) }, enabled = !model.enviando, modifier = Modifier.weight(1f)) { Text("Volver a consultas") }
+            TextButton(onClick = { model.cargar(true) }, enabled = !model.cargando && !model.enviando) { Text("Actualizar") }
+        }
+        if (model.cargando) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (abierta == null || !esVendedor) model.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (abierta == null) {
+        Text(if (esVendedor) "Consultas sobre tus publicaciones" else "Tus conversaciones sobre productos", style = MaterialTheme.typography.titleSmall)
         if (!model.cargando && model.error == null && model.conversaciones.isEmpty()) Text("Aún no tienes consultas.")
-        model.conversaciones.forEach { c ->
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(model.conversaciones, key = { it.idConversacion }) { c ->
             // HU 40 - Cada conversacion muestra el producto al que pertenece
             // (imagen y nombre) para mantener el contexto de la consulta.
-            TextButton(onClick = { model.seleccionarConversacion(c.idConversacion) }, enabled = !model.enviando) {
-                Row(verticalAlignment = Alignment.CenterVertically,
+            Card(onClick = { model.seleccionarConversacion(c.idConversacion) }, enabled = !model.enviando,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val imagen = ConfiguracionServidor.urlImagen(c.productoImagenUrl)
                     if (imagen != null) {
@@ -116,14 +128,18 @@ fun ConsultasScreen(esVendedor: Boolean, modifier: Modifier = Modifier,
                         }
                     }
                     Column {
-                        Text("Consulta #${c.idConversacion} — ${c.productoNombre}")
-                        Text(c.ultimoMensaje?.contenido ?: "Sin mensajes", maxLines = 1)
+                        Text(c.productoNombre, style = MaterialTheme.typography.titleSmall)
+                        Text(c.ultimoMensaje?.contenido ?: "Sin mensajes", maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Consulta #${c.idConversacion}", style = MaterialTheme.typography.labelSmall)
                         if (c.productoDisponible == false) Text("Producto ya no disponible", color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
         }
-        model.conversaciones.find { it.idConversacion == seleccion }?.let { c ->
+        }
+        } else {
+            val c = abierta
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val imagen = ConfiguracionServidor.urlImagen(c.productoImagenUrl)
@@ -146,6 +162,7 @@ fun ConsultasScreen(esVendedor: Boolean, modifier: Modifier = Modifier,
                     }
                 }
             }
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (model.tieneMensajesAnteriores) {
                 TextButton(onClick = { model.cargarMensajes(c.idConversacion, model.paginaMensajes + 1) },
                     enabled = !model.cargandoMensajes) {
@@ -155,8 +172,16 @@ fun ConsultasScreen(esVendedor: Boolean, modifier: Modifier = Modifier,
             if (model.cargandoMensajes) CircularProgressIndicator()
             model.errorMensajes?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             model.mensajes.forEach { m ->
-                Text("${m.emisorRol} · ${m.fecha}")
-                Text(m.contenido)
+                val propio = m.emisorRol == (if (esVendedor) "VENDEDOR" else "CLIENTE")
+                Surface(modifier = Modifier.align(if (propio) Alignment.End else Alignment.Start).fillMaxWidth(0.88f),
+                    shape = MaterialTheme.shapes.medium,
+                    color = if (propio) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface) {
+                    Column(Modifier.padding(10.dp)) {
+                        Text("${m.emisorRol} · ${fechaHoraPedidoVisible(m.fecha)}", style = MaterialTheme.typography.labelSmall)
+                        Text(m.contenido, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
             }
             if (esVendedor) {
                 Text("Responder consulta")

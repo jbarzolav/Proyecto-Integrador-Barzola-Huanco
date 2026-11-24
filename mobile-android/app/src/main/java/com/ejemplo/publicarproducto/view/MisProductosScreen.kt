@@ -7,6 +7,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -75,7 +82,10 @@ fun MisProductosScreen(
         )
 
         Text(
-            text = "Edita, retira o destaca tus publicaciones",
+            text = if (viewModel.uiState == MisProductosUiState.Success) {
+                val cantidad = viewModel.productos.size
+                if (cantidad == 1) "1 publicación · Retira desde Editar" else "$cantidad publicaciones · Retira desde Editar"
+            } else "Inventario de publicaciones",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -107,6 +117,7 @@ fun MisProductosScreen(
                     }
                 } else {
                     LazyColumn(
+                        contentPadding = PaddingValues(bottom = 80.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(
@@ -115,6 +126,8 @@ fun MisProductosScreen(
                         ) { producto ->
                             ProductoItem(
                                 producto = producto,
+                                guardando = viewModel.guardando(producto.id),
+                                error = viewModel.errorDestacado(producto.id),
                                 onEditar = {
                                     producto.id?.let(onEditarProducto)
                                 },
@@ -193,6 +206,8 @@ private fun InsigniaDestacado() {
 @Composable
 private fun ProductoItem(
     producto: ProductoResponse,
+    guardando: Boolean,
+    error: String?,
     onEditar: () -> Unit,
     onVerDetalle: () -> Unit,
     onDestacar: (Boolean) -> Unit = {}
@@ -215,77 +230,48 @@ private fun ProductoItem(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
 
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             ConfiguracionServidor.urlImagen(producto.imagenUrl)?.let { urlImagen ->
                 AsyncImage(
                     model = urlImagen,
                     contentDescription = "Imagen de ${producto.nombre.orEmpty()}",
-                    contentScale = ContentScale.Crop,
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp)
+                        .size(64.dp)
                         .clip(MaterialTheme.shapes.medium)
                 )
             }
 
-            // Insignias: destacado + estado del producto
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(producto.nombre.orEmpty(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text("S/ ${producto.precio ?: "0.00"} · Stock: ${producto.stock ?: 0}", style = MaterialTheme.typography.bodyMedium)
+            }
+            var menu by remember(producto.id) { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { menu = true }, enabled = producto.id != null) {
+                    Icon(Icons.Default.MoreVert, "Opciones de ${producto.nombre.orEmpty()}")
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text("Ver detalle") }, onClick = { menu = false; onVerDetalle() })
+                    DropdownMenuItem(text = { Text(if (producto.esDestacado) "Quitar destacado" else "Destacar (Premium)") },
+                        enabled = !guardando, onClick = { menu = false; onDestacar(!producto.esDestacado) })
+                }
+            }
+            }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (producto.esDestacado) {
-                    InsigniaDestacado()
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    InsigniaEstado(producto.estado.orEmpty())
+                    if (producto.esDestacado) InsigniaDestacado()
                 }
-
-                InsigniaEstado(producto.estado.orEmpty())
-            }
-
-            Text(
-                text = producto.nombre.orEmpty(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            // Precio en verde de marca, jerarquía alta
-            Text(
-                text = "S/ ${producto.precio ?: "0.00"}",
-                style = MaterialTheme.typography.titleLarge,
-                color = VerdePrecio,
-                fontWeight = FontWeight.Bold
-            )
-
-            Text(
-                text = "Stock: ${producto.stock ?: 0}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            // Acciones alineadas en fila
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = onVerDetalle,
-                    enabled = producto.id != null,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Ver detalle")
-                }
-
-                Button(
-                    onClick = onEditar,
-                    enabled = producto.id != null,
-                    modifier = Modifier.weight(1f)
-                ) {
+                OutlinedButton(onClick = onEditar, enabled = producto.id != null) {
                     Text("Editar")
                 }
             }
-
-            // HU 19 - gestionar el destacado: activar o desactivar (Premium)
-            OutlinedButton(
-                onClick = { onDestacar(!producto.esDestacado) },
-                enabled = producto.id != null,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(if (producto.esDestacado) "Quitar destacado" else "Destacar (Premium)")
-            }
+            if (guardando) Text("Guardando destacado…", style = MaterialTheme.typography.bodySmall)
+            if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

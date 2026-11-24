@@ -1,6 +1,11 @@
 package com.ejemplo.publicarproducto.view.navigation
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -167,11 +172,6 @@ fun AppNavegacion(
             if (estado.enPantallaPrincipal) {
                 TopAppBar(
                     actions = {
-                        if (puedeUsarAsistente && estado.pestana != IndicesNavegacion.CHATBOT) {
-                            IconButton(onClick = { estado.irA(IndicesNavegacion.CHATBOT) }) {
-                                Icon(Icons.Default.SmartToy, contentDescription = "Chatbot")
-                            }
-                        }
                         // HU 53/54 - bandeja de notificaciones como campanita
                         // en la esquina (antes era un enlace de texto).
                         IconButton(onClick = { estado.irA(IndicesNavegacion.NOTIFICACIONES) }) {
@@ -428,6 +428,19 @@ fun AppNavegacion(
                         estado.abrirProducto(id)
                     }
                 )
+            }
+        }
+        if (puedeUsarAsistente && estado.enPantallaPrincipal && estado.pestana != IndicesNavegacion.CHATBOT) {
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.CenterEnd) {
+                Surface(
+                    shape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shadowElevation = 2.dp
+                ) {
+                    IconButton(onClick = { estado.irA(IndicesNavegacion.CHATBOT) }, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Default.SmartToy, contentDescription = "Abrir asistente")
+                    }
+                }
             }
         }
     }

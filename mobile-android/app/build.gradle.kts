@@ -19,8 +19,8 @@ android {
         // AUD-33 - URL base del backend (Spring) y del backend de administración
         // (Django). Se pueden sobreescribir por variante de compilación sin
         // tocar el código fuente. Los valores son los de siempre.
-        buildConfigField("String", "BASE_URL", "\"http://10.0.2.2:9000/\"")
-        buildConfigField("String", "ADMIN_BASE_URL", "\"http://10.0.2.2:8001/\"")
+        buildConfigField("String", "BASE_URL", "\"http://localhost:9000/\"")
+        buildConfigField("String", "ADMIN_BASE_URL", "\"http://localhost:8001/\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // ---------------------------------------------------------------

@@ -28,7 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -53,8 +53,31 @@ fun PedidosRecibidosScreen(
     LaunchedEffect(Unit) {
         if (viewModel.pedidos.isEmpty() && !viewModel.cargando) viewModel.cargar()
     }
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Pedidos recibidos", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    var mostrarFiltros by rememberSaveable { mutableStateOf(false) }
+    var mostrarAvisos by rememberSaveable { mutableStateOf(false) }
+    val resultados = viewModel.pedidosFiltrados
+    val activos = viewModel.filtrosAplicados
+    val resumen = listOfNotNull(
+        activos.estado.takeIf { it.isNotBlank() }?.let(::estadoPedidoVisible),
+        activos.desde.takeIf { it.isNotBlank() }?.let { "Desde $it" },
+        activos.hasta.takeIf { it.isNotBlank() }?.let { "Hasta $it" },
+        activos.productoId.takeIf { it.isNotBlank() }?.let { id ->
+            viewModel.pedidos.asSequence().flatMap { it.productos.asSequence() }
+                .firstOrNull { it.idProducto?.toString() == id }?.nombreProducto ?: "Producto #$id"
+        }
+    )
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Pedidos recibidos", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                if (!viewModel.cargando && viewModel.error == null) Text(if (resultados.size == 1) "1 pedido" else "${resultados.size} pedidos", style = MaterialTheme.typography.bodySmall)
+            }
+            OutlinedButton(onClick = { mostrarFiltros = !mostrarFiltros }) { Text(if (mostrarFiltros) "Ocultar filtros" else "Filtrar") }
+        }
+        if (resumen.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(resumen.joinToString(" · "), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = viewModel::limpiarFiltros) { Text("Limpiar") }
+        }
         // Mejora técnica Offline First: modo sin conexión, pendientes y avisos.
         IndicadorOffline(
             sinConexion = viewModel.sinConexion,
@@ -62,17 +85,22 @@ fun PedidosRecibidosScreen(
             aviso = viewModel.avisoSincronizacion,
             rechazo = viewModel.rechazoSincronizacion
         )
-        viewModel.notificaciones.filter { it.tipo == "NUEVA_COMPRA" }.forEach { aviso ->
+        val avisos = viewModel.notificaciones.filter { it.tipo == "NUEVA_COMPRA" }
+        if (avisos.isNotEmpty()) TextButton(onClick = { mostrarAvisos = !mostrarAvisos }) {
+            Text(if (mostrarAvisos) "Ocultar avisos" else "Avisos de compra (${avisos.size})")
+        }
+        if (mostrarAvisos) avisos.forEach { aviso ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(resumenNotificacionVisible(aviso), fontWeight = FontWeight.SemiBold)
                     Text(fechaHoraPedidoVisible(aviso.fecha))
                     aviso.idPedido?.let { id ->
-                        TextButton(onClick = { viewModel.enfocarPedido(id) }) { Text("Ver pedido recibido") }
+                        TextButton(onClick = { viewModel.enfocarPedido(id); mostrarAvisos = false }) { Text("Ver pedido recibido") }
                     }
                 }
             }
         }
+        if (mostrarFiltros) {
         SelectorFiltro("Estado: todos", viewModel.estadoFiltro, listOf(
             "" to "Todos", "REGISTRADO" to "Registrado", "EN_PROCESO" to "En proceso",
             "ENTREGADO" to "Entregado", "CANCELADO" to "Cancelado"
@@ -84,10 +112,11 @@ fun PedidosRecibidosScreen(
             .mapNotNull { producto -> producto.idProducto?.let { it.toString() to producto.nombreProducto.orEmpty() } }
         SelectorFiltro("Producto: todos", viewModel.productoIdFiltro, listOf("" to "Todos") + opcionesProducto) { viewModel.cambiarProductoIdFiltro(it) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = viewModel::aplicarFiltros) { Text("Filtrar") }
+            Button(onClick = { viewModel.aplicarFiltros(); if (viewModel.errorFiltro == null) mostrarFiltros = false }) { Text("Aplicar filtros") }
             TextButton(onClick = viewModel::limpiarFiltros) { Text("Limpiar") }
         }
         viewModel.errorFiltro?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        }
         viewModel.mensaje?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
         when {
             viewModel.cargando -> CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
@@ -96,9 +125,9 @@ fun PedidosRecibidosScreen(
                 Button(onClick = viewModel::cargar, modifier = Modifier.fillMaxWidth()) { Text("Reintentar") }
             }
             viewModel.pedidos.isEmpty() -> Text("Aún no tienes pedidos que incluyan tus productos.")
-            viewModel.pedidosFiltrados.isEmpty() -> Text("No hay pedidos que coincidan con los filtros.")
-            else -> viewModel.pedidosFiltrados.sortedByDescending { it.idPedido == viewModel.pedidoEnfocadoId }
-                .forEach { pedido -> PedidoRecibidoCard(pedido, viewModel) }
+            resultados.isEmpty() -> Text("No hay pedidos que coincidan con los filtros.")
+            else -> resultados.sortedByDescending { it.idPedido == viewModel.pedidoEnfocadoId }
+                .forEach { pedido -> androidx.compose.runtime.key(pedido.idPedido) { PedidoRecibidoCard(pedido, viewModel) } }
         }
     }
 }
@@ -108,6 +137,7 @@ private fun PedidoRecibidoCard(pedido: PedidoVendedorResponse, viewModel: Pedido
     var menuAbierto by remember(pedido.idPedido) { mutableStateOf(false) }
     var seleccionado by remember(pedido.idPedido) { mutableStateOf("") }
     val permitidos = pedido.estadosPermitidos.orEmpty()
+    var detalle by rememberSaveable(pedido.idPedido) { mutableStateOf(false) }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -124,6 +154,9 @@ private fun PedidoRecibidoCard(pedido: PedidoVendedorResponse, viewModel: Pedido
                     color = MaterialTheme.colorScheme.primary
                 )
             }
+            Text("Total de tus productos: S/ ${pedido.total.setScale(2).toPlainString()}", fontWeight = FontWeight.SemiBold)
+            TextButton(onClick = { detalle = !detalle }) { Text(if (detalle) "Ocultar detalle" else "Ver detalle") }
+            if (detalle) {
             Text("Última actualización: ${fechaHoraPedidoVisible(pedido.fechaActualizacion ?: pedido.fecha)}")
             pedido.productos.forEach { producto ->
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -131,7 +164,7 @@ private fun PedidoRecibidoCard(pedido: PedidoVendedorResponse, viewModel: Pedido
                     Text("S/ ${producto.subtotal?.setScale(2)?.toPlainString() ?: "0.00"}")
                 }
             }
-            Text("Total de tus productos: S/ ${pedido.total.setScale(2).toPlainString()}", fontWeight = FontWeight.SemiBold)
+            }
 
             if (permitidos.isNotEmpty()) {
                 Box {
@@ -139,7 +172,7 @@ private fun PedidoRecibidoCard(pedido: PedidoVendedorResponse, viewModel: Pedido
                         onClick = { menuAbierto = true },
                         enabled = viewModel.guardandoId == null
                     ) {
-                        Text(if (seleccionado.isBlank()) "Seleccionar estado" else estadoPedidoVisible(seleccionado))
+                        Text(if (seleccionado !in permitidos) "Cambiar estado" else estadoPedidoVisible(seleccionado))
                     }
                     DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
                         permitidos.forEach { estado ->
@@ -153,7 +186,7 @@ private fun PedidoRecibidoCard(pedido: PedidoVendedorResponse, viewModel: Pedido
                         }
                     }
                 }
-                Button(
+                if (seleccionado in permitidos) Button(
                     onClick = { viewModel.actualizarEstado(pedido.idPedido, seleccionado) },
                     enabled = seleccionado.isNotBlank() && viewModel.guardandoId == null,
                     modifier = Modifier.fillMaxWidth()

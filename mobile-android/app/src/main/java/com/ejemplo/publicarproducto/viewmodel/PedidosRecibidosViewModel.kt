@@ -43,7 +43,8 @@ class PedidosRecibidosViewModel : BaseOfflineViewModel() {
         private set
     var productoIdFiltro by mutableStateOf("")
         private set
-    private var filtrosAplicados by mutableStateOf(FiltrosVentas())
+    var filtrosAplicados by mutableStateOf(FiltrosVentas())
+        private set
     var errorFiltro by mutableStateOf<String?>(null)
         private set
     val pedidosFiltrados: List<PedidoVendedorResponse>

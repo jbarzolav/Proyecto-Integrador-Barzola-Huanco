@@ -48,15 +48,29 @@ public class Pedido {
     public String getEstadoReembolso() { return estadoReembolso; }
     public void setEstadoReembolso(String valor) { estadoReembolso=valor; }
 
-    public void iniciarCheckout(Long vendedor) {
+    // Cobro estilo inDrive: Yape (comprobante con código de operación) o efectivo al entregar.
+    // Nulo en los pedidos históricos, igual que codigoPedido.
+    @Column(length = 20)
+    private String metodoPago;
+    @Column(length = 40)
+    private String codigoOperacion;
+    private LocalDateTime fechaPago;
+
+    public void iniciarCheckout(Long vendedor, String metodo) {
         codigoPedido = java.util.UUID.randomUUID().toString();
         vendedorId = vendedor;
+        metodoPago = metodo;
         renovarReserva();
     }
     public void renovarReserva() {
-        estadoPago = "PENDIENTE";
+        estadoPago = estadoPendientePago();
+        codigoOperacion = null;
         referenciaPago = java.util.UUID.randomUUID().toString();
         reservaHasta = LocalDateTime.now().plusMinutes(15);
+    }
+    /** Estado de pago que espera el cobro según el método elegido. */
+    public String estadoPendientePago() {
+        return "EFECTIVO".equals(metodoPago) ? "PENDIENTE_EFECTIVO" : "PENDIENTE_YAPE";
     }
     public String getCodigoPedido() { return codigoPedido; }
     public Long getVendedorId() { return vendedorId; }
@@ -64,6 +78,12 @@ public class Pedido {
     public void setEstadoPago(String valor) { estadoPago = valor; }
     public String getReferenciaPago() { return referenciaPago; }
     public LocalDateTime getReservaHasta() { return reservaHasta; }
+    public String getMetodoPago() { return metodoPago; }
+    public void setMetodoPago(String valor) { metodoPago = valor; }
+    public String getCodigoOperacion() { return codigoOperacion; }
+    public void setCodigoOperacion(String valor) { codigoOperacion = valor; }
+    public LocalDateTime getFechaPago() { return fechaPago; }
+    public void setFechaPago(LocalDateTime valor) { fechaPago = valor; }
 
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<DetallePedido> detalles = new ArrayList<>();

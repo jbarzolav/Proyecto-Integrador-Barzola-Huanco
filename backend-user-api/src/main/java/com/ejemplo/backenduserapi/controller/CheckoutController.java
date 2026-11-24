@@ -10,9 +10,9 @@ import org.springframework.web.bind.annotation.*;
 public class CheckoutController {
     private final CheckoutService checkout;
     public CheckoutController(CheckoutService checkout) { this.checkout=checkout; }
-    public record Seleccion(Long vendedorId,List<Long> itemIds) {}
+    public record Seleccion(Long vendedorId,List<Long> itemIds,String metodoPago) {}
     @PostMapping public CheckoutService.Vista iniciar(@RequestAttribute("usuarioSesion") Usuario u,@RequestBody Seleccion s) {
-        return checkout.iniciar(u,s.vendedorId(),s.itemIds());
+        return checkout.iniciar(u,s.vendedorId(),s.itemIds(),s.metodoPago());
     }
     @GetMapping("/{id}") public CheckoutService.Vista ver(@PathVariable Long id,@RequestAttribute("usuarioSesion") Usuario u) {return checkout.consultar(id,u);}
     @PostMapping("/{id}/reintentar") public CheckoutService.Vista reintentar(@PathVariable Long id,@RequestAttribute("usuarioSesion") Usuario u) {return checkout.reintentar(id,u);}

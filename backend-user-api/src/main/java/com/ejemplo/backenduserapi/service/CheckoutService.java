@@ -21,10 +21,11 @@ public class CheckoutService {
     public record Linea(Long productoId, int cantidad, BigDecimal precioUnitario) {}
     public record Vista(Long idPedido, String codigoPedido, Long clienteId, Long vendedorId, String moneda,
             BigDecimal total, String estadoPago, String estadoEntrega, String referencia, LocalDateTime reservaHasta,
-            String estadoReembolso, List<Linea> lineas) {}
+            String estadoReembolso, String metodoPago, String codigoOperacion, LocalDateTime fechaPago, List<Linea> lineas) {}
     public static Vista vista(Pedido p) {
         return new Vista(p.getId(),p.getCodigoPedido(),p.getClienteId(),p.getVendedorId(),"PEN",p.getTotal(),
-                p.getEstadoPago(),p.getEstado(),p.getReferenciaPago(),p.getReservaHasta(),p.getEstadoReembolso(),p.getDetalles().stream()
+                p.getEstadoPago(),p.getEstado(),p.getReferenciaPago(),p.getReservaHasta(),p.getEstadoReembolso(),
+                p.getMetodoPago(),p.getCodigoOperacion(),p.getFechaPago(),p.getDetalles().stream()
                 .map(d->new Linea(d.getProducto().getId(),d.getCantidad(),d.getPrecioUnitario())).toList());
     }
     public Pedido propio(Long id, Usuario u) {
@@ -34,20 +35,29 @@ public class CheckoutService {
         if (p.getCodigoPedido()==null) throw new ResponseStatusException(CONFLICT,"Pedido sin checkout");
         return p;
     }
-    public Vista iniciar(Usuario u, Long vendedor, List<Long> ids) {
+    public Vista iniciar(Usuario u, Long vendedor, List<Long> ids, String metodoPago) {
         if (ids==null || ids.isEmpty() || ids.contains(null) || new HashSet<>(ids).size()!=ids.size())
             throw new ResponseStatusException(BAD_REQUEST,"Selección de carrito inválida");
+        String metodo = normalizarMetodo(metodoPago);
         em.find(Usuario.class,u.getId(),LockModeType.PESSIMISTIC_WRITE);
         List<ItemCarrito> items = em.createQuery("select i from ItemCarrito i where i.carrito.clienteId=:cliente and i.id in :ids order by i.producto.id",ItemCarrito.class)
                 .setParameter("cliente",u.getId()).setParameter("ids",ids).setLockMode(LockModeType.PESSIMISTIC_WRITE).getResultList();
         if (items.size()!=ids.size() || items.stream().anyMatch(i->!Objects.equals(i.getProducto().getVendedorId(),vendedor)))
             throw new ResponseStatusException(BAD_REQUEST,"Selecciona productos propios del carrito y de un solo vendedor");
-        Pedido p = new Pedido(u.getId(),LocalDateTime.now()); p.iniciarCheckout(vendedor);
+        Pedido p = new Pedido(u.getId(),LocalDateTime.now()); p.iniciarCheckout(vendedor, metodo);
         for (var i:items) {
             var d=new DetallePedido(p,i.getProducto(),i.getCantidad(),i.getPrecioUnitario());
             d.setItemOrigenId(i.getId()); p.getDetalles().add(d); p.setTotal(p.getTotal().add(d.getSubtotal()));
         }
         validarReserva(p); em.persist(p); return vista(p);
+    }
+    /** Yape o efectivo: cualquier otro valor se rechaza antes de tocar el carrito. */
+    static String normalizarMetodo(String metodoPago) {
+        String metodo = metodoPago == null ? "" : metodoPago.trim().toUpperCase(Locale.ROOT);
+        if (metodo.isEmpty()) return "YAPE";
+        if (!Set.of("YAPE","EFECTIVO").contains(metodo))
+            throw new ResponseStatusException(BAD_REQUEST,"Método de pago no admitido: usa YAPE o EFECTIVO");
+        return metodo;
     }
     void validarReserva(Pedido p) {
         for (var d:p.getDetalles().stream().sorted(Comparator.comparing(x->x.getProducto().getId())).toList()) {
@@ -58,8 +68,10 @@ public class CheckoutService {
     }
     public Vista reintentar(Long id, Usuario u) {
         Pedido p=propio(id,u);
-        if ("PENDIENTE".equals(p.getEstadoPago()) && p.getReservaHasta().isAfter(LocalDateTime.now())) return vista(p);
-        if (!Set.of("PENDIENTE","RECHAZADO").contains(p.getEstadoPago())) throw new ResponseStatusException(CONFLICT,"No admite reintento");
+        if (Set.of("PENDIENTE","PENDIENTE_YAPE","PENDIENTE_EFECTIVO").contains(p.getEstadoPago())
+                && p.getReservaHasta()!=null && p.getReservaHasta().isAfter(LocalDateTime.now())) return vista(p);
+        if (!Set.of("PENDIENTE","RECHAZADO","PENDIENTE_YAPE","PENDIENTE_EFECTIVO").contains(p.getEstadoPago()))
+            throw new ResponseStatusException(CONFLICT,"No admite reintento");
         validarReserva(p); p.renovarReserva(); return vista(p);
     }
     public Vista consultar(Long id, Usuario u) { return vista(propio(id,u)); }

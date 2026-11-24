@@ -103,7 +103,7 @@ public class EstadoPedidoService {
         Pedido pedido = pedidoDelComprador(idPedido, comprador);
         if (pedido.getCodigoPedido()!=null) {
             bloquear(pedido, "El intento está cerrado. Un cobro aprobado requiere reembolso.");
-            if (!java.util.Set.of("PENDIENTE","RECHAZADO").contains(pedido.getEstadoPago()))
+            if (!java.util.Set.of("PENDIENTE","RECHAZADO","PENDIENTE_YAPE","PENDIENTE_EFECTIVO").contains(pedido.getEstadoPago()))
                 throw error(HttpStatus.CONFLICT,"El intento está cerrado. Un cobro aprobado requiere reembolso.");
             pedido.setEstadoPago("CANCELADO");
         }

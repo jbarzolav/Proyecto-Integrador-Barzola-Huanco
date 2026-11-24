@@ -1,6 +1,7 @@
 package com.ejemplo.backenduserapi.service;
 
 import com.ejemplo.backenduserapi.entity.*;
+import com.ejemplo.backenduserapi.exception.ExperienciaCompraException;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -8,7 +9,6 @@ import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 import static org.springframework.http.HttpStatus.*;
 
 /**
@@ -33,7 +33,6 @@ import static org.springframework.http.HttpStatus.*;
 @Transactional(isolation = Isolation.READ_COMMITTED)
 public class PagoService {
     @PersistenceContext private EntityManager em;
-    private final CheckoutService checkout;
     private final AlertaStockService alertas;
     private final NotificacionService avisos;
 
@@ -41,8 +40,7 @@ public class PagoService {
     @Value("${app.pago.yape.telefono:987654321}")
     private String telefonoYape;
 
-    public PagoService(CheckoutService checkout, AlertaStockService alertas, NotificacionService avisos) {
-        this.checkout = checkout;
+    public PagoService(AlertaStockService alertas, NotificacionService avisos) {
         this.alertas = alertas;
         this.avisos = avisos;
     }
@@ -73,12 +71,12 @@ public class PagoService {
         Pedido p = participante(id, comprador);
         exigirComprador(p, comprador);
         if (!"YAPE".equals(p.getMetodoPago()))
-            throw new ResponseStatusException(CONFLICT,"Este pedido se paga en efectivo al entregar");
+            throw new ExperienciaCompraException(CONFLICT,"Este pedido se paga en efectivo al entregar");
         if (Set.of("PAGADO","REEMBOLSADO","CANCELADO").contains(p.getEstadoPago()))
-            throw new ResponseStatusException(CONFLICT,"El cobro ya está resuelto");
+            throw new ExperienciaCompraException(CONFLICT,"El cobro ya está resuelto");
         String limpio = codigo == null ? "" : codigo.trim().replaceAll("\\s+"," ");
         if (limpio.length() < 6 || limpio.length() > 40)
-            throw new ResponseStatusException(BAD_REQUEST,"El código de operación debe tener entre 6 y 40 caracteres");
+            throw new ExperienciaCompraException(BAD_REQUEST,"El código de operación debe tener entre 6 y 40 caracteres");
         p.setCodigoOperacion(limpio);
         p.setEstadoPago("PENDIENTE_YAPE");
         return comprobante(p,"Comprobante Yape registrado: el vendedor debe confirmar el cobro.");
@@ -93,11 +91,11 @@ public class PagoService {
         if ("PAGADO".equals(p.getEstadoPago()))
             return comprobante(p,"Cobro ya confirmado: el pedido está pagado.");
         if (!Set.of("PENDIENTE_YAPE","PENDIENTE_EFECTIVO").contains(p.getEstadoPago()))
-            throw new ResponseStatusException(CONFLICT,"El pedido no está pendiente de cobro");
+            throw new ExperienciaCompraException(CONFLICT,"El pedido no está pendiente de cobro");
         if (p.getReservaHasta()==null || !p.getReservaHasta().isAfter(LocalDateTime.now()))
-            throw new ResponseStatusException(CONFLICT,"La reserva venció: el comprador debe reintentar el checkout");
+            throw new ExperienciaCompraException(CONFLICT,"La reserva venció: el comprador debe reintentar el checkout");
         if ("YAPE".equals(p.getMetodoPago()) && (p.getCodigoOperacion()==null || p.getCodigoOperacion().isBlank()))
-            throw new ResponseStatusException(CONFLICT,"El comprador aún no registra el código de operación Yape");
+            throw new ExperienciaCompraException(CONFLICT,"El comprador aún no registra el código de operación Yape");
         cobrar(p);
         return comprobante(p,"Cobro confirmado: el pedido está pagado y se coordina la entrega.");
     }
@@ -107,9 +105,9 @@ public class PagoService {
         Pedido p = participante(id, vendedor);
         exigirVendedor(vendedor);
         if (!"YAPE".equals(p.getMetodoPago()))
-            throw new ResponseStatusException(CONFLICT,"Solo se rechazan comprobantes Yape");
+            throw new ExperienciaCompraException(CONFLICT,"Solo se rechazan comprobantes Yape");
         if (!"PENDIENTE_YAPE".equals(p.getEstadoPago()))
-            throw new ResponseStatusException(CONFLICT,"El cobro no está esperando comprobante");
+            throw new ExperienciaCompraException(CONFLICT,"El cobro no está esperando comprobante");
         p.setEstadoPago("RECHAZADO");
         p.setCodigoOperacion(null);
         String detalle = (motivo==null || motivo.isBlank()) ? "" : ": " + motivo.trim();
@@ -125,7 +123,7 @@ public class PagoService {
         if ("REEMBOLSADO".equals(p.getEstadoPago()))
             return comprobante(p,"El pedido ya fue reembolsado.");
         if (!"PAGADO".equals(p.getEstadoPago()) || "ENTREGADO".equals(p.getEstado()))
-            throw new ResponseStatusException(CONFLICT,"El pedido no admite devolución");
+            throw new ExperienciaCompraException(CONFLICT,"El pedido no admite devolución");
         if ("EN_TRAMITE".equals(p.getEstadoReembolso()))
             return comprobante(p,"La solicitud de reembolso ya está en trámite.");
         p.setEstadoReembolso("EN_TRAMITE");
@@ -139,15 +137,15 @@ public class PagoService {
         if ("REEMBOLSADO".equals(p.getEstadoPago()))
             return comprobante(p,"El pedido ya fue reembolsado.");
         if (!"PAGADO".equals(p.getEstadoPago()) || "ENTREGADO".equals(p.getEstado()))
-            throw new ResponseStatusException(CONFLICT,"El pedido no admite devolución");
+            throw new ExperienciaCompraException(CONFLICT,"El pedido no admite devolución");
         if (!"EN_TRAMITE".equals(p.getEstadoReembolso()))
-            throw new ResponseStatusException(CONFLICT,"No hay devolución pendiente");
+            throw new ExperienciaCompraException(CONFLICT,"No hay devolución pendiente");
         if ("FALLIDO".equalsIgnoreCase(resultado)) {
             p.setEstadoReembolso("FALLIDO");
             return comprobante(p,"Devolución rechazada: el pedido sigue pagado.");
         }
         if (!"APROBADO".equalsIgnoreCase(resultado))
-            throw new ResponseStatusException(BAD_REQUEST,"Resultado inválido: usa APROBADO o FALLIDO");
+            throw new ExperienciaCompraException(BAD_REQUEST,"Resultado inválido: usa APROBADO o FALLIDO");
         for (var d:detallesOrdenados(p)) {
             Producto pr=d.getProducto(); em.refresh(pr,LockModeType.PESSIMISTIC_WRITE);
             int antes=pr.getStock(); pr.setStock(Math.addExact(antes,d.getCantidad()));
@@ -169,7 +167,7 @@ public class PagoService {
             }
             Producto pr=d.getProducto(); em.refresh(pr,LockModeType.PESSIMISTIC_WRITE);
             int antes=pr.getStock();
-            if (antes<d.getCantidad()) throw new ResponseStatusException(CONFLICT,"Stock insuficiente para " + pr.getNombre());
+            if (antes<d.getCantidad()) throw new ExperienciaCompraException(CONFLICT,"Stock insuficiente para " + pr.getNombre());
             pr.setStock(antes-d.getCantidad()); alertas.registrarCambioStock(pr,antes,pr.getStock());
         }
         p.setEstadoPago("PAGADO");
@@ -186,27 +184,27 @@ public class PagoService {
 
     /** Pedido con bloqueo de escritura; 404 si no existe, 403 si no participas. */
     private Pedido participante(Long id, Usuario u) {
-        if (id==null || id<1) throw new ResponseStatusException(NOT_FOUND,"Pedido inexistente");
+        if (id==null || id<1) throw new ExperienciaCompraException(NOT_FOUND,"Pedido inexistente");
         Pedido p = em.find(Pedido.class,id,LockModeType.PESSIMISTIC_WRITE);
-        if (p==null) throw new ResponseStatusException(NOT_FOUND,"Pedido inexistente");
-        if (p.getCodigoPedido()==null) throw new ResponseStatusException(CONFLICT,"Pedido sin checkout");
+        if (p==null) throw new ExperienciaCompraException(NOT_FOUND,"Pedido inexistente");
+        if (p.getCodigoPedido()==null) throw new ExperienciaCompraException(CONFLICT,"Pedido sin checkout");
         boolean comprador = p.getClienteId().equals(u.getId()) && u.getRol()==Rol.CLIENTE;
         boolean vendedor = u.getRol()==Rol.VENDEDOR && (p.getVendedorId()!=null
                 ? p.getVendedorId().equals(u.getId())
                 : p.getDetalles().stream().anyMatch(d->u.getId().equals(d.getProducto().getVendedorId())));
         if (!comprador && !vendedor)
-            throw new ResponseStatusException(FORBIDDEN,"No participas en este pedido");
+            throw new ExperienciaCompraException(FORBIDDEN,"No participas en este pedido");
         return p;
     }
 
     private void exigirComprador(Pedido p, Usuario u) {
         if (u.getRol()!=Rol.CLIENTE || !p.getClienteId().equals(u.getId()))
-            throw new ResponseStatusException(FORBIDDEN,"Solo el comprador puede operar sobre su pago");
+            throw new ExperienciaCompraException(FORBIDDEN,"Solo el comprador puede operar sobre su pago");
     }
 
     private void exigirVendedor(Usuario u) {
         if (u.getRol()!=Rol.VENDEDOR)
-            throw new ResponseStatusException(FORBIDDEN,"Solo el vendedor puede confirmar o rechazar el cobro");
+            throw new ExperienciaCompraException(FORBIDDEN,"Solo el vendedor puede confirmar o rechazar el cobro");
     }
 
     private Comprobante comprobante(Pedido p, String mensaje) {

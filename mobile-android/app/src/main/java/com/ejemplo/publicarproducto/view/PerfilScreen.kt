@@ -422,7 +422,6 @@ private fun SeccionVendedor(viewModel: PerfilViewModel) {
                     }
                     DatosFila("Nombre comercial", perfil?.nombreComercial?.takeIf { it.isNotBlank() } ?: "Sin completar")
                     DatosFila("Descripción", perfil?.descripcion?.takeIf { it.isNotBlank() } ?: "Sin completar")
-                    DatosFila("Teléfono de contacto", perfil?.telefonoContacto?.takeIf { it.isNotBlank() } ?: "Sin completar")
 
                     viewModel.avisoVendedor?.let { mensaje ->
                         Spacer(modifier = Modifier.height(8.dp))
@@ -466,20 +465,6 @@ private fun FormularioVendedor(viewModel: PerfilViewModel) {
         modifier = Modifier.fillMaxWidth()
     )
     viewModel.errorDescripcion?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-
-    Spacer(modifier = Modifier.height(12.dp))
-
-    OutlinedTextField(
-        value = viewModel.telefonoContacto,
-        onValueChange = viewModel::cambiarTelefonoContacto,
-        label = { Text("Teléfono de contacto") },
-        singleLine = true,
-        enabled = !guardando,
-        isError = viewModel.errorTelefonoContacto != null,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-        modifier = Modifier.fillMaxWidth()
-    )
-    viewModel.errorTelefonoContacto?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
     viewModel.avisoVendedor?.let { mensaje ->
         Spacer(modifier = Modifier.height(8.dp))

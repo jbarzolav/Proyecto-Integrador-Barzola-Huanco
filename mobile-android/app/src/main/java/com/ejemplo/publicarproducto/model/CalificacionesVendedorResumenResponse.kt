@@ -7,5 +7,7 @@ data class CalificacionesVendedorResumenResponse(
     val vendedorId: Long? = null,
     val promedio: BigDecimal = BigDecimal.ZERO,
     val cantidad: Long = 0,
+    val nombreComercial: String? = null,
+    val descripcionComercial: String? = null,
     val distribucion: Map<String, Long> = emptyMap()
 )

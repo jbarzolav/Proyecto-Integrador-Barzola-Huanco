@@ -47,14 +47,14 @@ public class ProductoService {
 
     /**
      * Carpeta donde se guardan las imágenes reales.
-     * Por defecto usa una carpeta temporal del sistema.
+     * Por defecto usa la carpeta persistente uploads del backend.
      */
     private final Path carpetaImagenes;
 
     public ProductoService(ProductoRepository productoRepository,
                            PlanPremiumService planPremiumService,
                            AlertaStockService alertas,
-                           @Value("${app.upload.dir:${java.io.tmpdir}/producto-imagenes}") Path carpetaImagenes) {
+                           @Value("${app.upload.dir:${user.dir}/uploads}") Path carpetaImagenes) {
         this.productoRepository = productoRepository;
         this.planPremiumService = planPremiumService;
         this.alertas = alertas;

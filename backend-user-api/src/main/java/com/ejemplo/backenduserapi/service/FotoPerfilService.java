@@ -24,7 +24,7 @@ public class FotoPerfilService {
     private final long maxBytes;
 
     public FotoPerfilService(UsuarioRepository usuarios,
-            @Value("${app.upload.dir:${java.io.tmpdir}/producto-imagenes}") Path carpetaImagenes,
+            @Value("${app.upload.dir:${user.dir}/uploads}") Path carpetaImagenes,
             @Value("${app.profile-photo.max-size-bytes:2097152}") long maxBytes) {
         this.usuarios = usuarios;
         this.carpeta = carpetaImagenes.resolve("perfiles").toAbsolutePath().normalize();

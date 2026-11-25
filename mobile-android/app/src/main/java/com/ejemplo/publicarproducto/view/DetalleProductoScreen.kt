@@ -507,7 +507,7 @@ private fun ResumenCalificacionesVendedor(viewModel: DetalleProductoViewModel) {
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Calificaciones del vendedor", fontWeight = FontWeight.Bold)
+            Text("Sobre el vendedor", fontWeight = FontWeight.Bold)
             when {
                 viewModel.cargandoResumenCalificaciones -> Text("Cargando calificaciones…")
                 viewModel.errorResumenCalificaciones != null -> Text(
@@ -516,6 +516,11 @@ private fun ResumenCalificacionesVendedor(viewModel: DetalleProductoViewModel) {
                 )
                 viewModel.resumenCalificacionesVendedor != null -> {
                     val resumen = viewModel.resumenCalificacionesVendedor!!
+                    Text(
+                        resumen.nombreComercial?.takeIf { it.isNotBlank() } ?: "Vendedor de PulgaTec",
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    resumen.descripcionComercial?.takeIf { it.isNotBlank() }?.let { Text(it) }
                     if (resumen.cantidad == 0L) {
                         Text("Este vendedor aún no tiene calificaciones.")
                     } else {

@@ -1,32 +1,27 @@
-# frontend-user-web
+# PulgaTec · Frontend de usuarios
 
-Pantalla de publicación de productos (HU 01) — React + Vite + Axios.
+Aplicación React + Vite para clientes y vendedores. Consume la API Spring del proyecto.
 
-## Requisitos
+## Desarrollo local
 
-- Node.js 18 o superior
-- Backend corriendo en `http://localhost:8080`
+Desde la raíz del repositorio, inicia Spring y la web en terminales separadas:
 
-## Instalar y ejecutar
-
-```bash
-npm install      # instala React, Vite y Axios
-npm run dev      # http://localhost:5173
+```sh
+python3 scripts/iniciar_local.py spring
+python3 scripts/iniciar_local.py web
 ```
 
-## Componente
+La web queda en `http://127.0.0.1:3000/` y la API en `http://127.0.0.1:9000/`.
+El iniciador lee las variables locales desde `.env`; no copies valores secretos a este archivo.
 
-`src/components/PublicarProducto.jsx`
+También puedes ejecutar `npm install` y `npm run dev` dentro de esta carpeta. La URL de
+Spring se configura con `VITE_API_URL` y por defecto usa `http://localhost:9000`.
 
-| Campo        | Validación en el cliente     |
-|--------------|------------------------------|
-| nombre       | requerido                    |
-| descripcion  | requerido                    |
-| precio       | requerido y > 0              |
-| stock        | requerido y >= 0             |
-| categoria    | requerido                    |
-| estado       | select (DISPONIBLE/AGOTADO/INACTIVO) |
+## Compilar
 
-- Botón **Publicar** → `POST http://localhost:8080/api/productos` (Axios)
-- Botón **Cancelar** → limpia el formulario
-- Mensajes de éxito (`Producto registrado correctamente`) y de error (validaciones del backend o fallo de conexión).
+```sh
+npm run build
+```
+
+Para los puertos, la base local, la API administrativa y las variables del entorno compartido,
+consulta [`docs/SPRINT-4-entorno-local.md`](../docs/SPRINT-4-entorno-local.md).

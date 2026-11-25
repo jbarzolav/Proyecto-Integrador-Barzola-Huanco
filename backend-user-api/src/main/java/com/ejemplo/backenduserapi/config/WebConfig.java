@@ -13,7 +13,7 @@ public class WebConfig implements WebMvcConfigurer {
     private final Path carpetaImagenes;
 
     public WebConfig(
-            @Value("${app.upload.dir:${java.io.tmpdir}/producto-imagenes}") Path carpetaImagenes) {
+            @Value("${app.upload.dir:${user.dir}/uploads}") Path carpetaImagenes) {
         this.carpetaImagenes = carpetaImagenes;
     }
 

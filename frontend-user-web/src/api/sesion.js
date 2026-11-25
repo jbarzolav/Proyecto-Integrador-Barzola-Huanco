@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 
 // HU 23 - Sesión compartida por las pantallas; el backend valida los permisos.
-export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9000'
+// En desarrollo usa el proxy de Vite; en despliegues se puede configurar
+// VITE_API_URL para apuntar a la URL pública del backend.
+export const API_URL = import.meta.env.VITE_API_URL || ''
 export function leerSesion() {
   const token = localStorage.getItem('pulgatec_token')
   if (!token) return null

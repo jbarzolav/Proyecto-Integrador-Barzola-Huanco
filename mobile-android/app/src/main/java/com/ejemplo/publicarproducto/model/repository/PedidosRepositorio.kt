@@ -17,6 +17,7 @@ import com.ejemplo.publicarproducto.model.ResenaRequest
 import com.ejemplo.publicarproducto.model.ResenaResponse
 import com.ejemplo.publicarproducto.model.mapper.Fechas
 import com.ejemplo.publicarproducto.model.mapper.Mapeadores
+import com.ejemplo.publicarproducto.model.remote.MENSAJE_MANTENIMIENTO
 import com.ejemplo.publicarproducto.model.remote.ProductoApi
 import com.ejemplo.publicarproducto.model.remote.ResultadoApi
 import com.ejemplo.publicarproducto.model.remote.ejecutarPeticion
@@ -370,9 +371,7 @@ class PedidosRepositorio(
      */
     suspend fun confirmarCompra(claveIdempotencia: String? = null): ResultadoApi<PedidoResponse> =
         ejecutarPeticion(
-            excepcion = { e ->
-                "No hay conexión con el backend (10.0.2.2:9000): ${e.message}"
-            },
+            excepcion = { MENSAJE_MANTENIMIENTO },
             porCodigo = { "Error $it: no se pudo registrar el pedido." },
             leerMensajes = { true },
             formatearMensajes = { lista -> lista.firstOrNull().orEmpty() }

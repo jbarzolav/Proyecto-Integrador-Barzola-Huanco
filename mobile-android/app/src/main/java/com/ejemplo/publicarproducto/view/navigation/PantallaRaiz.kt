@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,9 +40,11 @@ fun PantallaRaiz(
     val usuario = sesionViewModel.usuario
 
     Column(modifier = Modifier.fillMaxSize()) {
+        // Aviso superior sin botón de cierre: si la verificación de la
+        // sesión falla, se informa mantenimiento y la interfaz permanece
+        // en ese estado hasta que el usuario vuelva a intentarlo.
         sesionViewModel.aviso?.let { aviso ->
             Text(aviso, color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = { sesionViewModel.cerrarAviso() }) { Text("Cerrar aviso") }
         }
         Box(modifier = Modifier.weight(1f)) {
             when {

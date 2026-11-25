@@ -24,6 +24,7 @@ import org.junit.runner.RunWith
 import com.ejemplo.publicarproducto.testing.esperarCondicion
 import androidx.lifecycle.ViewModel
 import com.ejemplo.publicarproducto.testing.cancelarAlcance
+import com.ejemplo.publicarproducto.model.remote.MENSAJE_MANTENIMIENTO
 
 /**
  * Grupo B - PlanPremiumViewModel (HU 18).
@@ -126,7 +127,7 @@ class PlanPremiumViewModelTest {
         val estado = model.uiState
         assertTrue("Estado actual: $estado", estado is PlanPremiumUiState.Error)
         assertEquals(
-            "No hay conexión con el backend. Verifica que Spring Boot esté encendido.",
+            MENSAJE_MANTENIMIENTO,
             (estado as PlanPremiumUiState.Error).mensaje
         )
     }

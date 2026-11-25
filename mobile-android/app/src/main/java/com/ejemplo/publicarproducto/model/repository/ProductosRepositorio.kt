@@ -8,6 +8,7 @@ import com.ejemplo.publicarproducto.model.PlanPremiumResponse
 import com.ejemplo.publicarproducto.model.ProductoRequest
 import com.ejemplo.publicarproducto.model.ProductoResponse
 import com.ejemplo.publicarproducto.model.ResenaProductoPublicaResponse
+import com.ejemplo.publicarproducto.model.remote.MENSAJE_MANTENIMIENTO
 import com.ejemplo.publicarproducto.model.remote.ProductoApi
 import com.ejemplo.publicarproducto.model.remote.ResultadoApi
 import com.ejemplo.publicarproducto.model.remote.ejecutarPeticion
@@ -27,8 +28,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
  * - El `vendedorId` se resuelve desde la sesión (nunca lo decide la
  *   pantalla). Si no hay sesión, se conserva el mismo error que antes:
  *   "Debes iniciar sesión.".
- * - Los textos de error son exactamente los que mostraba la interfaz antes
- *   de la refactorización, incluido el detalle de la excepción.
+ * - Los textos de error son los que mostraba la interfaz; la falta de red
+ *   se comunica con [MENSAJE_MANTENIMIENTO] (sin host ni detalle técnico).
  * - El multipart mantiene los mismos campos (`file` y `vendedorId`), el
  *   mismo nombre de archivo y la misma regla de `contentType`.
  * - No toca Room, ni la cola de sincronización, ni WorkManager: las
@@ -46,8 +47,8 @@ class ProductosRepositorio(
          */
         private const val IMAGEN_PENDIENTE = "https://via.placeholder.com/300"
 
-        /** Texto de red que ya mostraban las pantallas de producto. */
-        private const val SIN_CONEXION = "No hay conexión con el backend (10.0.2.2:9000): "
+        /** Texto de red que mostraban las pantallas de producto (sin detalle técnico). */
+        private const val SIN_CONEXION = MENSAJE_MANTENIMIENTO
     }
 
     /** Identidad del vendedor autenticado (misma regla que antes). */
@@ -61,11 +62,19 @@ class ProductosRepositorio(
         else -> "Error $codigo: $sufijo."
     }
 
+    /**
+     * Texto por excepción: conserva el aviso propio de sesión
+     * ("Debes iniciar sesión.") y, para cualquier otra falla de red,
+     * informa [MENSAJE_MANTENIMIENTO] sin detalle técnico.
+     */
+    private fun mensajePorExcepcion(e: Throwable): String =
+        e.message?.takeIf { it.contains("Debes iniciar sesión.") } ?: SIN_CONEXION
+
     // ------------------------------------------------------------------ HU 05
     /** Publicaciones propias del vendedor autenticado. */
     suspend fun listarMisProductos(): ResultadoApi<List<ProductoResponse>> =
         ejecutarPeticion(
-            excepcion = { e -> "$SIN_CONEXION${e.message}" },
+            excepcion = { e -> mensajePorExcepcion(e) },
             porCodigo = { "Error $it: no se pudieron cargar los productos." },
             vacio = { emptyList() }
         ) { api.obtenerMisProductos(vendedorId()) }
@@ -77,7 +86,7 @@ class ProductosRepositorio(
         destacado: Boolean,
     ): ResultadoApi<ProductoResponse> =
         ejecutarPeticion(
-            excepcion = { e -> "$SIN_CONEXION${e.message}" },
+            excepcion = { e -> mensajePorExcepcion(e) },
             porCodigo = { "Error $it: no se pudo actualizar el destacado." }
         ) { api.gestionarDestacado(idProducto, DestacarRequest(destacado), vendedorId()) }
 
@@ -90,7 +99,7 @@ class ProductosRepositorio(
      */
     suspend fun obtenerProducto(idProducto: Long): ResultadoApi<ProductoResponse> =
         ejecutarPeticion(
-            excepcion = { e -> "$SIN_CONEXION${e.message}" },
+            excepcion = { e -> mensajePorExcepcion(e) },
             porCodigo = { codigo ->
                 mensajePorCodigo(codigo, "no se pudo cargar el producto")
             },
@@ -105,7 +114,7 @@ class ProductosRepositorio(
      */
     suspend fun obtenerDetalleProducto(idProducto: Long): ResultadoApi<ProductoResponse> =
         ejecutarPeticion(
-            excepcion = { e -> "$SIN_CONEXION${e.message}" },
+            excepcion = { e -> mensajePorExcepcion(e) },
             porCodigo = { codigo ->
                 when (codigo) {
                     404 -> "Producto no encontrado (id $idProducto)."
@@ -120,7 +129,7 @@ class ProductosRepositorio(
         idProducto: Long,
     ): ResultadoApi<DisponibilidadProductoResponse> =
         ejecutarPeticion(
-            excepcion = { e -> "$SIN_CONEXION${e.message}" },
+            excepcion = { e -> mensajePorExcepcion(e) },
             porCodigo = { codigo ->
                 when (codigo) {
                     404 -> "Producto no encontrado (id $idProducto)."
@@ -136,7 +145,7 @@ class ProductosRepositorio(
         sort: String? = null,
     ): ResultadoApi<List<ProductoResponse>> =
         ejecutarPeticion(
-            excepcion = { e -> "$SIN_CONEXION${e.message}" },
+            excepcion = { e -> mensajePorExcepcion(e) },
             porCodigo = { "Error $it: no se pudo realizar la búsqueda." },
             vacio = { emptyList() }
         ) { api.buscarProductosPorNombre(nombre = nombre, sort = sort) }
@@ -145,7 +154,7 @@ class ProductosRepositorio(
     /** Catálogo público (solo productos DISPONIBLE). */
     suspend fun listarCatalogo(): ResultadoApi<List<ProductoResponse>> =
         ejecutarPeticion(
-            excepcion = { e -> "$SIN_CONEXION${e.message}" },
+            excepcion = { e -> mensajePorExcepcion(e) },
             porCodigo = { "Error $it: no se pudo cargar el catálogo." },
             vacio = { emptyList() }
         ) { api.listarCatalogo() }
@@ -156,9 +165,7 @@ class ProductosRepositorio(
         termino: String,
     ): ResultadoApi<List<ProductoResponse>> =
         ejecutarPeticion(
-            excepcion = { e ->
-                "No se pudieron cargar las recomendaciones (10.0.2.2:9000): ${e.message}"
-            },
+            excepcion = { MENSAJE_MANTENIMIENTO },
             porCodigo = { "Error $it: no se pudieron cargar las recomendaciones." },
             vacio = { emptyList() }
         ) { api.obtenerRecomendaciones(termino) }
@@ -167,7 +174,7 @@ class ProductosRepositorio(
     /** Plan Premium vigente. La selección en pantalla no activa pagos. */
     suspend fun consultarPlanPremium(): ResultadoApi<PlanPremiumResponse> =
         ejecutarPeticion(
-            excepcion = { "No hay conexión con el backend. Verifica que Spring Boot esté encendido." },
+            excepcion = { MENSAJE_MANTENIMIENTO },
             porCodigo = { "No se pudo consultar el plan Premium. Error HTTP $it." }
         ) { api.consultarPlanPremium() }
 
@@ -199,7 +206,7 @@ class ProductosRepositorio(
      */
     suspend fun crearProducto(request: ProductoRequest): ResultadoApi<ProductoResponse> =
         ejecutarPeticion(
-            excepcion = { e -> "$SIN_CONEXION${e.message}" },
+            excepcion = { e -> mensajePorExcepcion(e) },
             porCodigo = { codigo ->
                 mensajePorCodigo(codigo, "no se pudo registrar el producto")
             },
@@ -235,7 +242,7 @@ class ProductosRepositorio(
             bytes.toRequestBody(tipo.toMediaTypeOrNull())
         )
         return ejecutarPeticion(
-            excepcion = { e -> "$SIN_CONEXION${e.message}" },
+            excepcion = { e -> mensajePorExcepcion(e) },
             porCodigo = { codigo ->
                 mensajePorCodigo(
                     codigo,
@@ -270,7 +277,7 @@ class ProductosRepositorio(
         vendedorIdPropietario: Long? = null,
     ): ResultadoApi<ProductoResponse> =
         ejecutarPeticion(
-            excepcion = { e -> "$SIN_CONEXION${e.message}" },
+            excepcion = { e -> mensajePorExcepcion(e) },
             porCodigo = { codigo ->
                 mensajePorCodigo(codigo, "no se pudo actualizar el producto")
             },
@@ -295,7 +302,7 @@ class ProductosRepositorio(
         vendedorIdPropietario: Long? = null,
     ): ResultadoApi<ProductoResponse> =
         ejecutarPeticion(
-            excepcion = { e -> "$SIN_CONEXION${e.message}" },
+            excepcion = { e -> mensajePorExcepcion(e) },
             porCodigo = { codigo ->
                 mensajePorCodigo(codigo, "no se pudo retirar la publicación")
             },

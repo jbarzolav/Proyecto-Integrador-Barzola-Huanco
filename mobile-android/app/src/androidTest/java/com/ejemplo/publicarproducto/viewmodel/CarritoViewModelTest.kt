@@ -26,6 +26,7 @@ import java.math.BigDecimal
 import com.ejemplo.publicarproducto.testing.esperarCondicion
 import androidx.lifecycle.ViewModel
 import com.ejemplo.publicarproducto.testing.cancelarAlcance
+import com.ejemplo.publicarproducto.model.remote.MENSAJE_MANTENIMIENTO
 
 /**
  * Grupo C - CarritoViewModel (HU 12, HU 13 y HU 14).
@@ -162,7 +163,7 @@ class CarritoViewModelTest {
         assertTrue(
             "Mensaje de red: ${(estado as CarritoUiState.Error).mensaje}",
             (estado as CarritoUiState.Error).mensaje
-                .startsWith("No hay conexión con el backend (10.0.2.2:9000):")
+                .startsWith(MENSAJE_MANTENIMIENTO)
         )
     }
 

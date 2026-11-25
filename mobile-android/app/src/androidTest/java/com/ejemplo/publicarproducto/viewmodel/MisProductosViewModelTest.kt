@@ -22,6 +22,7 @@ import org.junit.runner.RunWith
 import com.ejemplo.publicarproducto.testing.esperarCondicion
 import androidx.lifecycle.ViewModel
 import com.ejemplo.publicarproducto.testing.cancelarAlcance
+import com.ejemplo.publicarproducto.model.remote.MENSAJE_MANTENIMIENTO
 
 /**
  * Grupo B - MisProductosViewModel (HU 05 y HU 19).
@@ -133,7 +134,7 @@ class MisProductosViewModelTest {
         assertTrue(
             "Mensaje de red: ${(estado as MisProductosUiState.Error).mensaje}",
             (estado as MisProductosUiState.Error).mensaje
-                .startsWith("No hay conexión con el backend (10.0.2.2:9000):")
+                .startsWith(MENSAJE_MANTENIMIENTO)
         )
     }
 

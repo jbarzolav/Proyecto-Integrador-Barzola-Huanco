@@ -120,7 +120,7 @@ class ChatbotViewModel : ViewModel() {
                 // Red de seguridad: el repositorio ya traduce todas las
                 // excepciones, pero se conserva el texto que mostraba la
                 // interfaz por si algo inesperado escapa de él.
-                val errorTexto = "${ChatbotRepositorio.SIN_CONEXION}${e.message}"
+                val errorTexto = ChatbotRepositorio.SIN_CONEXION
 
                 mensajeError = errorTexto
                 ultimoIntentoFallido = modoConsulta to texto

@@ -24,6 +24,7 @@ import org.junit.runner.RunWith
 import com.ejemplo.publicarproducto.testing.esperarCondicion
 import androidx.lifecycle.ViewModel
 import com.ejemplo.publicarproducto.testing.cancelarAlcance
+import com.ejemplo.publicarproducto.model.remote.MENSAJE_MANTENIMIENTO
 
 /**
  * Grupo C - DetalleProductoViewModel y el carrito (HU 11).
@@ -192,7 +193,7 @@ class DetalleProductoCarritoTest {
         assertNotNull(model.errorCarrito)
         assertTrue(
             "Mensaje de red: ${model.errorCarrito}",
-            model.errorCarrito!!.startsWith("No hay conexión con el backend (10.0.2.2:9000):")
+            model.errorCarrito!!.startsWith(MENSAJE_MANTENIMIENTO)
         )
     }
 

@@ -15,6 +15,7 @@ import com.ejemplo.publicarproducto.model.RestablecerRequest
 import com.ejemplo.publicarproducto.model.UsuarioRolResponse
 import com.ejemplo.publicarproducto.model.ValidacionCodigoResponse
 import com.ejemplo.publicarproducto.model.remote.AuthApi
+import com.ejemplo.publicarproducto.model.remote.MENSAJE_MANTENIMIENTO
 import com.ejemplo.publicarproducto.model.remote.ResultadoApi
 import com.ejemplo.publicarproducto.model.remote.ejecutarPeticion
 import com.ejemplo.publicarproducto.model.session.SessionManager
@@ -90,9 +91,9 @@ class AuthRepositorio(
      */
     suspend fun obtenerSesion(): ResultadoApi<UsuarioRolResponse> =
         ejecutarPeticion(
-            sinRed = "No hay conexión para verificar la sesión.",
-            fallo = "No hay conexión para verificar la sesión.",
-            porCodigo = { "No se pudieron verificar los permisos. Inténtalo de nuevo." }
+            sinRed = MENSAJE_MANTENIMIENTO,
+            fallo = MENSAJE_MANTENIMIENTO,
+            porCodigo = { MENSAJE_MANTENIMIENTO }
         ) { api.obtenerSesion() }
 
     /** Revoca la sesión en el servidor (el 401 se trata como cierre hecho). */

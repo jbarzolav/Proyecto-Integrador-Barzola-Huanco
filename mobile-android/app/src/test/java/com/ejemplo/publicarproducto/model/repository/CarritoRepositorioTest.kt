@@ -1,5 +1,6 @@
 package com.ejemplo.publicarproducto.model.repository
 
+import com.ejemplo.publicarproducto.model.remote.MENSAJE_MANTENIMIENTO
 import com.ejemplo.publicarproducto.model.remote.ResultadoApi
 import com.ejemplo.publicarproducto.testing.ServidorDePruebasUnitario
 import kotlinx.coroutines.runBlocking
@@ -91,7 +92,7 @@ class CarritoRepositorioTest {
         assertTrue(error.temporal)
         assertTrue(
             "Mensaje de red: ${error.mensaje}",
-            error.mensaje.startsWith("No hay conexión con el backend (10.0.2.2:9000):")
+            error.mensaje.startsWith(MENSAJE_MANTENIMIENTO)
         )
     }
 
@@ -139,7 +140,7 @@ class CarritoRepositorioTest {
         assertTrue(resultado is ResultadoApi.Error)
         assertTrue(
             (resultado as ResultadoApi.Error).mensaje
-                .startsWith("No hay conexión con el backend (10.0.2.2:9000):")
+                .startsWith(MENSAJE_MANTENIMIENTO)
         )
     }
 
@@ -230,7 +231,7 @@ class CarritoRepositorioTest {
         assertTrue(resultado is ResultadoApi.Error)
         assertTrue(
             (resultado as ResultadoApi.Error).mensaje
-                .startsWith("No hay conexión con el backend (10.0.2.2:9000):")
+                .startsWith(MENSAJE_MANTENIMIENTO)
         )
     }
 

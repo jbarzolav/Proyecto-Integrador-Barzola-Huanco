@@ -4,6 +4,7 @@ import com.ejemplo.publicarproducto.model.CarritoTotalResponse
 import com.ejemplo.publicarproducto.model.ItemCarritoCantidadRequest
 import com.ejemplo.publicarproducto.model.ItemCarritoRequest
 import com.ejemplo.publicarproducto.model.ItemCarritoResponse
+import com.ejemplo.publicarproducto.model.remote.MENSAJE_MANTENIMIENTO
 import com.ejemplo.publicarproducto.model.remote.ProductoApi
 import com.ejemplo.publicarproducto.model.remote.ResultadoApi
 import com.ejemplo.publicarproducto.model.remote.ejecutarPeticion
@@ -33,8 +34,8 @@ class CarritoRepositorio(
 ) {
 
     companion object {
-        /** Texto de red que ya mostraban las pantallas de carrito. */
-        private const val SIN_CONEXION = "No hay conexión con el backend (10.0.2.2:9000): "
+        /** Texto de red que mostraban las pantallas de carrito (sin detalle técnico). */
+        private const val SIN_CONEXION = MENSAJE_MANTENIMIENTO
     }
 
     /** El carrito muestra solo el primer mensaje de `messages[]`. */
@@ -47,7 +48,7 @@ class CarritoRepositorio(
         cantidad: Int,
     ): ResultadoApi<ItemCarritoResponse> =
         ejecutarPeticion(
-            excepcion = { e -> "$SIN_CONEXION${e.message}" },
+            excepcion = { SIN_CONEXION },
             porCodigo = { "Error $it: no se pudo agregar." },
             leerMensajes = { true },
             formatearMensajes = primerMensaje
@@ -57,7 +58,7 @@ class CarritoRepositorio(
     /** Ítems del carrito del cliente autenticado. */
     suspend fun obtenerCarrito(): ResultadoApi<List<ItemCarritoResponse>> =
         ejecutarPeticion(
-            excepcion = { e -> "$SIN_CONEXION${e.message}" },
+            excepcion = { SIN_CONEXION },
             porCodigo = { "Error $it: no se pudo cargar el carrito." },
             vacio = { emptyList() }
         ) { api.obtenerCarrito() }
@@ -73,7 +74,7 @@ class CarritoRepositorio(
         cantidad: Int,
     ): ResultadoApi<ItemCarritoResponse> =
         ejecutarPeticion(
-            excepcion = { e -> "$SIN_CONEXION${e.message}" },
+            excepcion = { SIN_CONEXION },
             porCodigo = { "Error $it: no se pudo actualizar." },
             leerMensajes = { true },
             formatearMensajes = primerMensaje
@@ -111,7 +112,7 @@ class CarritoRepositorio(
         } catch (e: Exception) {
             ResultadoApi.Error(
                 codigo = null,
-                mensaje = "$SIN_CONEXION${e.message}",
+                mensaje = SIN_CONEXION,
                 temporal = true
             )
         }

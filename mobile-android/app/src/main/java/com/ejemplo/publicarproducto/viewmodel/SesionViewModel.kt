@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ejemplo.publicarproducto.model.di.ProveedorDatos
+import com.ejemplo.publicarproducto.model.remote.MENSAJE_MANTENIMIENTO
 import com.ejemplo.publicarproducto.model.remote.ResultadoApi
 import com.ejemplo.publicarproducto.model.session.BusEventosSesion
 import com.ejemplo.publicarproducto.model.session.EventoSesion
@@ -78,10 +79,10 @@ class SesionViewModel(application: Application) : AndroidViewModel(application) 
 
                     is ResultadoApi.Error ->
                         if (resultado.codigo == 401) manejarError(401)
-                        else aviso = "No se pudieron verificar los permisos. Inténtalo de nuevo."
+                        else aviso = MENSAJE_MANTENIMIENTO
                 }
             } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { aviso = "No hay conexión para verificar la sesión." }
+            catch (e: Exception) { aviso = MENSAJE_MANTENIMIENTO }
             finally { validando = false }
         }
     }

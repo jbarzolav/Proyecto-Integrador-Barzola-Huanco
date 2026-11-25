@@ -27,6 +27,7 @@ import java.util.concurrent.TimeUnit
 import com.ejemplo.publicarproducto.testing.esperarCondicion
 import androidx.lifecycle.ViewModel
 import com.ejemplo.publicarproducto.testing.cancelarAlcance
+import com.ejemplo.publicarproducto.model.remote.MENSAJE_MANTENIMIENTO
 
 /**
  * Grupo D-1 - ChatbotViewModel (HU 16 y HU 17).
@@ -232,11 +233,11 @@ class ChatbotViewModelTest {
 
         assertTrue(
             "Mensaje de red: ${model.mensajeError}",
-            model.mensajeError!!.startsWith("No hay conexión con el backend (10.0.2.2:9000):")
+            model.mensajeError!!.startsWith(MENSAJE_MANTENIMIENTO)
         )
         assertTrue(
             model.mensajes.last().texto
-                .startsWith("⚠️ No hay conexión con el backend (10.0.2.2:9000):")
+                .startsWith("⚠️ $MENSAJE_MANTENIMIENTO")
         )
         assertFalse(model.enviando)
     }

@@ -2,6 +2,7 @@ package com.ejemplo.publicarproducto.model.repository
 
 import com.ejemplo.publicarproducto.model.remote.ResultadoApi
 import com.ejemplo.publicarproducto.testing.ServidorDePruebas
+import com.ejemplo.publicarproducto.model.remote.MENSAJE_MANTENIMIENTO
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -121,7 +122,7 @@ class ChatbotRepositorioTest {
         assertNull(error.codigo)
         assertTrue(
             "Mensaje de red: ${error.mensaje}",
-            error.mensaje.startsWith("No hay conexión con el backend (10.0.2.2:9000):")
+            error.mensaje.startsWith(MENSAJE_MANTENIMIENTO)
         )
     }
 }

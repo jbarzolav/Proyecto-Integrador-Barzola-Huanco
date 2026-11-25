@@ -22,6 +22,7 @@ import org.junit.runner.RunWith
 import com.ejemplo.publicarproducto.testing.esperarCondicion
 import androidx.lifecycle.ViewModel
 import com.ejemplo.publicarproducto.testing.cancelarAlcance
+import com.ejemplo.publicarproducto.model.remote.MENSAJE_MANTENIMIENTO
 
 /**
  * Grupo B - DetalleProductoViewModel (HU 03, HU 07, HU 10, HU 31, HU 43 y
@@ -160,7 +161,7 @@ class DetalleProductoViewModelTest {
         assertTrue(
             "Mensaje de red: ${(estado as DetalleProductoUiState.Error).mensaje}",
             (estado as DetalleProductoUiState.Error).mensaje
-                .startsWith("No hay conexión con el backend (10.0.2.2:9000):")
+                .startsWith(MENSAJE_MANTENIMIENTO)
         )
     }
 

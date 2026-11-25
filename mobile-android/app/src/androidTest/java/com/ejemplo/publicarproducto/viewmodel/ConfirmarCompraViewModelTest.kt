@@ -25,6 +25,7 @@ import java.math.BigDecimal
 import com.ejemplo.publicarproducto.testing.esperarCondicion
 import androidx.lifecycle.ViewModel
 import com.ejemplo.publicarproducto.testing.cancelarAlcance
+import com.ejemplo.publicarproducto.model.remote.MENSAJE_MANTENIMIENTO
 
 /**
  * Grupo C - ConfirmarCompraViewModel (HU 15, HU 41 y HU 42).
@@ -163,7 +164,7 @@ class ConfirmarCompraViewModelTest {
         assertTrue(
             "Mensaje de red: ${(estado as ConfirmarCompraUiState.Error).mensaje}",
             (estado as ConfirmarCompraUiState.Error).mensaje
-                .startsWith("No hay conexión con el backend (10.0.2.2:9000):")
+                .startsWith(MENSAJE_MANTENIMIENTO)
         )
     }
 

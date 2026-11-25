@@ -22,6 +22,16 @@ sealed class ResultadoApi<out T> {
 }
 
 /**
+ * Mensaje único que muestra la aplicación cuando no puede comunicarse con
+ * el backend (sin conexión o servicio caído).
+ *
+ * No expone hosts, puertos ni detalles técnicos: se muestra tal cual en
+ * cualquier pantalla que falle por red.
+ */
+const val MENSAJE_MANTENIMIENTO =
+    "La aplicación está en mantenimiento. Vuelve a intentarlo en unos minutos."
+
+/**
  * Ejecuta una llamada Retrofit y traduce el resultado.
  *
  * - `codigo == null`: no hubo red (excepción) -> error temporal.
@@ -61,9 +71,8 @@ private fun mensajeDeError(respuesta: Response<*>): String = runCatching {
  * Variante de `ejecutarPeticion` para los flujos de producto y favoritos,
  * donde la interfaz anterior mostraba el detalle de la excepción.
  *
- * - `excepcion`: texto exacto que ya se mostraba cuando la llamada fallaba
- *   sin respuesta HTTP (por ejemplo
- *   "No hay conexión con el backend (10.0.2.2:9000): ...").
+ * - `excepcion`: texto que se muestra cuando la llamada falla sin respuesta
+ *   HTTP (por defecto [MENSAJE_MANTENIMIENTO], sin detalle técnico).
  * - `porCodigo`: texto por código HTTP cuando el backend no envía `messages`.
  * - `leerMensajes`: decide si ese endpoint documenta `{status,error,messages}`
  *   y sus mensajes deben leerse del cuerpo de error.

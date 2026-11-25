@@ -2,6 +2,7 @@ package com.ejemplo.publicarproducto.model.repository
 
 import com.ejemplo.publicarproducto.model.ChatbotRequest
 import com.ejemplo.publicarproducto.model.ChatbotResponse
+import com.ejemplo.publicarproducto.model.remote.MENSAJE_MANTENIMIENTO
 import com.ejemplo.publicarproducto.model.remote.ProductoApi
 import com.ejemplo.publicarproducto.model.remote.ResultadoApi
 import com.ejemplo.publicarproducto.model.remote.ejecutarPeticion
@@ -18,7 +19,7 @@ import com.ejemplo.publicarproducto.model.remote.ejecutarPeticion
  *   de la refactorización:
  *     · sin `messages[]` -> "Error N: no se pudo consultar."
  *     · con `messages[]` -> el PRIMER mensaje de la lista.
- *     · sin conexión -> "No hay conexión con el backend (10.0.2.2:9000): …"
+ *     · sin conexión -> "La aplicación está en mantenimiento. …"
  *     · 2xx sin cuerpo -> "Error N: no se pudo consultar." (igual que antes).
  * - "No hay una respuesta disponible." lo decide el ViewModel al pintar la
  *   respuesta: es texto de presentación, no de datos.
@@ -34,8 +35,8 @@ class ChatbotRepositorio(
 ) {
 
     companion object {
-        /** Texto de red que ya mostraba la pantalla del chatbot. */
-        const val SIN_CONEXION = "No hay conexión con el backend (10.0.2.2:9000): "
+        /** Texto de red que mostraba la pantalla del chatbot (sin detalle técnico). */
+        const val SIN_CONEXION = MENSAJE_MANTENIMIENTO
 
         /** Texto cuando el backend no envía `messages[]` ("Error N: …"). */
         const val SIN_MENSAJES = "no se pudo consultar."
@@ -54,7 +55,7 @@ class ChatbotRepositorio(
      */
     suspend fun recomendarProductos(consulta: String): ResultadoApi<ChatbotResponse> =
         ejecutarPeticion(
-            excepcion = { e -> "$SIN_CONEXION${e.message}" },
+            excepcion = { SIN_CONEXION },
             porCodigo = porCodigo,
             leerMensajes = { true },
             formatearMensajes = primerMensaje
@@ -67,7 +68,7 @@ class ChatbotRepositorio(
      */
     suspend fun consultarComponenteTecnico(consulta: String): ResultadoApi<ChatbotResponse> =
         ejecutarPeticion(
-            excepcion = { e -> "$SIN_CONEXION${e.message}" },
+            excepcion = { SIN_CONEXION },
             porCodigo = porCodigo,
             leerMensajes = { true },
             formatearMensajes = primerMensaje

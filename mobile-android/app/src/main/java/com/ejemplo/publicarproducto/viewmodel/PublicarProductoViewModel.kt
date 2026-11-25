@@ -214,10 +214,7 @@ class PublicarProductoViewModel(application: Application) :
             val uri = imagenUri?.let { Uri.parse(it) }
 
             if (uri == null) {
-                uiState = PublicarUiState.Error(
-                    "No hay conexión con el backend (10.0.2.2:9000): " +
-                        "No se pudo leer la imagen seleccionada"
-                )
+                uiState = PublicarUiState.Error("No se pudo leer la imagen seleccionada.")
                 return@launch
             }
 
@@ -229,10 +226,7 @@ class PublicarProductoViewModel(application: Application) :
             }
 
             if (bytes == null) {
-                uiState = PublicarUiState.Error(
-                    "No hay conexión con el backend (10.0.2.2:9000): " +
-                        "No se pudo leer la imagen seleccionada"
-                )
+                uiState = PublicarUiState.Error("No se pudo leer la imagen seleccionada.")
                 return@launch
             }
 

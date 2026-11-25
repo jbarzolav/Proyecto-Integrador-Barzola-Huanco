@@ -49,7 +49,7 @@ class UserApiRepository:
     @staticmethod
     def leer_auditoria(page, size):
         query = RegistroAuditoriaCompartido.objects.using(settings.SHARED_DB_ALIAS).only(
-            "id", "accion", "usuario", "fecha"
+            "id", "accion", "usuario", "usuario_afectado_id", "fecha"
         ).order_by("-fecha", "-id")
         total = query.count()
         items = query[page * size:(page + 1) * size]
@@ -57,7 +57,7 @@ class UserApiRepository:
         return {
             "contenido": [
                 {"id": entry.id, "accion": entry.accion, "usuario": entry.usuario,
-                 "fecha": entry.fecha}
+                 "usuarioAfectadoId": entry.usuario_afectado_id, "fecha": entry.fecha}
                 for entry in items
             ],
             "pagina": page,

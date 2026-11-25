@@ -1,24 +1,40 @@
 {% extends "admin/base_site.html" %}
 {% block content %}
 {% if guardado %}
-<div class="messagelist"><div class="success">Rol actualizado para <strong>{{ usuario.correo }}</strong>.</div></div>
-<p>Rol anterior: <strong>{{ rol_anterior }}</strong> · Rol nuevo: <strong>{{ rol_nuevo }}</strong></p>
-<p>El cambio fue enviado a Spring y registrado en la auditoría.</p>
-<div class="submit-row">
-    <a class="button" href="{{ auditoria_url }}">Ver auditoría de cambios de rol</a>
-    <a class="button" href="{{ usuarios_url }}">Ver usuarios y roles</a>
-</div>
-{% else %}
-<p>{{ usuario.correo }} · Rol actual {{ usuario.rol }}</p>
-<p>Confirma con tu cuenta administradora de PulgaTec para registrar el cambio en Auditoría.</p>
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <div class="submit-row">
-        <a href="{% url 'admin:admin_api_usuariocompartido_changelist' %}">Cancelar</a>
-        <input id="guardar-cambio-rol" type="submit" value="Guardar cambio" disabled>
+<section class="admin-card role-result" aria-labelledby="role-result-title">
+    <div class="status-mark" aria-hidden="true">✓</div>
+    <p class="eyebrow">Operación completada</p>
+    <h2 id="role-result-title">El rol se actualizó correctamente</h2>
+    <p class="card-lead">La cuenta fue actualizada en PulgaTec y el evento quedó registrado en la auditoría.</p>
+    <div class="change-summary">
+        <div><span>Cuenta</span><strong>{{ usuario.correo }}</strong></div>
+        <div><span>Rol anterior</span><strong class="role-value">{{ rol_anterior }}</strong></div>
+        <div><span>Rol nuevo</span><strong class="role-value role-value--new">{{ rol_nuevo }}</strong></div>
     </div>
-</form>
+    <div class="card-actions">
+        <a class="button" href="{{ auditoria_url }}">Consultar auditoría</a>
+        <a class="button button-secondary" href="{{ usuarios_url }}">Volver a usuarios</a>
+    </div>
+</section>
+{% else %}
+<section class="admin-card role-form-card" aria-labelledby="role-form-title">
+    <p class="eyebrow">Gestión de acceso</p>
+    <h2 id="role-form-title">Cambiar rol de usuario</h2>
+    <p class="card-lead">Confirma el cambio con una cuenta administradora de PulgaTec. La operación se valida y registra en Spring.</p>
+    <div class="account-summary">
+        <span>Cuenta seleccionada</span>
+        <strong>{{ usuario.correo }}</strong>
+        <span>Rol actual <b class="role-value">{{ usuario.rol }}</b></span>
+    </div>
+    <form method="post" class="role-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div class="card-actions">
+            <a class="button button-secondary" href="{% url 'admin:admin_api_usuariocompartido_changelist' %}">Cancelar</a>
+            <input id="guardar-cambio-rol" type="submit" value="Guardar cambio" disabled>
+        </div>
+    </form>
+</section>
 <script>
   (() => {
     const selector = document.getElementById('id_rol')

@@ -1,17 +1,21 @@
 html[data-theme] {
-    --primary: #245443;
-    --secondary: #102b25;
+    --primary: #1f5144;
+    --secondary: #102d27;
     --header-color: #fff;
     --header-branding-color: #fff;
-    --breadcrumbs-bg: #1b4035;
-    --button-bg: #245443;
-    --button-hover-bg: #173c30;
-    --default-button-bg: #1b4035;
-    --default-button-hover-bg: #102b25;
-    --link-fg: #28654f;
-    --link-hover-color: #173c30;
-    --link-selected-fg: #245443;
-    --selected-row: #e4f2df;
+    --breadcrumbs-bg: #1a4036;
+    --button-bg: #1f5144;
+    --button-hover-bg: #173c33;
+    --default-button-bg: #1a4036;
+    --default-button-hover-bg: #102d27;
+    --link-fg: #245f4e;
+    --link-hover-color: #163d32;
+    --link-selected-fg: #1f5144;
+    --selected-row: #e9f2ec;
+    --pulgatec-border: #dce4df;
+    --pulgatec-surface: #fff;
+    --pulgatec-muted: #64716b;
+    --pulgatec-accent: #d5ad38;
 }
 
 html[data-theme="dark"] {
@@ -19,6 +23,9 @@ html[data-theme="dark"] {
     --link-hover-color: #cfeedd;
     --link-selected-fg: #cfeedd;
     --selected-row: #294a3d;
+    --pulgatec-border: #3d554b;
+    --pulgatec-surface: #182b25;
+    --pulgatec-muted: #b5c3bc;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -27,11 +34,39 @@ html[data-theme="dark"] {
         --link-hover-color: #cfeedd;
         --link-selected-fg: #cfeedd;
         --selected-row: #294a3d;
+        --pulgatec-border: #3d554b;
+        --pulgatec-surface: #182b25;
+        --pulgatec-muted: #b5c3bc;
     }
+}
+
+#header {
+    border-bottom: 3px solid var(--pulgatec-accent);
+}
+
+#branding h1 {
+    font-weight: 650;
+    letter-spacing: -.025em;
+}
+
+#breadcrumbs {
+    font-weight: 550;
+}
+
+#content {
+    padding-top: 28px;
+}
+
+#content h1 {
+    margin: 0 0 20px;
+    font-size: clamp(1.65rem, 2vw, 2.15rem);
+    font-weight: 650;
+    letter-spacing: -.025em;
 }
 
 #nav-sidebar .current-model {
     background: var(--selected-row);
+    border-inline-start: 3px solid var(--primary);
 }
 
 #changelist .results thead th .text {
@@ -41,4 +76,209 @@ html[data-theme="dark"] {
 #changelist .results tbody th,
 #changelist .results tbody td {
     overflow-wrap: anywhere;
+}
+
+#changelist .results table {
+    border: 1px solid var(--pulgatec-border);
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: 9px;
+    overflow: hidden;
+}
+
+#changelist .results thead th {
+    padding-top: 13px;
+    padding-bottom: 13px;
+    font-size: .82rem;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+}
+
+#changelist .results tbody td,
+#changelist .results tbody th {
+    padding-top: 13px;
+    padding-bottom: 13px;
+}
+
+#changelist .results tbody tr:hover {
+    background: var(--selected-row);
+}
+
+#changelist-filter {
+    border: 1px solid var(--pulgatec-border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--pulgatec-accent), transparent 20%);
+    outline-offset: 2px;
+}
+
+.admin-card {
+    max-width: 920px;
+    padding: clamp(22px, 4vw, 40px);
+    border: 1px solid var(--pulgatec-border);
+    border-radius: 12px;
+    background: var(--pulgatec-surface);
+    box-shadow: 0 5px 22px rgb(16 45 39 / 7%);
+}
+
+.admin-card h2 {
+    margin: 0 0 10px;
+    font-size: clamp(1.45rem, 2vw, 1.85rem);
+    font-weight: 650;
+    letter-spacing: -.02em;
+}
+
+.eyebrow {
+    margin: 0 0 8px;
+    color: var(--pulgatec-muted);
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+}
+
+.card-lead {
+    max-width: 680px;
+    margin: 0 0 25px;
+    color: var(--pulgatec-muted);
+    line-height: 1.65;
+}
+
+.account-summary,
+.change-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin: 24px 0;
+    padding: 18px;
+    border: 1px solid var(--pulgatec-border);
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--pulgatec-surface), var(--selected-row) 45%);
+}
+
+.account-summary {
+    grid-template-columns: 1fr auto;
+}
+
+.account-summary > span,
+.change-summary span {
+    display: block;
+    color: var(--pulgatec-muted);
+    font-size: .86rem;
+}
+
+.account-summary > strong,
+.change-summary strong {
+    display: block;
+    margin-top: 5px;
+    overflow-wrap: anywhere;
+}
+
+.account-summary > span:last-child {
+    grid-column: 1 / -1;
+}
+
+.role-value {
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.role-value--new {
+    display: inline-block !important;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: var(--selected-row);
+}
+
+.role-form {
+    max-width: 650px;
+}
+
+.role-form p {
+    margin: 0 0 18px;
+}
+
+.role-form label {
+    display: block;
+    margin-bottom: 7px;
+    font-weight: 650;
+}
+
+.role-form input,
+.role-form select {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-height: 42px;
+    border-radius: 6px;
+}
+
+.role-form input[type="password"] {
+    padding-inline: 10px;
+}
+
+.card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-top: 25px;
+}
+
+.card-actions .button,
+.card-actions input[type="submit"] {
+    min-height: 42px;
+    padding: 10px 17px;
+    border-radius: 6px;
+    font-weight: 650;
+}
+
+.card-actions .button-secondary {
+    border: 1px solid var(--pulgatec-border);
+    background: transparent;
+    color: var(--body-fg);
+}
+
+.card-actions input[type="submit"]:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+}
+
+.errorlist,
+.errornote {
+    margin: 0 0 18px;
+    padding: 12px 15px;
+    border-inline-start: 4px solid #b42318;
+    border-radius: 4px;
+    background: color-mix(in srgb, #b42318, var(--pulgatec-surface) 92%);
+}
+
+.status-mark {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 18px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--selected-row);
+    color: var(--primary);
+    font-size: 1.35rem;
+    font-weight: 800;
+}
+
+@media (max-width: 760px) {
+    #content {
+        padding: 20px 16px;
+    }
+
+    .account-summary,
+    .change-summary {
+        grid-template-columns: 1fr;
+    }
 }

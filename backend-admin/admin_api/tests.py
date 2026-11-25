@@ -156,12 +156,14 @@ class MySqlSharedReadTests(TransactionTestCase):
 
     def setUp(self):
         UsuarioCompartido.objects.create(id=50, correo="safe@example.test", rol="ADMINISTRADOR")
+        UsuarioCompartido.objects.create(id=51, correo="afectado@example.test", rol="CLIENTE")
         RegistroAuditoriaCompartido.objects.create(
             id=101, accion="LOGIN", usuario="safe@example.test",
             fecha=datetime(2026, 10, 16, 9, 0, tzinfo=timezone.utc),
         )
         RegistroAuditoriaCompartido.objects.create(
             id=102, accion="CAMBIO_ROL", usuario="safe@example.test",
+            usuario_afectado_id=51,
             fecha=datetime(2026, 10, 16, 10, 0, tzinfo=timezone.utc),
         )
 
@@ -185,6 +187,7 @@ class MySqlSharedReadTests(TransactionTestCase):
         code, result = AdminService.listar_auditoria("?page=0&size=1", "Bearer test-token")
         self.assertEqual(code, 200)
         self.assertEqual(result["contenido"][0]["accion"], "CAMBIO_ROL")
+        self.assertEqual(result["contenido"][0]["usuarioAfectadoId"], 51)
         self.assertEqual(result["totalElementos"], 2)
         self.assertNotIn("passwordHash", str(result))
 
@@ -215,6 +218,8 @@ class MySqlSharedReadTests(TransactionTestCase):
         ))
         self.assertContains(detalle_auditoria, "Realizado por:")
         self.assertContains(detalle_auditoria, "safe@example.test")
+        self.assertContains(detalle_auditoria, "Cuenta afectada:")
+        self.assertContains(detalle_auditoria, "afectado@example.test")
 
         request_spring.side_effect = [
             (200, b'{"token":"sesion-temporal"}'),
@@ -230,9 +235,9 @@ class MySqlSharedReadTests(TransactionTestCase):
             "rol": "VENDEDOR", "correo": "admin@example.test", "password": "clave-de-prueba",
         })
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Rol actualizado para")
-        self.assertContains(response, "Rol anterior:")
-        self.assertContains(response, "Rol nuevo:")
+        self.assertContains(response, "El rol se actualizó correctamente")
+        self.assertContains(response, "Rol anterior")
+        self.assertContains(response, "Rol nuevo")
         self.assertContains(response, f'{audit_url}?accion=CAMBIO_ROL')
         self.assertContains(response, users_url)
         assign.assert_called_once_with(50, "Bearer sesion-temporal", {"rol": "VENDEDOR"})
@@ -265,7 +270,8 @@ class MySqlSharedReadTests(TransactionTestCase):
             })
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "No fue posible completar el cambio de rol.")
-        self.assertContains(response, "Rol actual ADMINISTRADOR")
+        self.assertContains(response, "Rol actual")
+        self.assertContains(response, "ADMINISTRADOR")
         self.assertNotContains(response, "Cambio de rol registrado")
 
     def test_cambio_de_rol_rechaza_personal_sin_superusuario(self):

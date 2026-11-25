@@ -2,6 +2,7 @@ from django import forms
 from django.conf import settings
 from django.contrib import admin
 from django.core.exceptions import PermissionDenied
+from django.db.models import OuterRef, Subquery
 from django.http import Http404
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
@@ -116,12 +117,19 @@ class AccionAuditoriaFilter(admin.SimpleListFilter):
 
 @admin.register(RegistroAuditoriaCompartido)
 class RegistroAuditoriaAdmin(ConsultaCompartidaAdmin):
-    list_display = ("accion_visible", "realizado_por", "fecha_local")
-    fields = ("accion_visible", "realizado_por", "fecha_local")
+    list_display = ("accion_visible", "realizado_por", "usuario_afectado", "fecha_local")
+    fields = ("accion_visible", "realizado_por", "usuario_afectado", "fecha_local")
     readonly_fields = fields
     search_fields = ("usuario",)
     list_filter = (AccionAuditoriaFilter, "fecha")
     ordering = ("-fecha", "-id")
+
+    def get_queryset(self, request):
+        queryset = super().get_queryset(request)
+        correo_afectado = UsuarioCompartido.objects.using(settings.SHARED_DB_ALIAS).filter(
+            pk=OuterRef("usuario_afectado_id")
+        ).values("correo")[:1]
+        return queryset.annotate(correo_afectado=Subquery(correo_afectado))
 
     @admin.display(description="Acción", ordering="accion")
     def accion_visible(self, registro):
@@ -130,6 +138,15 @@ class RegistroAuditoriaAdmin(ConsultaCompartidaAdmin):
     @admin.display(description="Realizado por", ordering="usuario")
     def realizado_por(self, registro):
         return registro.usuario
+
+    @admin.display(description="Cuenta afectada", ordering="correo_afectado")
+    def usuario_afectado(self, registro):
+        correo = getattr(registro, "correo_afectado", None)
+        if correo:
+            return correo
+        if registro.usuario_afectado_id:
+            return f"ID {registro.usuario_afectado_id}"
+        return "—"
 
     @admin.display(description="Fecha", ordering="fecha")
     def fecha_local(self, registro):

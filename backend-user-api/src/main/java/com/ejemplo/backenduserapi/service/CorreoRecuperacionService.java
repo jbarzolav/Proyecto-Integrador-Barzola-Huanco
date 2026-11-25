@@ -33,7 +33,7 @@ public class CorreoRecuperacionService {
 
     public CorreoRecuperacionService(
             @Value("${app.recuperacion.directorio:${java.io.tmpdir}/pulgatec-correos}") String directorio,
-            @Value("${app.recuperacion.url:http://localhost:8080/#/restablecer}") String url,
+            @Value("${app.recuperacion.url:http://localhost:3000/#/restablecer}") String url,
             @Value("${app.recuperacion.api-key:}") String apiKey,
             @Value("${app.recuperacion.remitente:}") String remitente,
             @Value("${app.recuperacion.remitente-nombre:PulgaTec}") String nombreRemitente) {
@@ -58,7 +58,7 @@ public class CorreoRecuperacionService {
                 + "<p>Escribe ese código en <a href=\"" + url + "\">" + url + "</a> "
                 + "para poner tu nueva contraseña.</p>"
                 + "<p>El código vence en 15 minutos. Si no solicitaste este cambio, ignora este mensaje.</p>"
-                + "<p><a href=\"" + url + "?token=" + token + "\">Poner mi nueva contraseña</a></p>";
+                + "<p><a href=\"" + enlaceConToken(token) + "\">Poner mi nueva contraseña</a></p>";
 
         if (apiKey.isEmpty() || remitente.isEmpty()) {
             guardarLocal(correo, token, texto);
@@ -108,12 +108,16 @@ public class CorreoRecuperacionService {
         }
     }
 
+    private String enlaceConToken(String token) {
+        return url + (url.contains("?") ? "&" : "?") + "token=" + token;
+    }
+
     private void guardarLocal(String correo, String token, String texto) {
         try {
             Files.createDirectories(directorio);
             Path mensaje = Files.createTempFile(directorio, "recuperacion-", ".txt");
             Files.writeString(mensaje, "Para: " + correo + "\nRecuperar acceso: "
-                    + url + "?token=" + token + "\nAbrir en Android: pulgatec://restablecer?token="
+                    + enlaceConToken(token) + "\nAbrir en Android: pulgatec://restablecer?token="
                     + token + "\n\n" + texto, StandardCharsets.UTF_8);
         } catch (IOException ex) {
             throw new IllegalStateException("No se pudo generar el correo local de recuperación", ex);

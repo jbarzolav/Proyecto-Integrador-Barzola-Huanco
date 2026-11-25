@@ -8,6 +8,8 @@ public record CalificacionesVendedorResumenResponse(
         Long vendedorId,
         BigDecimal promedio,
         long cantidad,
+        String nombreComercial,
+        String descripcionComercial,
         Map<Integer, Long> distribucion,
         String nombre,
         String fotoUrl

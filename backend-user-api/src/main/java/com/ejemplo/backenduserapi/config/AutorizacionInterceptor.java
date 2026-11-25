@@ -19,6 +19,10 @@ public class AutorizacionInterceptor implements HandlerInterceptor {
         if ("OPTIONS".equals(request.getMethod())) return true;
         String ruta = request.getRequestURI().substring(request.getContextPath().length());
         if (esResumenPublicoCalificaciones(request, ruta)) return true;
+        // El detalle del pago es visible para el comprador y para el vendedor
+        // asignado; PagoService valida que quien consulta participe en el pedido.
+        boolean consultaPagoCompartida = "GET".equals(request.getMethod())
+                && ruta.matches("/api/pedidos/[0-9]+/pago");
         String permiso = null;
         if (ruta.startsWith("/api/usuarios/me/favoritos")) permiso = "COMPRAR";
         // HU 49 - El vendedor actualiza el estado de los pedidos que incluyen sus productos.
@@ -28,13 +32,15 @@ public class AutorizacionInterceptor implements HandlerInterceptor {
         // (tanto la consulta como la actualizacion exigen rol de vendedor).
         else if (ruta.matches("/api/productos/[0-9]+/umbral-stock"))
             permiso = "GESTIONAR_PRODUCTOS";
-        else if (ruta.startsWith("/api/vendedores/")
+        else if (ruta.equals("/api/planes/premium/estado") || ruta.startsWith("/api/vendedores/")
                 || (ruta.startsWith("/api/productos") && !"GET".equals(request.getMethod()))) permiso = "GESTIONAR_PRODUCTOS";
         else if (ruta.startsWith("/api/carrito/") || ruta.equals("/api/pedidos")
-                || ruta.startsWith("/api/pedidos/") || ruta.startsWith("/api/resenas/")) permiso = "COMPRAR";
+                || (ruta.startsWith("/api/pedidos/") && !consultaPagoCompartida)
+                || ruta.startsWith("/api/resenas/")) permiso = "COMPRAR";
         if (permiso == null && !ruta.equals("/api/auth/me") && !ruta.equals("/api/usuarios/me")
                 && !ruta.equals("/api/usuarios/me/foto") && !ruta.equals("/api/conversaciones")
-                && !ruta.startsWith("/api/conversaciones/") && !ruta.startsWith("/api/notificaciones")) return true;
+                && !ruta.startsWith("/api/conversaciones/") && !ruta.startsWith("/api/notificaciones")
+                && !consultaPagoCompartida) return true;
         Usuario usuario = autorizacion.autenticar(request.getHeader("Authorization"));
         if (permiso != null) autorizacion.exigirPermiso(usuario, permiso);
         request.setAttribute("usuarioSesion", usuario);

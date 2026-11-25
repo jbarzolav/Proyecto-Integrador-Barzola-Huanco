@@ -1,0 +1,112 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { abrirEntregaPedido, enviarMensajeEntrega, listarMensajesEntrega } from '../api/pagos.js'
+import { leerSesion } from '../api/sesion.js'
+import { numeroPedidoVisible } from '../utils/formatoPedidos.js'
+import { mensajeErrorApi } from '../utils/erroresApi.js'
+
+function fechaMensajeVisible(valor) {
+  if (!valor) return ''
+  const fecha = new Date(valor)
+  return Number.isNaN(fecha.getTime()) ? '' : new Intl.DateTimeFormat('es-PE', {
+    dateStyle: 'short', timeStyle: 'short',
+  }).format(fecha)
+}
+
+export default function ChatEntrega() {
+  const { idPedido } = useParams()
+  const sesion = leerSesion()
+  const [hilo, setHilo] = useState(null)
+  const [mensajes, setMensajes] = useState([])
+  const [texto, setTexto] = useState('')
+  const [cargando, setCargando] = useState(true)
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState('')
+  const historial = useRef(null)
+
+  const cargar = useCallback(async (inicial = false) => {
+    try {
+      if (inicial) {
+        setCargando(true)
+        setError('')
+        setHilo(await abrirEntregaPedido(idPedido))
+      }
+      const lista = await listarMensajesEntrega(idPedido)
+      setMensajes(Array.isArray(lista) ? lista : [])
+    } catch (err) {
+      if (inicial) setError(mensajeErrorApi(err, 'No se pudo abrir el chat de entrega.'))
+    } finally {
+      if (inicial) setCargando(false)
+    }
+  }, [idPedido])
+
+  useEffect(() => { cargar(true) }, [cargar])
+  useEffect(() => {
+    if (!hilo) return undefined
+    const timer = window.setInterval(() => cargar(false), 10000)
+    return () => window.clearInterval(timer)
+  }, [cargar, hilo])
+  useEffect(() => {
+    if (historial.current) historial.current.scrollTop = historial.current.scrollHeight
+  }, [mensajes])
+
+  async function enviar(evento) {
+    evento.preventDefault()
+    const mensaje = texto.trim()
+    if (!mensaje || enviando) return
+    setEnviando(true)
+    setError('')
+    try {
+      const creado = await enviarMensajeEntrega(idPedido, mensaje)
+      setMensajes(actuales => [...actuales, creado])
+      setTexto('')
+    } catch (err) {
+      setError(mensajeErrorApi(err, 'No se pudo enviar el mensaje.'))
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  const volver = sesion?.rol === 'VENDEDOR' ? `/pedidos-recibidos/${idPedido}` : `/pedidos/${idPedido}`
+  const nombreOtro = hilo && String(sesion?.id) === String(hilo.compradorId)
+    ? hilo.nombreVendedor : hilo?.nombreComprador
+
+  if (cargando) return <section className="tarjeta"><p role="status">Abriendo coordinación de entrega…</p></section>
+  if (error && !hilo) return <section className="tarjeta">
+    <h2>Chat de entrega</h2>
+    <div className="alerta error" role="alert">{error}</div>
+    <Link className="btn-secundario" to={volver}>Volver al pedido</Link>
+  </section>
+
+  return <section className="tarjeta chat-entrega">
+    <header className="chat-entrega-cabecera">
+      <div><p className="chat-entrega-etiqueta">Coordinación de entrega</p><h2>Pedido N.º {numeroPedidoVisible(idPedido)}</h2>
+        <p className="chat-entrega-contacto"><span className="chat-entrega-contacto-icono" aria-hidden="true">{(nombreOtro || 'P').trim().charAt(0).toUpperCase()}</span>
+          <span><small>Conversación con</small><strong>{nombreOtro || 'el otro participante del pedido'}</strong></span>
+          <span className="chat-entrega-en-linea"><i aria-hidden="true" /> Chat activo</span>
+        </p>
+      </div>
+      <Link className="btn-secundario" to={volver}>Volver al pedido</Link>
+    </header>
+    <p className="chat-entrega-aviso">Este chat está asociado a este pedido y solo está disponible para el comprador y el vendedor.</p>
+    {error && <div className="alerta error" role="alert">{error}</div>}
+    <div className="chat-entrega-mensajes" ref={historial} aria-live="polite" aria-label="Mensajes de coordinación">
+      {mensajes.length === 0 ? <p className="chat-entrega-vacio">Aún no hay mensajes. Coordinen aquí los detalles de la entrega.</p> : mensajes.map((mensaje, indice) => {
+        const propio = String(mensaje.autorId) === String(sesion?.id)
+        return <article className={`chat-entrega-mensaje${propio ? ' propio' : ''}`} key={mensaje.id ?? `${mensaje.autorId}-${indice}`}>
+          <p>{mensaje.texto}</p><time>{propio ? 'Tú' : nombreOtro || 'Participante'} · {fechaMensajeVisible(mensaje.fecha)}</time>
+        </article>
+      })}
+    </div>
+    <form className="chat-entrega-form" onSubmit={enviar}>
+      <label className="visualmente-oculto" htmlFor="mensaje-entrega">Mensaje</label>
+      <textarea id="mensaje-entrega" value={texto} onChange={evento => setTexto(evento.target.value)}
+        maxLength={2000} rows={3} placeholder="Escribe un mensaje sobre la entrega…" required />
+      <div className="chat-entrega-pie"><span>{texto.length}/2000</span>
+        <button className="btn-primario" type="submit" disabled={!texto.trim() || enviando}>
+          {enviando ? 'Enviando…' : 'Enviar mensaje'}
+        </button>
+      </div>
+    </form>
+  </section>
+}

@@ -7,6 +7,7 @@ import com.ejemplo.backenduserapi.exception.AutorizacionException;
 import com.ejemplo.backenduserapi.exception.CorreoYaRegistradoException;
 import com.ejemplo.backenduserapi.exception.PerfilInvalidoException;
 import com.ejemplo.backenduserapi.repository.UsuarioRepository;
+import com.ejemplo.backenduserapi.repository.PerfilVendedorRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,8 +29,11 @@ public class PerfilService {
 
     private final UsuarioRepository usuarios;
 
-    public PerfilService(UsuarioRepository usuarios) {
+    private final PerfilVendedorRepository perfilesVendedor;
+
+    public PerfilService(UsuarioRepository usuarios, PerfilVendedorRepository perfilesVendedor) {
         this.usuarios = usuarios;
+        this.perfilesVendedor = perfilesVendedor;
     }
 
     @Transactional
@@ -66,6 +70,9 @@ public class PerfilService {
         usuario.setNombre(nombre);
         usuario.setCorreo(correo);
         usuario.setTelefono(telefono.isEmpty() ? null : telefono);
+        if (telefono.isEmpty()) {
+            perfilesVendedor.limpiarTelefonoAnterior(usuario.getId());
+        }
 
         return PerfilUsuarioResponse.de(usuarios.save(usuario));
     }

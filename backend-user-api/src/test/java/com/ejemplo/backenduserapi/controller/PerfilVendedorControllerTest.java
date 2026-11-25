@@ -2,7 +2,10 @@ package com.ejemplo.backenduserapi.controller;
 
 import com.ejemplo.backenduserapi.entity.Rol;
 import com.ejemplo.backenduserapi.entity.Usuario;
+import com.ejemplo.backenduserapi.entity.PerfilVendedor;
+import com.ejemplo.backenduserapi.repository.PerfilVendedorRepository;
 import com.ejemplo.backenduserapi.repository.UsuarioRepository;
+import jakarta.persistence.EntityManager;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +22,9 @@ import java.util.Map;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -44,6 +50,8 @@ class PerfilVendedorControllerTest {
     @Autowired private ObjectMapper mapper;
     @Autowired private UsuarioRepository usuarios;
     @Autowired private PasswordEncoder encoder;
+    @Autowired private PerfilVendedorRepository perfiles;
+    @Autowired private EntityManager entidades;
 
     private Usuario vendedor;
     private Usuario vendedorAjeno;
@@ -56,6 +64,31 @@ class PerfilVendedorControllerTest {
         vendedorAjeno = cuenta("vendedor-ajeno@prueba.com", Rol.VENDEDOR);
         cliente = cuenta("cliente-hu29@prueba.com", Rol.CLIENTE);
         administrador = cuenta("admin-hu29@prueba.com", Rol.ADMINISTRADOR);
+    }
+
+    @Test
+    void recuperaTelefonoAnteriorSinSobrescribirElPersonal() throws Exception {
+        perfiles.save(new PerfilVendedor(vendedor.getId(), "Tienda", "Descripción", "987654321"));
+        perfiles.save(new PerfilVendedor(vendedorAjeno.getId(), "Otra tienda", "Descripción", "912345678"));
+        vendedorAjeno.setTelefono("999111222");
+        entidades.flush();
+
+        usuarios.recuperarTelefonosComerciales();
+        entidades.clear();
+
+        assertEquals("987654321", usuarios.findById(vendedor.getId()).orElseThrow().getTelefono());
+        assertEquals("999111222", usuarios.findById(vendedorAjeno.getId()).orElseThrow().getTelefono());
+
+        mvc.perform(patch("/api/usuarios/me")
+                        .header("Authorization", "Bearer " + token(vendedor))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of("nombre", "Vendedor", "correo", vendedor.getCorreo(), "telefono", ""))))
+                .andExpect(status().isOk());
+
+        entidades.flush();
+        usuarios.recuperarTelefonosComerciales();
+        entidades.clear();
+        assertNull(usuarios.findById(vendedor.getId()).orElseThrow().getTelefono());
     }
 
     private Usuario cuenta(String correo, Rol rol) {
@@ -72,7 +105,7 @@ class PerfilVendedorControllerTest {
     }
 
     private static final String CUERPO_VALIDO =
-            "{\"nombreComercial\":\"TecnoAna\",\"descripcion\":\"Celulares y accesorios.\",\"telefonoContacto\":\"8095551234\"}";
+            "{\"nombreComercial\":\"TecnoAna\",\"descripcion\":\"Celulares y accesorios.\"}";
 
     // ============================================================
     // A. VENDEDOR -> 200 (crear, consultar y actualizar)
@@ -85,7 +118,7 @@ class PerfilVendedorControllerTest {
                 .andExpect(jsonPath("$.usuarioId").value(vendedor.getId()))
                 .andExpect(jsonPath("$.nombreComercial").value("TecnoAna"))
                 .andExpect(jsonPath("$.descripcion").value("Celulares y accesorios."))
-                .andExpect(jsonPath("$.telefonoContacto").value("8095551234"));
+                .andExpect(jsonPath("$.telefonoContacto").value(""));
     }
 
     @Test
@@ -119,7 +152,7 @@ class PerfilVendedorControllerTest {
                         .content("{\"nombreComercial\":\"TecnoAna Pro\",\"descripcion\":\"Ahora con envíos.\",\"telefonoContacto\":\"8095559999\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nombreComercial").value("TecnoAna Pro"))
-                .andExpect(jsonPath("$.telefonoContacto").value("8095559999"));
+                .andExpect(jsonPath("$.telefonoContacto").value(""));
     }
 
     // ============================================================

@@ -31,7 +31,8 @@ import java.util.Optional;
  *    vendedor propietario de la publicación.
  *  - La condicion de stock bajo es `stockActual <= umbral`.
  *  - El aviso se emite SOLO en la cruzada descendente (de stock por encima
- *    del umbral a stock en o por debajo). Mientras el stock siga en el mismo
+ *    del umbral a stock en o por debajo). Mi
+ *    entras el stock siga en el mismo
  *    lado no se repite el aviso.
  *  - Una reposicion (de stock bajo a stock por encima del umbral) rearma la
  *    alerta: el siguiente cruce vuelve a avisar.

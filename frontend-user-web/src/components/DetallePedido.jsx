@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import ExperienciaCompra from './ExperienciaCompra.jsx'
 import { cancelarPedido, obtenerDetallePedido, obtenerExperienciaPedido } from '../api/productos.js'
 import { estadoPedidoVisible, fechaHoraPedidoVisible, numeroPedidoVisible } from '../utils/formatoPedidos.js'
+import PagoPedido from './PagoPedido.jsx'
 
 /**
  * HU 50 - Detalle de un pedido propio.
@@ -97,6 +98,7 @@ export default function DetallePedido() {
           </tr>
         </tfoot>
       </table>
+      <PagoPedido idPedido={pedido.idPedido} />
       {errorCancelacion && <div className="alerta error" role="alert">{errorCancelacion}</div>}
       {mensaje && <div className="alerta exito" role="status">{mensaje}</div>}
       {pedido.estado === 'REGISTRADO' && <button className="btn-secundario" type="button"

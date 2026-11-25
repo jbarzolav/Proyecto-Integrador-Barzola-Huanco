@@ -1,10 +1,12 @@
 package com.ejemplo.backenduserapi.service;
 
+import com.ejemplo.backenduserapi.entity.PerfilVendedor;
 import com.ejemplo.backenduserapi.entity.Rol;
 import com.ejemplo.backenduserapi.entity.Usuario;
 import com.ejemplo.backenduserapi.exception.ExperienciaCompraException;
 import com.ejemplo.backenduserapi.repository.CalificacionRepository;
 import com.ejemplo.backenduserapi.repository.UsuarioRepository;
+import com.ejemplo.backenduserapi.repository.PerfilVendedorRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,12 +29,13 @@ class CalificacionPublicaServiceTest {
 
     @Mock private CalificacionRepository calificaciones;
     @Mock private UsuarioRepository usuarios;
+    @Mock private PerfilVendedorRepository perfiles;
     private CalificacionPublicaService servicio;
     private Usuario vendedor;
 
     @BeforeEach
     void preparar() {
-        servicio = new CalificacionPublicaService(calificaciones, usuarios);
+        servicio = new CalificacionPublicaService(calificaciones, usuarios, perfiles);
         vendedor = new Usuario("vendedor@pulgatec.test", "hash");
         vendedor.setId(40L);
         vendedor.setRol(Rol.VENDEDOR);
@@ -41,6 +44,8 @@ class CalificacionPublicaServiceTest {
     @Test
     void calculaPromedioCantidadYDistribucionSoloDelVendedorConsultado() {
         when(usuarios.findById(40L)).thenReturn(Optional.of(vendedor));
+        when(perfiles.findByUsuarioId(40L)).thenReturn(Optional.of(
+                new PerfilVendedor(40L, "Tecno Ana", "Accesorios para estudiantes", "987654321")));
         when(calificaciones.countByVendedorIdAndValorBetween(40L, 1, 5)).thenReturn(3L);
         when(calificaciones.calcularPromedioPorVendedor(40L)).thenReturn(4.3333);
         when(calificaciones.contarPorValorYVendedor(40L)).thenReturn(Arrays.asList(
@@ -49,6 +54,8 @@ class CalificacionPublicaServiceTest {
         var respuesta = servicio.obtenerResumen(40L);
 
         assertEquals(40L, respuesta.vendedorId());
+        assertEquals("Tecno Ana", respuesta.nombreComercial());
+        assertEquals("Accesorios para estudiantes", respuesta.descripcionComercial());
         assertEquals("4.33", respuesta.promedio().toPlainString());
         assertEquals(3L, respuesta.cantidad());
         assertEquals(1L, respuesta.distribucion().get(3));
@@ -70,6 +77,8 @@ class CalificacionPublicaServiceTest {
 
         var respuesta = servicio.obtenerResumen(40L);
 
+        assertEquals("", respuesta.nombreComercial());
+        assertEquals("", respuesta.descripcionComercial());
         assertEquals("0.00", respuesta.promedio().toPlainString());
         assertEquals(0L, respuesta.cantidad());
         assertEquals(5, respuesta.distribucion().size());

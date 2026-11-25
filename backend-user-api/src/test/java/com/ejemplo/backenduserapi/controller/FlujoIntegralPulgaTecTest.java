@@ -7,6 +7,8 @@ import com.ejemplo.backenduserapi.repository.ItemCarritoRepository;
 import com.ejemplo.backenduserapi.repository.NotificacionRepository;
 import com.ejemplo.backenduserapi.repository.PedidoRepository;
 import com.ejemplo.backenduserapi.repository.ProductoRepository;
+import com.ejemplo.backenduserapi.repository.VendedorPlanRepository;
+import com.ejemplo.backenduserapi.entity.VendedorPlan;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
@@ -80,8 +82,12 @@ class FlujoIntegralPulgaTecTest extends SesionControllerTest {
     @MockitoBean
     private GeminiClient geminiClient;
 
+    @Autowired
+    private VendedorPlanRepository vendedorPlanRepository;
+
     @BeforeEach
     void preparar() {
+        vendedorPlanRepository.save(new VendedorPlan(1L, true));
         limpiar();
         // Por defecto Gemini no responde -> fallback local de HU 16.
         when(geminiClient.generarContenidoJson(anyString(), anyString()))
@@ -90,6 +96,7 @@ class FlujoIntegralPulgaTecTest extends SesionControllerTest {
 
     @AfterEach
     void finalizar() {
+        vendedorPlanRepository.deleteById(1L);
         limpiar();
     }
 

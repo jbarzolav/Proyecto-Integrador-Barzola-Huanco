@@ -33,7 +33,7 @@ public class PerfilVendedor {
     @Column(nullable = false, length = 500)
     private String descripcion;
 
-    /** Teléfono de contacto público (obligatorio, máx. 20). */
+    /** Teléfono comercial anterior, conservado para recuperar datos existentes. */
     @Column(name = "telefono_contacto", nullable = false, length = 20)
     private String telefonoContacto;
 

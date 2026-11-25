@@ -1,11 +1,13 @@
 package com.ejemplo.backenduserapi.service;
 
 import com.ejemplo.backenduserapi.dto.CalificacionesVendedorResumenResponse;
+import com.ejemplo.backenduserapi.entity.PerfilVendedor;
 import com.ejemplo.backenduserapi.entity.Rol;
 import com.ejemplo.backenduserapi.entity.Usuario;
 import com.ejemplo.backenduserapi.exception.ExperienciaCompraException;
 import com.ejemplo.backenduserapi.repository.CalificacionRepository;
 import com.ejemplo.backenduserapi.repository.UsuarioRepository;
+import com.ejemplo.backenduserapi.repository.PerfilVendedorRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,9 +23,13 @@ public class CalificacionPublicaService {
     private final CalificacionRepository calificaciones;
     private final UsuarioRepository usuarios;
 
-    public CalificacionPublicaService(CalificacionRepository calificaciones, UsuarioRepository usuarios) {
+    private final PerfilVendedorRepository perfiles;
+
+    public CalificacionPublicaService(CalificacionRepository calificaciones, UsuarioRepository usuarios,
+                                     PerfilVendedorRepository perfiles) {
         this.calificaciones = calificaciones;
         this.usuarios = usuarios;
+        this.perfiles = perfiles;
     }
 
     @Transactional(readOnly = true)
@@ -50,7 +56,10 @@ public class CalificacionPublicaService {
 
         BigDecimal promedio = BigDecimal.valueOf(promedioCalculado == null ? 0.0 : promedioCalculado)
                 .setScale(2, RoundingMode.HALF_UP);
-        return new CalificacionesVendedorResumenResponse(vendedor.getId(), promedio, cantidad, distribucion,
+        var perfil = perfiles.findByUsuarioId(vendedor.getId());
+        return new CalificacionesVendedorResumenResponse(vendedor.getId(), promedio, cantidad,
+                perfil.map(PerfilVendedor::getNombreComercial).orElse(""),
+                perfil.map(PerfilVendedor::getDescripcion).orElse(""), distribucion,
                 vendedor.getNombre(), vendedor.getFotoUrl());
     }
 

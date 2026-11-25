@@ -7,6 +7,7 @@ import com.ejemplo.backenduserapi.exception.AutorizacionException;
 import com.ejemplo.backenduserapi.exception.CorreoYaRegistradoException;
 import com.ejemplo.backenduserapi.exception.PerfilInvalidoException;
 import com.ejemplo.backenduserapi.repository.UsuarioRepository;
+import com.ejemplo.backenduserapi.repository.PerfilVendedorRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,12 +29,13 @@ import static org.mockito.Mockito.*;
 class PerfilServiceTest {
 
     @Mock private UsuarioRepository usuarios;
+    @Mock private PerfilVendedorRepository perfilesVendedor;
     private PerfilService servicio;
     private Usuario sesion;
 
     @BeforeEach
     void configurar() {
-        servicio = new PerfilService(usuarios);
+        servicio = new PerfilService(usuarios, perfilesVendedor);
         sesion = new Usuario("cliente@prueba.com", "hash-secreto");
         sesion.setId(7L);
         sesion.setRol(Rol.CLIENTE);

@@ -21,6 +21,11 @@ public class AuthConfig {
 
     /** HU 23 - Administrador inicial solo cuando se configura expresamente. */
     @Bean
+    ApplicationRunner recuperarTelefonosComerciales(UsuarioRepository usuarios) {
+        return args -> usuarios.recuperarTelefonosComerciales();
+    }
+
+    @Bean
     public ApplicationRunner administradorInicial(UsuarioRepository usuarios, PasswordEncoder encoder,
             @Value("${app.admin.correo:}") String correo,
             @Value("${app.admin.password:}") String password) {

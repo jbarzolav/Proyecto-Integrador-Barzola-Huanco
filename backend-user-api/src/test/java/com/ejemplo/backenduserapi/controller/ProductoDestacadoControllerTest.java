@@ -2,6 +2,8 @@ package com.ejemplo.backenduserapi.controller;
 
 import com.ejemplo.backenduserapi.entity.Producto;
 import com.ejemplo.backenduserapi.repository.ProductoRepository;
+import com.ejemplo.backenduserapi.repository.VendedorPlanRepository;
+import com.ejemplo.backenduserapi.entity.VendedorPlan;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,14 +45,32 @@ class ProductoDestacadoControllerTest extends SesionControllerTest {
     @Autowired
     private ProductoRepository productoRepository;
 
+    @Autowired
+    private VendedorPlanRepository vendedorPlanRepository;
+
     @BeforeEach
     void preparar() {
+        vendedorPlanRepository.save(new VendedorPlan(1L, true));
         productoRepository.deleteAll();
     }
 
     @AfterEach
     void finalizar() {
+        vendedorPlanRepository.deleteById(1L);
         productoRepository.deleteAll();
+    }
+
+    @Test
+    void consultaEstadoPremiumDelVendedorAutenticado() throws Exception {
+        String ruta = "/api/planes/premium/estado";
+        mockMvc.perform(get(ruta))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get(ruta).with(comoVendedor(1L)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").value(true));
+        mockMvc.perform(get(ruta).with(comoVendedor(7L)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").value(false));
     }
 
     private Producto crearProducto(String nombre, String categoria, String precio,

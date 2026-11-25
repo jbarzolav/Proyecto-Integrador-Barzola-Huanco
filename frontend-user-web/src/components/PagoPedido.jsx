@@ -1,0 +1,130 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  consultarPagoPedido,
+  registrarCodigoYape,
+  reintentarCheckout,
+  solicitarReembolsoPedido,
+} from '../api/pagos.js'
+import { mensajeErrorApi } from '../utils/erroresApi.js'
+import ProgresoPedido from './ProgresoPedido.jsx'
+
+function fechaReservaVisible(valor) {
+  if (!valor) return ''
+  const fecha = new Date(valor)
+  return Number.isNaN(fecha.getTime()) ? '' : new Intl.DateTimeFormat('es-PE', {
+    dateStyle: 'medium', timeStyle: 'short',
+  }).format(fecha)
+}
+
+const PAGOS = {
+  PENDIENTE_YAPE: 'Pendiente de confirmación Yape',
+  PENDIENTE_EFECTIVO: 'Pendiente de pago en efectivo',
+  PAGADO: 'Pago confirmado',
+  RECHAZADO: 'Comprobante observado',
+  REEMBOLSADO: 'Reembolsado',
+  CANCELADO: 'Pedido cancelado',
+  PENDIENTE: 'Pendiente',
+}
+
+export default function PagoPedido({ idPedido, onPagoActualizado }) {
+  const [pago, setPago] = useState(null)
+  const [codigo, setCodigo] = useState('')
+  const [cargando, setCargando] = useState(true)
+  const [guardando, setGuardando] = useState(false)
+  const [mensaje, setMensaje] = useState('')
+  const [error, setError] = useState('')
+  const [disponible, setDisponible] = useState(false)
+
+  async function cargar() {
+    try {
+      const data = await consultarPagoPedido(idPedido)
+      setPago(data)
+      setDisponible(true)
+      const codigoGuardado = String(data.codigoOperacion || '')
+      setCodigo(/^\d{3}$/.test(codigoGuardado) ? codigoGuardado : '')
+      setError('')
+    } catch (err) {
+      const status = err?.response?.status
+      if (status !== 404 && status !== 409) setError(mensajeErrorApi(err, 'No se pudo consultar el pago.'))
+    } finally {
+      setCargando(false)
+    }
+  }
+
+  useEffect(() => { cargar() }, [idPedido])
+
+  async function actualizar(accion) {
+    setGuardando(true)
+    setMensaje('')
+    setError('')
+    try {
+      const data = await accion()
+      await cargar()
+      if (data?.estadoPago === 'PAGADO') onPagoActualizado?.()
+      setMensaje(data?.mensaje || 'El estado del pedido se actualizó.')
+    } catch (err) {
+      setError(mensajeErrorApi(err, 'No se pudo actualizar el pedido.'))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  function enviarCodigo(evento) {
+    evento.preventDefault()
+    if (!/^\d{3}$/.test(codigo)) {
+      setError('El código de seguridad de Yape debe tener exactamente 3 dígitos.')
+      return
+    }
+    actualizar(() => registrarCodigoYape(idPedido, codigo))
+  }
+
+  if (cargando) return <div className="pago-pedido"><p role="status">Consultando información de pago…</p></div>
+  if (!disponible) return error ? <div className="pago-pedido"><div className="alerta error" role="alert">{error}</div></div> : null
+
+  const vence = pago.reservaHasta ? new Date(pago.reservaHasta).getTime() <= Date.now() : false
+  const puedeReembolso = pago.estadoPago === 'PAGADO' && pago.estadoEntrega !== 'ENTREGADO'
+  const mensajePago = pago.metodoPago === 'YAPE' && pago.estadoPago === 'PENDIENTE_YAPE'
+    ? 'El vendedor revisará el pago en Yape y contrastará el código de seguridad.'
+    : pago.metodoPago === 'YAPE' && pago.estadoPago === 'RECHAZADO'
+      ? 'El vendedor no pudo validar el código de seguridad. Revisa la confirmación de Yape e ingrésalo nuevamente.'
+      : pago.mensaje
+
+  return <section className="pago-pedido" aria-labelledby="pago-pedido-titulo">
+    <div className="pago-pedido-cabecera">
+      <div><p className="pago-pedido-etiqueta">Pago y coordinación</p><h3 id="pago-pedido-titulo">Estado del pago</h3></div>
+      <span className="compra-estado" data-estado={pago.estadoPago}>{PAGOS[pago.estadoPago] || pago.estadoPago}</span>
+    </div>
+    <p>{mensajePago}</p>
+    <ProgresoPedido pago={pago} />
+    <div className="pago-pedido-datos">
+      <span>Método <strong>{pago.metodoPago === 'EFECTIVO' ? 'Efectivo al entregar' : 'Yape'}</strong></span>
+      <span>Total <strong>S/ {Number(pago.total).toFixed(2)}</strong></span>
+      {pago.estadoReembolso && <span>Devolución <strong>{pago.estadoReembolso.replaceAll('_', ' ')}</strong></span>}
+    </div>
+    {pago.metodoPago === 'YAPE' && ['PENDIENTE_YAPE', 'RECHAZADO'].includes(pago.estadoPago) && <div className="pago-instrucciones">
+      <h4>Instrucciones para pagar</h4>
+      <p>Envía <strong>S/ {Number(pago.total).toFixed(2)}</strong> por Yape al <strong>{pago.telefonoYape}</strong>. Ingresa el código de seguridad de 3 dígitos para que el vendedor lo contraste al confirmar el pago.</p>
+      <form onSubmit={enviarCodigo} className="pago-codigo-form">
+        <label className="campo">Ingresa el código de seguridad
+          <input value={codigo} onChange={evento => setCodigo(evento.target.value.replace(/\D/g, '').slice(0, 3))}
+            type="text" inputMode="numeric" pattern="[0-9]{3}" maxLength={3} minLength={3}
+            autoComplete="one-time-code" aria-describedby="codigo-yape-ayuda" required />
+          <small id="codigo-yape-ayuda">Ingresa solo los 3 dígitos que aparecen en Yape.</small>
+        </label>
+        <button className="btn-primario" type="submit" disabled={guardando}>{guardando ? 'Enviando…' : 'Registrar código de seguridad'}</button>
+      </form>
+    </div>}
+    {pago.metodoPago === 'EFECTIVO' && pago.estadoPago === 'PENDIENTE_EFECTIVO' && <p className="pago-nota">Paga en efectivo cuando recibas el pedido. El vendedor confirmará el cobro.</p>}
+    {pago.reservaHasta && <p className="pago-reserva">Reserva de stock hasta: {fechaReservaVisible(pago.reservaHasta)}</p>}
+    {vence && ['PENDIENTE_YAPE', 'PENDIENTE_EFECTIVO', 'RECHAZADO'].includes(pago.estadoPago) && <button className="btn-secundario" type="button" disabled={guardando}
+      onClick={() => actualizar(() => reintentarCheckout(idPedido))}>{guardando ? 'Renovando reserva…' : 'Reintentar reserva de stock'}</button>}
+    {(pago.estadoPago === 'PAGADO' || (pago.metodoPago === 'EFECTIVO' && pago.estadoPago === 'PENDIENTE_EFECTIVO')) && <Link className="btn-primario pago-chat-enlace" to={`/entrega/${idPedido}`}>Coordinar entrega por chat</Link>}
+    {puedeReembolso && <button className="btn-secundario" type="button" disabled={guardando || pago.estadoReembolso === 'EN_TRAMITE'}
+      onClick={() => window.confirm('¿Solicitar la devolución de este pedido?') && actualizar(() => solicitarReembolsoPedido(idPedido))}>
+      {pago.estadoReembolso === 'EN_TRAMITE' ? 'Devolución en trámite' : 'Solicitar devolución'}
+    </button>}
+    {error && <div className="alerta error" role="alert">{error}</div>}
+    {mensaje && <div className="alerta exito" role="status">{mensaje}</div>}
+  </section>
+}

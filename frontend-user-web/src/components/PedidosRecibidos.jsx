@@ -181,6 +181,9 @@ export default function PedidosRecibidos() {
           <small>Última actualización: {fechaHoraPedidoVisible(pedido.fechaActualizacion)}</small>
           <span>Total de tus productos <strong>S/ {Number(pedido.total).toFixed(2)}</strong></span>
         </div>
+        <Link className="btn-secundario pedido-recibido-pago-link" to={`/pedidos-recibidos/${pedido.idPedido}`}>
+          Gestionar pago y entrega
+        </Link>
         {permitidos.length > 0 && <div className="pedido-recibido-estado">
           <label className="campo" htmlFor={`estado-${pedido.idPedido}`}>Actualizar estado</label>
           <select

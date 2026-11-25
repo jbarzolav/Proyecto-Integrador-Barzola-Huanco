@@ -12,7 +12,8 @@ import static org.springframework.http.HttpStatus.*;
 @Transactional
 public class EntregaService {
     @PersistenceContext protected EntityManager em;
-    public record Hilo(Long idPedido, String codigoPedido, Long compradorId, Long vendedorId) {}
+    public record Hilo(Long idPedido, String codigoPedido, Long compradorId, Long vendedorId,
+            String nombreComprador, String nombreVendedor) {}
     protected Pedido participante(Long id, Usuario u) {
         Pedido p=em.find(Pedido.class,id);
         if(p==null) throw new ResponseStatusException(NOT_FOUND,"Pedido inexistente");
@@ -29,8 +30,22 @@ public class EntregaService {
     }
     public Hilo abrir(Long id, Usuario u) {
         var p=participante(id,u);
-        if (!"PAGADO".equals(p.getEstadoPago())) throw new ResponseStatusException(CONFLICT,"Solo los pedidos pagados tienen chat de entrega");
-        return new Hilo(id,p.getCodigoPedido(),p.getClienteId(),p.getVendedorId());
+        boolean pagoConfirmado="PAGADO".equals(p.getEstadoPago());
+        boolean coordinacionEfectivo="EFECTIVO".equals(p.getMetodoPago())
+                && "PENDIENTE_EFECTIVO".equals(p.getEstadoPago());
+        if (!pagoConfirmado && !coordinacionEfectivo)
+            throw new ResponseStatusException(CONFLICT,"El chat se habilita tras confirmar Yape o para coordinar la entrega en efectivo");
+        Long vendedorId=p.getVendedorId()!=null ? p.getVendedorId() : p.getDetalles().stream()
+                .map(d->d.getProducto().getVendedorId()).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+        Usuario comprador=em.find(Usuario.class,p.getClienteId());
+        Usuario vendedor=vendedorId==null ? null : em.find(Usuario.class,vendedorId);
+        return new Hilo(id,p.getCodigoPedido(),p.getClienteId(),vendedorId,
+                nombreVisible(comprador),nombreVisible(vendedor));
+    }
+    private String nombreVisible(Usuario usuario) {
+        if (usuario==null) return null;
+        String nombre=usuario.getNombre();
+        return nombre==null || nombre.isBlank() ? usuario.getCorreo() : nombre.trim();
     }
     public java.util.List<MensajeEntrega> leer(Long id, Usuario u) {
         abrir(id,u);

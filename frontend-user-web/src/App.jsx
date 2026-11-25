@@ -7,6 +7,8 @@ import EditarProducto from './components/EditarProducto.jsx'
 import MisProductos from './components/MisProductos.jsx'
 import DetalleProducto from './components/DetalleProducto.jsx'
 import ConfirmarCompra from './components/ConfirmarCompra.jsx'
+import CheckoutPorVendedor from './components/CheckoutPorVendedor.jsx'
+import ChatEntrega from './components/ChatEntrega.jsx'
 import PlanPremium from './components/PlanPremium.jsx'
 import ProductoModal from './components/ProductoModal.jsx'
 import CarritoDrawer from './components/CarritoDrawer.jsx'
@@ -20,6 +22,7 @@ import Conversaciones from './components/Conversaciones.jsx'
 import Pedidos from './components/Pedidos.jsx'
 import PedidosRecibidos from './components/PedidosRecibidos.jsx'
 import DetallePedido from './components/DetallePedido.jsx'
+import DetallePedidoRecibido from './components/DetallePedidoRecibido.jsx'
 import BandejaNotificaciones from './components/BandejaNotificaciones.jsx'
 import MetricasVentas from './components/MetricasVentas.jsx'
 import UmbralesStock from './components/UmbralesStock.jsx'
@@ -92,6 +95,7 @@ export default function App() {
     const puedePublicar = tienePermiso(sesion, 'GESTIONAR_PRODUCTOS')
     const [avisoSesion, setAvisoSesion] = useState('')
     const [cerrandoSesion, setCerrandoSesion] = useState(false)
+    const [menuMovilAbierto, setMenuMovilAbierto] = useState(false)
 
     const puedeConsultar = ['CLIENTE', 'VENDEDOR'].includes(sesion?.rol)
     const tokenNotificaciones = sesion?.token
@@ -284,7 +288,8 @@ export default function App() {
                 <header className="app-header">
                     <img className="app-marca" src={`${import.meta.env.BASE_URL}logo-pulgatec.png`} alt="PulgaTec" width="88" height="88" />
 
-                    <nav id="navegacion-principal" className="nav-principal" aria-label="Navegación principal">
+                    <nav id="navegacion-principal" className={`nav-principal${menuMovilAbierto ? ' menu-movil-abierto' : ''}`} aria-label="Navegación principal"
+                        onClick={evento => { if (evento.target.closest('a')) setMenuMovilAbierto(false) }}>
                         <NavLink to="/" end>Inicio</NavLink>
                         {puedePublicar && <NavLink to="/mis-publicaciones">Mis Publicaciones</NavLink>}
                         {sesion?.rol === 'VENDEDOR' && <NavLink to="/premium">Plan Premium</NavLink>}
@@ -307,10 +312,13 @@ export default function App() {
                         {sesion?.rol === 'VENDEDOR' && <NavLink to="/metricas-ventas">Métricas</NavLink>}
                         {/* HU 58 - Umbrales de stock y avisos de stock bajo. */}
                         {sesion?.rol === 'VENDEDOR' && <NavLink to="/umbrales-stock">Alertas de stock</NavLink>}
-                        {sesion && <span className="app-usuario-nombre">{sesion.nombre || 'Mi cuenta'}</span>}
-                        {sesion && <button className="btn-secundario" type="button" disabled={cerrandoSesion}
-                            onClick={cerrarSesion}>{cerrandoSesion ? 'Cerrando sesión...' : 'Cerrar sesión'}</button>}
                     </nav>
+
+                    {sesion && <div className={`app-cuenta-footer${menuMovilAbierto ? ' cuenta-movil-abierta' : ''}`}>
+                        <span className="app-usuario-nombre">{sesion.nombre || 'Mi cuenta'}</span>
+                        <button className="btn-secundario" type="button" disabled={cerrandoSesion}
+                            onClick={cerrarSesion}>{cerrandoSesion ? 'Cerrando sesión...' : 'Cerrar sesión'}</button>
+                    </div>}
 
                     <div className="app-acciones">
                         {/* Carrito como panel lateral (sin cambiar de página) */}
@@ -333,6 +341,11 @@ export default function App() {
                             + Publicar
                         </button>}
                     </div>
+                    <button className="btn-menu-movil" type="button" aria-controls="navegacion-principal"
+                        aria-expanded={menuMovilAbierto} onClick={() => setMenuMovilAbierto(abierto => !abierto)}>
+                        <span aria-hidden="true">{menuMovilAbierto ? '×' : '☰'}</span>
+                        <span>{menuMovilAbierto ? 'Cerrar menú' : 'Menú'}</span>
+                    </button>
                 </header>
 
                 {avisoSesion && <div className="alerta error" role="alert">{avisoSesion}
@@ -379,6 +392,9 @@ export default function App() {
                             <AccesoProtegido permiso="COMPRAR"><ConfirmarCompra onCarritoActualizado={recargarCarrito} /></AccesoProtegido>
                         }
                     />
+                    <Route path="/checkout-por-vendedor" element={
+                        <AccesoProtegido permiso="COMPRAR"><CheckoutPorVendedor onCarritoActualizado={recargarCarrito} /></AccesoProtegido>
+                    } />
 
                     {/* HU 18 - Beneficios Premium */}
                     <Route path="/premium" element={<AccesoVendedor><PlanPremium /></AccesoVendedor>} />
@@ -406,6 +422,8 @@ export default function App() {
                     {/* HU 50 - Detalle del pedido propio con productos y totales. */}
                     <Route path="/pedidos/:idPedido" element={<AccesoProtegido permiso="COMPRAR"><DetallePedido /></AccesoProtegido>} />
                     <Route path="/pedidos-recibidos" element={<AccesoVendedor><PedidosRecibidos /></AccesoVendedor>} />
+                    <Route path="/pedidos-recibidos/:idPedido" element={<AccesoVendedor><DetallePedidoRecibido /></AccesoVendedor>} />
+                    <Route path="/entrega/:idPedido" element={<AccesoAutenticado><ChatEntrega /></AccesoAutenticado>} />
 
                     {/* HU 57 - Métricas de ventas del vendedor (ingresos, pedidos,
                         promedio, productos más vendidos y comparación de periodos). */}

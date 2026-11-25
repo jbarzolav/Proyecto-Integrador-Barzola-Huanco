@@ -98,6 +98,195 @@ button:disabled {
 .formulario-resena blockquote { margin: 0; padding: 12px; background: #f4f6f8; border-left: 4px solid #2563eb; }
 .pedido-historial { margin: 16px 0; }
 
+.checkout-vendedor,
+.detalle-pedido-recibido,
+.chat-entrega { display: grid; gap: 20px; }
+
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.checkout-vendedor-cabecera,
+.chat-entrega-cabecera,
+.pago-pedido-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.checkout-vendedor-cabecera h2,
+.chat-entrega-cabecera h2 { margin: 0; }
+
+.checkout-vendedor-cabecera p { max-width: 720px; color: #666; }
+
+.checkout-vendedor-etiqueta,
+.pago-pedido-etiqueta,
+.chat-entrega-etiqueta {
+  margin: 0 0 6px;
+  color: #62706a;
+  font-size: .82rem;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+.checkout-vendedor-ayuda,
+.chat-entrega-aviso { color: #59655f; line-height: 1.6; }
+.chat-entrega-contacto { display: flex; align-items: center; gap: 12px; margin: 18px 0 4px; padding: 12px 16px; width: fit-content; max-width: 100%; border: 1px solid #dce6df; border-radius: 16px; background: linear-gradient(135deg, #f5faf7, #fff); box-shadow: 0 5px 16px #183e3010; }
+.chat-entrega-contacto-icono { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; background: #1d4c3b; color: #fff; font-weight: 750; }
+.chat-entrega-contacto span:nth-child(2) { display: grid; gap: 2px; }
+.chat-entrega-contacto small { color: #718078; font-size: .78rem; }
+.chat-entrega-contacto strong { color: #202923; }
+.chat-entrega-en-linea { display: flex; align-items: center; gap: 7px; margin-left: 12px; color: #627169; font-size: .8rem; }
+.chat-entrega-en-linea i { width: 8px; height: 8px; border-radius: 50%; background: #36a66a; box-shadow: 0 0 0 4px #36a66a20; }
+
+.checkout-vendedor-grupos { display: grid; gap: 18px; }
+
+.checkout-vendedor-grupo,
+.pago-pedido {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid #e1e5e1;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.checkout-vendedor-grupo > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.checkout-vendedor-grupo h3,
+.pago-pedido h3 { margin: 0; }
+
+.checkout-vendedor-total { font-size: 1.25rem; white-space: nowrap; }
+.checkout-vendedor-id { display: block; margin-top: 3px; color: #69736e; font-size: .82rem; }
+
+.progreso-pedido {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progreso-pedido-paso {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 82px;
+  padding: 14px;
+  border: 1px solid #e1e5e1;
+  border-radius: 10px;
+  background: #fafbf9;
+}
+
+.progreso-pedido-numero {
+  display: grid;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e7eae7;
+  color: #59655f;
+  font-weight: 700;
+}
+
+.progreso-pedido-paso strong { display: block; }
+.progreso-pedido-paso p { margin: 4px 0 0; color: #68736e; font-size: .9rem; line-height: 1.4; }
+.progreso-pedido-paso.estado-completo { border-color: #bad8c8; background: #f3faf5; }
+.progreso-pedido-paso.estado-completo .progreso-pedido-numero { background: #1d694a; color: #fff; }
+.progreso-pedido-paso.estado-actual { border-color: #d9c78b; background: #fffaf0; }
+.progreso-pedido-paso.estado-actual .progreso-pedido-numero { background: #8a6a16; color: #fff; }
+.progreso-pedido-paso.estado-atencion { border-color: #efc2b9; background: #fff7f5; }
+.progreso-pedido-paso.estado-atencion .progreso-pedido-numero,
+.progreso-pedido-paso.estado-cancelado .progreso-pedido-numero { background: #b8443b; color: #fff; }
+.progreso-pedido-paso.estado-cancelado { border-color: #efc2b9; background: #fff7f5; }
+
+.checkout-vendedor-items {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checkout-vendedor-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid #edf0ed;
+}
+
+.checkout-vendedor-items li:last-child { border-bottom: 0; }
+.checkout-vendedor-items small { color: #68736e; }
+.checkout-metodo { max-width: 420px; }
+
+.pago-pedido { margin: 22px 0; background: #fbfcfb; }
+.pago-pedido-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.pago-pedido-datos { display: flex; flex-wrap: wrap; gap: 12px 28px; }
+.pago-pedido-datos span { display: grid; gap: 4px; color: #69746f; font-size: .9rem; }
+.pago-pedido-datos strong { color: #202724; }
+.pago-instrucciones { padding: 16px; border-radius: 9px; background: #f4f7f5; }
+.pago-instrucciones h4 { margin: 0 0 8px; }
+.pago-instrucciones p { line-height: 1.6; }
+.pago-codigo-form { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.pago-codigo-form .campo { flex: 1 1 260px; }
+.pago-reserva { color: #68736e; font-size: .9rem; }
+.pago-chat-enlace { display: inline-flex; width: fit-content; align-items: center; text-decoration: none; }
+.detalle-pago-lineas { padding: 0 14px; border: 1px solid #e5e9e6; border-radius: 8px; }
+.pago-acciones-vendedor { display: grid; gap: 12px; padding-top: 12px; border-top: 1px solid #e6eae7; }
+.pedido-recibido-pago-link { display: inline-flex; width: fit-content; margin-top: 14px; text-decoration: none; }
+
+.chat-entrega-mensajes {
+  display: flex;
+  min-height: 280px;
+  max-height: 55vh;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  padding: 18px;
+  border: 1px solid #e1e6e2;
+  border-radius: 12px;
+  background: #f7f9f7;
+}
+
+.chat-entrega-vacio { margin: auto; color: #6b756f; text-align: center; }
+.chat-entrega-mensaje { max-width: min(78%, 620px); padding: 12px 15px; border: 1px solid #e4e9e5; border-radius: 12px 12px 12px 3px; background: #fff; }
+.chat-entrega-mensaje.propio { align-self: flex-end; border-color: #c9e1d5; border-radius: 12px 12px 3px 12px; background: #eaf5ef; }
+.chat-entrega-mensaje p { margin: 0 0 7px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-entrega-mensaje time { color: #6e7973; font-size: .78rem; }
+.chat-entrega-form textarea { box-sizing: border-box; width: 100%; resize: vertical; }
+.chat-entrega-pie { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; color: #6e7973; font-size: .85rem; }
+
+@media (max-width: 640px) {
+  .checkout-vendedor-cabecera,
+  .chat-entrega-cabecera,
+  .checkout-vendedor-grupo > header,
+  .pago-pedido-cabecera { flex-direction: column; }
+  .checkout-vendedor-grupo,
+  .pago-pedido { padding: 15px; }
+  .chat-entrega-mensaje { max-width: 92%; }
+  .chat-entrega-contacto { flex-wrap: wrap; }
+  .chat-entrega-en-linea { margin-left: 54px; }
+  .pago-codigo-form button { width: 100%; }
+}
+
 /* Avisos con ancla: resalta el destino al que se navega desde la notificación. */
 .ancla-destacada {
   outline: 3px solid #f59e0b;
@@ -2156,10 +2345,21 @@ a.btn-secundario:hover {
 }
 
 .fab-chatbot::before {
-  content: 'AI';
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  content: none;
+}
+
+.fab-chatbot-icon {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.fab-chatbot.abierto {
+  font-size: 1.35rem;
 }
 
 .fab-chatbot:hover {
@@ -4302,6 +4502,7 @@ body {
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-start;
+  flex-wrap: nowrap;
   gap: 4px;
   min-height: 0;
   margin: 0;
@@ -5431,4 +5632,218 @@ body {
 .ficha-identidad-vendedor h4 {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+/* La navegación móvil se abre bajo el encabezado para que sus acciones no
+   queden fuera del ancho disponible en teléfonos y ventanas estrechas. */
+.btn-menu-movil { display: none; }
+
+@media (max-width: 900px) {
+  .contenedor {
+    display: flex;
+    flex-direction: column;
+    width: min(calc(100% - 32px), 760px);
+    gap: 16px;
+    margin: 12px auto 40px;
+  }
+
+  .app-header {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'marca acciones menu' 'nav nav nav' 'cuenta cuenta cuenta';
+    align-items: center;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .app-marca { grid-area: marca; justify-self: start; width: 52px; height: 52px; }
+
+  .app-header .app-acciones {
+    grid-area: acciones;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    width: auto;
+    margin: 0;
+  }
+
+  .app-header .app-acciones .btn-publicar,
+  .app-header .app-acciones .btn-carrito { width: auto; min-width: 0; }
+
+  .btn-menu-movil {
+    grid-area: menu;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+
+  .btn-menu-movil span:first-child { font-size: 1.2rem; line-height: 1; }
+
+  .app-header .nav-principal {
+    grid-area: nav;
+    display: none;
+    flex: initial;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+    max-height: min(62vh, 520px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    gap: 3px;
+    margin: 0;
+    padding: 10px 0 0;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .app-header .nav-principal.menu-movil-abierto { display: flex; }
+
+  .app-header .nav-principal a,
+  .app-header .nav-principal .app-usuario-nombre,
+  .app-header .nav-principal .btn-secundario {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .app-header .nav-principal .app-usuario-nombre {
+    margin: 8px 0 0;
+    padding: 12px 10px 6px;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .app-header .nav-principal .btn-secundario {
+    min-height: 44px;
+    margin: 0;
+    padding: 10px 12px;
+    text-align: left;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 520px) {
+  .contenedor { width: calc(100% - 20px); }
+
+  .app-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'marca menu' 'acciones acciones' 'nav nav' 'cuenta cuenta';
+    gap: 9px;
+    padding: 10px;
+  }
+
+  .app-header .app-acciones {
+    justify-content: stretch;
+    width: 100%;
+  }
+
+  .app-header .app-acciones .btn-publicar { width: 100%; }
+
+  .btn-menu-movil { min-width: 44px; }
+}
+
+@media (max-width: 350px) {
+  .btn-menu-movil { padding-inline: 9px; }
+  .app-marca { width: 46px; height: 46px; }
+}
+
+@media (min-width: 901px) {
+  .app-header .nav-principal { align-items: stretch; width: 100%; }
+
+  .app-header .app-cuenta-footer {
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .app-header .app-cuenta-footer .app-usuario-nombre {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 0 10px 4px;
+    border: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .app-header .app-cuenta-footer .btn-secundario {
+    display: block;
+    box-sizing: border-box;
+    align-self: stretch;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    overflow-wrap: anywhere;
+    text-align: left;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 900px) {
+  .app-header .app-cuenta-footer {
+    display: none;
+    grid-area: cuenta;
+  }
+
+  .app-header .app-cuenta-footer.cuenta-movil-abierta {
+    display: grid;
+  }
+
+  .app-header .app-cuenta-footer {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .app-header .app-cuenta-footer .app-usuario-nombre {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 4px 10px;
+    border: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .app-header .app-cuenta-footer .btn-secundario {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }

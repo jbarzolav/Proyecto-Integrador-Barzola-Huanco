@@ -9,8 +9,8 @@ import com.ejemplo.backenduserapi.entity.PerfilVendedor;
 public record PerfilVendedorResponse(Long usuarioId, String nombreComercial, String descripcion,
                                      String telefonoContacto) {
 
-    public static PerfilVendedorResponse de(PerfilVendedor p) {
+    public static PerfilVendedorResponse de(PerfilVendedor p, String telefonoDeCuenta) {
         return new PerfilVendedorResponse(p.getUsuarioId(), p.getNombreComercial(), p.getDescripcion(),
-                p.getTelefonoContacto());
+                telefonoDeCuenta);
     }
 }

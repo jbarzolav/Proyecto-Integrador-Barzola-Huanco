@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { obtenerMisProductos, gestionarDestacado, urlImagen } from '../api/productos.js'
+import { consultarEstadoPremium, obtenerMisProductos, gestionarDestacado, urlImagen } from '../api/productos.js'
 
 import { listarUmbralesStock } from '../api/umbralesStock.js'
 
@@ -25,6 +25,7 @@ export default function MisProductos({ actualizar, onEditar, onActualizado }) {
     const [busqueda, setBusqueda] = useState('')
     const [filtro, setFiltro] = useState('')
     const [stockBajo, setStockBajo] = useState(new Set())
+    const [premiumActivo, setPremiumActivo] = useState(null)
     const { hash, key } = useLocation()
 
     useEffect(() => {
@@ -55,7 +56,12 @@ export default function MisProductos({ actualizar, onEditar, onActualizado }) {
     )
 
     useEffect(() => {
+        let vigente = true
         cargarProductos()
+        consultarEstadoPremium()
+            .then(activo => { if (vigente) setPremiumActivo(activo) })
+            .catch(() => { if (vigente) setPremiumActivo(null) })
+        return () => { vigente = false }
     }, [actualizar])
 
     async function cargarProductos() {
@@ -169,8 +175,7 @@ export default function MisProductos({ actualizar, onEditar, onActualizado }) {
                         >
                             Editar publicación
                         </button>
-                        {/* HU 19 - gestionar el destacado: activar o desactivar */}
-                        <button
+                        {premiumActivo === true && <button
                             type="button"
                             className="btn-secundario"
                             onClick={() =>
@@ -180,7 +185,7 @@ export default function MisProductos({ actualizar, onEditar, onActualizado }) {
                             {producto.esDestacado
                                 ? 'Quitar destacado'
                                 : 'Destacar'}
-                        </button>
+                        </button>}
                         <Link
                             to={`/producto/${producto.id}`}
                             className="btn-secundario"

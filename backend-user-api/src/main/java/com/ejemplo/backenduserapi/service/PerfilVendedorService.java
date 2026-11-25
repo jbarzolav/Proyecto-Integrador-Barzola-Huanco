@@ -34,8 +34,8 @@ public class PerfilVendedorService {
     public PerfilVendedorResponse obtener(Usuario usuarioSesion) {
         exigirVendedor(usuarioSesion);
         return perfiles.findByUsuarioId(usuarioSesion.getId())
-                .map(PerfilVendedorResponse::de)
-                .orElseGet(() -> new PerfilVendedorResponse(usuarioSesion.getId(), "", "", ""));
+                .map(perfil -> PerfilVendedorResponse.de(perfil, telefonoDeCuenta(usuarioSesion)))
+                .orElseGet(() -> new PerfilVendedorResponse(usuarioSesion.getId(), "", "", telefonoDeCuenta(usuarioSesion)));
     }
 
     /** HU 29 - PATCH: crea o actualiza el perfil del vendedor de la sesión. */
@@ -45,7 +45,6 @@ public class PerfilVendedorService {
 
         String nombreComercial = solicitud.getNombreComercial() == null ? "" : solicitud.getNombreComercial().trim();
         String descripcion = solicitud.getDescripcion() == null ? "" : solicitud.getDescripcion().trim();
-        String telefono = solicitud.getTelefonoContacto() == null ? "" : solicitud.getTelefonoContacto().trim();
 
         if (nombreComercial.isEmpty()) {
             throw new PerfilInvalidoException("El nombre comercial es obligatorio.");
@@ -53,22 +52,18 @@ public class PerfilVendedorService {
         if (descripcion.isEmpty()) {
             throw new PerfilInvalidoException("La descripción es obligatoria.");
         }
-        if (telefono.isEmpty()) {
-            throw new PerfilInvalidoException("El teléfono de contacto es obligatorio.");
-        }
-        if (!telefono.matches(PerfilService.PATRON_TELEFONO)) {
-            throw new PerfilInvalidoException("El teléfono de contacto debe contener entre 7 y 15 dígitos (se permite +, espacios y guiones).");
-        }
-
         // Idempotente: un solo perfil por vendedor (FK única); actualizar o crear.
         PerfilVendedor perfil = perfiles.findByUsuarioId(usuarioSesion.getId())
-                .orElseGet(() -> new PerfilVendedor(usuarioSesion.getId(), "", "", ""));
+                .orElseGet(() -> new PerfilVendedor(usuarioSesion.getId(), "", "", telefonoDeCuenta(usuarioSesion)));
 
         perfil.setNombreComercial(nombreComercial);
         perfil.setDescripcion(descripcion);
-        perfil.setTelefonoContacto(telefono);
 
-        return PerfilVendedorResponse.de(perfiles.save(perfil));
+        return PerfilVendedorResponse.de(perfiles.save(perfil), telefonoDeCuenta(usuarioSesion));
+    }
+
+    private String telefonoDeCuenta(Usuario usuario) {
+        return usuario.getTelefono() == null ? "" : usuario.getTelefono();
     }
 
     /** HU 29 - CLIENTE y ADMINISTRADOR no gestionan perfil de vendedor. */

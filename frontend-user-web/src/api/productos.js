@@ -57,6 +57,13 @@ const apiFavoritos = configurarSesion(axios.create({
 // HU 23 - Autenticación en publicaciones, imágenes, carrito y pedidos.
 for (const servicio of [api, apiArchivos, apiCarrito, apiPedidos, apiResenasPropias]) configurarSesion(servicio)
 const apiVendedor = configurarSesion(axios.create({ baseURL: `${API_URL}/api/vendedores`, timeout: 10000 }))
+const apiPlanes = configurarSesion(axios.create({ baseURL: `${API_URL}/api/planes`, timeout: 10000 }))
+
+export async function consultarEstadoPremium() {
+  const { data } = await apiPlanes.get('/premium/estado')
+  return data === true
+}
+
 const apiCalificacionesPublicas = axios.create({ baseURL: `${API_URL}/api/vendedores`, timeout: 10000 })
 const apiResenasPublicas = axios.create({ baseURL: `${API_URL}/api/productos`, timeout: 10000 })
 

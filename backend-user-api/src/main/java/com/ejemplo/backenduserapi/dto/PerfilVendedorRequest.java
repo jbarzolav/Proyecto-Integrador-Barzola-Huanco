@@ -1,5 +1,6 @@
 package com.ejemplo.backenduserapi.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -8,6 +9,7 @@ import jakarta.validation.constraints.Size;
  *
  * No incluye usuarioId ni id: el propietario lo determina la sesión Bearer.
  */
+@JsonIgnoreProperties("telefonoContacto")
 public class PerfilVendedorRequest {
 
     @NotBlank(message = "El nombre comercial es obligatorio")
@@ -18,17 +20,12 @@ public class PerfilVendedorRequest {
     @Size(max = 500, message = "La descripción no puede superar 500 caracteres")
     private String descripcion;
 
-    @NotBlank(message = "El teléfono de contacto es obligatorio")
-    @Size(max = 20, message = "El teléfono de contacto no puede superar 20 caracteres")
-    private String telefonoContacto;
-
     public PerfilVendedorRequest() {
     }
 
-    public PerfilVendedorRequest(String nombreComercial, String descripcion, String telefonoContacto) {
+    public PerfilVendedorRequest(String nombreComercial, String descripcion) {
         this.nombreComercial = nombreComercial;
         this.descripcion = descripcion;
-        this.telefonoContacto = telefonoContacto;
     }
 
     public String getNombreComercial() {
@@ -45,13 +42,5 @@ public class PerfilVendedorRequest {
 
     public void setDescripcion(String descripcion) {
         this.descripcion = descripcion;
-    }
-
-    public String getTelefonoContacto() {
-        return telefonoContacto;
-    }
-
-    public void setTelefonoContacto(String telefonoContacto) {
-        this.telefonoContacto = telefonoContacto;
     }
 }

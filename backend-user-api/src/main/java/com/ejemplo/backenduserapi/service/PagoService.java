@@ -93,8 +93,9 @@ public class PagoService {
             throw new ExperienciaCompraException(CONFLICT,"El pedido no está pendiente de cobro");
         if (p.getReservaHasta()==null || !p.getReservaHasta().isAfter(LocalDateTime.now()))
             throw new ExperienciaCompraException(CONFLICT,"La reserva venció: el comprador debe reintentar el checkout");
-        if ("YAPE".equals(p.getMetodoPago()) && (p.getCodigoOperacion()==null || p.getCodigoOperacion().isBlank()))
-            throw new ExperienciaCompraException(CONFLICT,"El comprador aún no registra el código de operación Yape");
+        if ("YAPE".equals(p.getMetodoPago())
+                && (p.getCodigoOperacion()==null || !p.getCodigoOperacion().matches("[0-9]{3}")))
+            throw new ExperienciaCompraException(CONFLICT,"El comprador debe registrar un código de seguridad de Yape de 3 dígitos");
         cobrar(p);
         return comprobante(p,"Cobro confirmado: el pedido está pagado y se coordina la entrega.");
     }

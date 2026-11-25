@@ -48,8 +48,9 @@ class PerfilVendedorServiceTest {
             return p;
         });
 
+        vendedor.setTelefono("8095551234");
         var respuesta = servicio.guardar(vendedor,
-                new PerfilVendedorRequest("TecnoAna", "Celulares y accesorios reacondicionados.", "8095551234"));
+                new PerfilVendedorRequest("TecnoAna", "Celulares y accesorios reacondicionados."));
 
         assertEquals(3L, respuesta.usuarioId());
         assertEquals("TecnoAna", respuesta.nombreComercial());
@@ -65,7 +66,7 @@ class PerfilVendedorServiceTest {
         when(perfiles.save(any(PerfilVendedor.class))).thenAnswer(inv -> inv.getArgument(0));
 
         var respuesta = servicio.guardar(vendedor,
-                new PerfilVendedorRequest("TecnoAna Pro", "Descripción nueva.", "8095559999"));
+                new PerfilVendedorRequest("TecnoAna Pro", "Descripción nueva."));
 
         assertEquals("TecnoAna Pro", respuesta.nombreComercial());
         assertEquals("Descripción nueva.", existente.getDescripcion());
@@ -80,7 +81,7 @@ class PerfilVendedorServiceTest {
         cliente.setRol(Rol.CLIENTE);
 
         var error = assertThrows(AutorizacionException.class,
-                () -> servicio.guardar(cliente, new PerfilVendedorRequest("X", "Y", "8095551234")));
+                () -> servicio.guardar(cliente, new PerfilVendedorRequest("X", "Y")));
         assertEquals(HttpStatus.FORBIDDEN, error.getEstado());
         verifyNoInteractions(perfiles);
     }
@@ -103,25 +104,16 @@ class PerfilVendedorServiceTest {
 
         // El DTO no trae usuarioId: la fila siempre se ata al id de la sesión (3L).
         var respuesta = servicio.guardar(vendedor,
-                new PerfilVendedorRequest("TecnoAna", "Desc.", "8095551234"));
+                new PerfilVendedorRequest("TecnoAna", "Desc."));
         assertEquals(3L, respuesta.usuarioId());
     }
 
     @Test
     void camposVaciosDevuelvenPerfilInvalido() {
         assertThrows(PerfilInvalidoException.class, () -> servicio.guardar(vendedor,
-                new PerfilVendedorRequest("   ", "Desc.", "8095551234")));
+                new PerfilVendedorRequest("   ", "Desc.")));
         assertThrows(PerfilInvalidoException.class, () -> servicio.guardar(vendedor,
-                new PerfilVendedorRequest("TecnoAna", "  ", "8095551234")));
-        assertThrows(PerfilInvalidoException.class, () -> servicio.guardar(vendedor,
-                new PerfilVendedorRequest("TecnoAna", "Desc.", "  ")));
-        verify(perfiles, never()).save(any());
-    }
-
-    @Test
-    void contactoInvalidoDevuelvePerfilInvalido() {
-        assertThrows(PerfilInvalidoException.class, () -> servicio.guardar(vendedor,
-                new PerfilVendedorRequest("TecnoAna", "Desc.", "no-telefono")));
+                new PerfilVendedorRequest("TecnoAna", "  ")));
         verify(perfiles, never()).save(any());
     }
 

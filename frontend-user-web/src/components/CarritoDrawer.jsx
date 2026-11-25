@@ -227,17 +227,17 @@ export default function CarritoDrawer({ abierto, cantidad, onCerrar, onCarritoAc
                         Seguir comprando
                     </button>
 
-                    {/* HU 15 - pasar al checkout cuando hay productos */}
+                    {/* HU 64 - separar el pago por vendedor */}
                     {items.length > 0 && (
                         <button
                             type="button"
                             className="btn-primario"
                             onClick={() => {
                                 onCerrar?.()
-                                navegar('/confirmar-compra')
+                                navegar('/checkout-por-vendedor')
                             }}
                         >
-                            Confirmar compra
+                            Continuar al pago
                         </button>
                     )}
                 </div>

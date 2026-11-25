@@ -9,6 +9,7 @@ import DetalleProducto from './components/DetalleProducto.jsx'
 import ConfirmarCompra from './components/ConfirmarCompra.jsx'
 import CheckoutPorVendedor from './components/CheckoutPorVendedor.jsx'
 import ChatEntrega from './components/ChatEntrega.jsx'
+import ChatsEntrega from './components/ChatsEntrega.jsx'
 import PlanPremium from './components/PlanPremium.jsx'
 import ProductoModal from './components/ProductoModal.jsx'
 import CarritoDrawer from './components/CarritoDrawer.jsx'
@@ -308,6 +309,7 @@ export default function App() {
                         {sesion && tienePermiso(sesion, 'COMPRAR') && <NavLink to="/favoritos">Favoritos</NavLink>}
                         {sesion && tienePermiso(sesion, 'COMPRAR') && <NavLink to="/pedidos">Mis compras</NavLink>}
                         {sesion?.rol === 'VENDEDOR' && <NavLink to="/pedidos-recibidos">Pedidos recibidos</NavLink>}
+                        {['CLIENTE', 'VENDEDOR'].includes(sesion?.rol) && <NavLink to="/coordinacion">Coordinación</NavLink>}
                         {/* HU 57 - Panel de métricas de ventas del vendedor. */}
                         {sesion?.rol === 'VENDEDOR' && <NavLink to="/metricas-ventas">Métricas</NavLink>}
                         {/* HU 58 - Umbrales de stock y avisos de stock bajo. */}
@@ -424,6 +426,7 @@ export default function App() {
                     <Route path="/pedidos-recibidos" element={<AccesoVendedor><PedidosRecibidos /></AccesoVendedor>} />
                     <Route path="/pedidos-recibidos/:idPedido" element={<AccesoVendedor><DetallePedidoRecibido /></AccesoVendedor>} />
                     <Route path="/entrega/:idPedido" element={<AccesoAutenticado><ChatEntrega /></AccesoAutenticado>} />
+                    <Route path="/coordinacion" element={<AccesoAutenticado><ChatsEntrega /></AccesoAutenticado>} />
 
                     {/* HU 57 - Métricas de ventas del vendedor (ingresos, pedidos,
                         promedio, productos más vendidos y comparación de periodos). */}

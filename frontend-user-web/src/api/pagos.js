@@ -66,6 +66,11 @@ export async function abrirEntregaPedido(idPedido) {
   return data
 }
 
+export async function listarChatsEntrega() {
+  const { data } = await entregaApi.get('')
+  return data
+}
+
 export async function obtenerResumenEntregaPedido(idPedido) {
   const { data } = await entregaApi.get(`/${idPedido}/pedido`)
   return data

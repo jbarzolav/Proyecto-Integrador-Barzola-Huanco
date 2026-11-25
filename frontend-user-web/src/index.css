@@ -148,6 +148,30 @@ button:disabled {
 .chat-entrega-contacto strong { color: #202923; }
 .chat-entrega-en-linea { display: flex; align-items: center; gap: 7px; margin-left: 12px; color: #627169; font-size: .8rem; }
 .chat-entrega-en-linea i { width: 8px; height: 8px; border-radius: 50%; background: #36a66a; box-shadow: 0 0 0 4px #36a66a20; }
+.chat-entrega-navegacion { display: flex; flex-wrap: wrap; gap: 10px; }
+.coordinaciones { gap: 22px; }
+.coordinaciones-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding-bottom: 18px; border-bottom: 1px solid #e8ebe8; }
+.coordinaciones-cabecera h2 { margin: 0; }
+.coordinaciones-cabecera p:last-child { max-width: 720px; margin: 9px 0 0; color: #64716b; line-height: 1.55; }
+.coordinaciones-busqueda { max-width: 640px; }
+.coordinaciones-lista { display: grid; gap: 12px; }
+.coordinacion-card { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 20px; border: 1px solid #e0e6e1; border-radius: 16px; background: #fff; transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+.coordinacion-card:hover { transform: translateY(-1px); border-color: #b7d2c3; box-shadow: 0 8px 24px #193e3010; }
+.coordinacion-avatar { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #1d4c3b; color: #fff; font-weight: 750; font-size: 1.15rem; }
+.coordinacion-info { min-width: 0; }
+.coordinacion-titulo { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+.coordinacion-titulo h3 { margin: 0 0 3px; color: #202923; }
+.coordinacion-titulo span:not(.coordinacion-estado) { color: #738078; font-size: .88rem; }
+.coordinacion-estado { flex: 0 0 auto; padding: 6px 10px; border-radius: 999px; background: #edf5ef; color: #236144; font-size: .8rem; font-weight: 700; }
+.coordinacion-estado[data-estado='PENDIENTE_EFECTIVO'] { background: #fff5df; color: #795a12; }
+.coordinacion-productos { overflow: hidden; margin: 10px 0 5px; color: #424d47; text-overflow: ellipsis; white-space: nowrap; }
+.coordinacion-preview { overflow: hidden; margin: 0 0 5px; color: #6b756f; text-overflow: ellipsis; white-space: nowrap; }
+.coordinacion-info small { color: #7b8580; }
+.coordinacion-abrir { display: inline-flex; justify-content: center; min-width: 130px; text-decoration: none; }
+.coordinaciones-vacio { display: grid; justify-items: center; gap: 9px; padding: 48px 20px; border: 1px dashed #cfd9d2; border-radius: 16px; background: #f8faf8; text-align: center; }
+.coordinaciones-vacio-icono { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #e8f2ec; color: #1d6245; font-size: 1.8rem; }
+.coordinaciones-vacio h3, .coordinaciones-vacio p { margin: 0; }
+.coordinaciones-vacio p { max-width: 540px; margin-bottom: 8px; color: #64716b; line-height: 1.55; }
 
 .checkout-vendedor-grupos { display: grid; gap: 18px; }
 
@@ -285,6 +309,11 @@ button:disabled {
   .chat-entrega-contacto { flex-wrap: wrap; }
   .chat-entrega-en-linea { margin-left: 54px; }
   .pago-codigo-form button { width: 100%; }
+  .coordinaciones-cabecera { flex-direction: column; }
+  .coordinacion-card { grid-template-columns: 42px minmax(0, 1fr); gap: 12px; padding: 15px; }
+  .coordinacion-avatar { width: 42px; height: 42px; }
+  .coordinacion-titulo { flex-direction: column; }
+  .coordinacion-abrir { grid-column: 1 / -1; width: 100%; }
 }
 
 /* Avisos con ancla: resalta el destino al que se navega desde la notificación. */

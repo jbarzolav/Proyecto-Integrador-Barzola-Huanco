@@ -32,7 +32,13 @@ export default function ChatEntrega() {
         setHilo(await abrirEntregaPedido(idPedido))
       }
       const lista = await listarMensajesEntrega(idPedido)
-      setMensajes(Array.isArray(lista) ? lista : [])
+      const recibidos = Array.isArray(lista) ? lista : []
+      if (inicial) setMensajes(recibidos)
+      else setMensajes(actuales => {
+        const porId = new Map(actuales.map(mensaje => [mensaje.id, mensaje]))
+        recibidos.forEach(mensaje => porId.set(mensaje.id, mensaje))
+        return [...porId.values()].sort((a, b) => new Date(a.fecha) - new Date(b.fecha) || Number(a.id) - Number(b.id))
+      })
     } catch (err) {
       if (inicial) setError(mensajeErrorApi(err, 'No se pudo abrir el chat de entrega.'))
     } finally {
@@ -43,7 +49,7 @@ export default function ChatEntrega() {
   useEffect(() => { cargar(true) }, [cargar])
   useEffect(() => {
     if (!hilo) return undefined
-    const timer = window.setInterval(() => cargar(false), 10000)
+    const timer = window.setInterval(() => cargar(false), 3000)
     return () => window.clearInterval(timer)
   }, [cargar, hilo])
   useEffect(() => {
@@ -83,10 +89,13 @@ export default function ChatEntrega() {
       <div><p className="chat-entrega-etiqueta">Coordinación de entrega</p><h2>Pedido N.º {numeroPedidoVisible(idPedido)}</h2>
         <p className="chat-entrega-contacto"><span className="chat-entrega-contacto-icono" aria-hidden="true">{(nombreOtro || 'P').trim().charAt(0).toUpperCase()}</span>
           <span><small>Conversación con</small><strong>{nombreOtro || 'el otro participante del pedido'}</strong></span>
-          <span className="chat-entrega-en-linea"><i aria-hidden="true" /> Chat activo</span>
+          <span className="chat-entrega-en-linea"><i aria-hidden="true" /> Chat del pedido</span>
         </p>
       </div>
-      <Link className="btn-secundario" to={volver}>Volver al pedido</Link>
+      <div className="chat-entrega-navegacion">
+        <Link className="btn-secundario" to="/coordinacion">Todos los chats</Link>
+        <Link className="btn-secundario" to={volver}>Volver al pedido</Link>
+      </div>
     </header>
     <p className="chat-entrega-aviso">Este chat está asociado a este pedido y solo está disponible para el comprador y el vendedor.</p>
     {error && <div className="alerta error" role="alert">{error}</div>}

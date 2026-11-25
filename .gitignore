@@ -33,6 +33,3 @@ gradle-daemon-jvm.properties
 
 # Imágenes cargadas en el entorno local
 backend-user-api/uploads/
-
-# macOS Finder metadata
-.DS_Store

@@ -35,4 +35,4 @@ El usuario MySQL de Django (`pulgatec_admin_ro`) tiene solo `SELECT` sobre `BD_P
 
 Las sesiones Spring siguen en memoria: al reiniciar Spring los tokens opacos dejan de ser válidos; la información de usuarios, productos, recuperación y auditoría sí queda persistida en MySQL. La vigencia/flujo HU25 no cambia.
 
-El flujo de consulta de usuarios, cambio de rol y auditoría de HU61 está documentado en [`docs/HU61-flujo-admin.md`](../docs/HU61-flujo-admin.md). La auditoría incluye al actor y el ID de la cuenta afectada; Django muestra el correo asociado cuando está disponible. Los roles anterior y nuevo aparecen en la confirmación inmediata, pero Spring todavía no los conserva en el evento histórico.
+El flujo de consulta de usuarios, cambio de rol y auditoría de HU61 está documentado en [`docs/HU61-flujo-admin.md`](../docs/HU61-flujo-admin.md). La vista de auditoría muestra los campos disponibles en Spring; el usuario afectado y los roles anterior/nuevo requieren ampliar el contrato y la persistencia de Spring.

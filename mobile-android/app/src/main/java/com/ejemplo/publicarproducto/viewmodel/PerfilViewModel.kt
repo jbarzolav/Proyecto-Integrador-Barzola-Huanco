@@ -169,9 +169,13 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
         private set
     var descripcion by mutableStateOf("")
         private set
+    var telefonoContacto by mutableStateOf("")
+        private set
     var errorNombreComercial by mutableStateOf<String?>(null)
         private set
     var errorDescripcion by mutableStateOf<String?>(null)
+        private set
+    var errorTelefonoContacto by mutableStateOf<String?>(null)
         private set
     var guardandoVendedor by mutableStateOf(false)
         private set
@@ -353,8 +357,10 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
     fun iniciarEdicionVendedor() {
         nombreComercial = perfilVendedor?.nombreComercial.orEmpty()
         descripcion = perfilVendedor?.descripcion.orEmpty()
+        telefonoContacto = perfilVendedor?.telefonoContacto.orEmpty()
         errorNombreComercial = null
         errorDescripcion = null
+        errorTelefonoContacto = null
         avisoVendedor = null
         editandoVendedor = true
     }
@@ -363,6 +369,7 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
         editandoVendedor = false
         errorNombreComercial = null
         errorDescripcion = null
+        errorTelefonoContacto = null
         avisoVendedor = null
     }
 
@@ -375,6 +382,12 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
     fun cambiarDescripcion(valor: String) {
         descripcion = valor
         errorDescripcion = null
+        avisoVendedor = null
+    }
+
+    fun cambiarTelefonoContacto(valor: String) {
+        telefonoContacto = valor
+        errorTelefonoContacto = null
         avisoVendedor = null
     }
 
@@ -391,7 +404,13 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
             descripcion.trim().length > 500 -> "La descripción no puede superar 500 caracteres"
             else -> null
         }
-        if (errorNombreComercial != null || errorDescripcion != null) return
+        errorTelefonoContacto = when {
+            telefonoContacto.isBlank() -> "El teléfono de contacto es obligatorio"
+            !TELEFONO_REGEX.matches(telefonoContacto.trim()) ->
+                "El teléfono debe contener entre 7 y 15 dígitos (se permite +, espacios y guiones)"
+            else -> null
+        }
+        if (errorNombreComercial != null || errorDescripcion != null || errorTelefonoContacto != null) return
 
         enviandoVendedor = true
         guardandoVendedor = true
@@ -402,7 +421,8 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
                 val resultado = auth.guardarPerfilVendedor(
                     PerfilVendedorRequest(
                         nombreComercial = nombreComercial.trim(),
-                        descripcion = descripcion.trim()
+                        descripcion = descripcion.trim(),
+                        telefonoContacto = telefonoContacto.trim()
                     )
                 )
                 when (resultado) {

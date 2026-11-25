@@ -13,11 +13,6 @@ import com.ejemplo.publicarproducto.model.remote.*
 import com.ejemplo.publicarproducto.viewmodel.PagoGrupoViewModel
 import java.math.BigDecimal
 
-/**
- * Cobro del pedido al estilo inDrive: el comprador elige Yape o efectivo;
- * con Yape registra el código de operación y con efectivo paga al entregar.
- * En ambos casos el vendedor es quien confirma el cobro desde sus pedidos.
- */
 @Composable
 fun PagoPorVendedor(items: List<ItemCarritoResponse>, recargar: () -> Unit, volver: () -> Unit, cuenta: Long) {
     val vm: PagoGrupoViewModel = viewModel(key="pagar-$cuenta")
@@ -104,7 +99,6 @@ fun PagoPorVendedor(items: List<ItemCarritoResponse>, recargar: () -> Unit, volv
     vm.error?.let { Text(it,color=MaterialTheme.colorScheme.error) }
 }
 
-/** Texto amigable del estado del cobro para quien compra. */
 private fun estadoLegible(estado: String?): String = when (estado) {
     "PENDIENTE_YAPE" -> "Pendiente de confirmación Yape"
     "PENDIENTE_EFECTIVO" -> "Pendiente de pago en efectivo"

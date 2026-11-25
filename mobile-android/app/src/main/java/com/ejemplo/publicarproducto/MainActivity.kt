@@ -17,27 +17,14 @@ import com.ejemplo.publicarproducto.view.theme.PulgaTecTheme
 import com.ejemplo.publicarproducto.viewmodel.AvisosConversacionViewModel
 import com.ejemplo.publicarproducto.viewmodel.SesionViewModel
 
-/**
- * Punto de entrada de PulgaTec.
- *
- * `MainActivity` solo cumple tres funciones:
- * 1. recibir el enlace profundo de restablecimiento de contraseña (HU 22);
- * 2. crear los ViewModels de sesión y de avisos de conversación;
- * 3. montar la interfaz (`PantallaRaiz`) con el tema de la aplicación.
- *
- * La navegación, las pantallas, el polling y el manejo de la sesión viven en
- * las capas `view/` y `viewmodel/`; aquí no hay acceso a datos ni a HTTP.
- */
 class MainActivity : ComponentActivity() {
 
     private val sesionViewModel: SesionViewModel by viewModels()
     private val avisosConversacionViewModel: AvisosConversacionViewModel by viewModels()
 
-    // HU 22 - Enlace recibido al iniciar la app o cuando ya está abierta.
     private var tokenRecuperacion by mutableStateOf<String?>(null)
     private var recuperando by mutableStateOf(false)
 
-    // HU 26 - Registro de cuenta desde la pantalla de inicio de sesión.
     private var registrando by mutableStateOf(false)
 
     private fun recibirEnlace(intent: Intent?) {

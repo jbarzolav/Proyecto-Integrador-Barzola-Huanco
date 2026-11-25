@@ -10,7 +10,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 
-/** HU 64 - Cobro del pedido por vendedor con Yape o efectivo (estilo inDrive). */
 class PagoGrupoViewModel : ViewModel() {
     private val repo = com.ejemplo.publicarproducto.model.repository.PagoGrupoRepositorio()
     var pago by mutableStateOf<PagoGrupo?>(null); private set
@@ -34,7 +33,6 @@ class PagoGrupoViewModel : ViewModel() {
     fun limpiar() { if (!ocupado) { pago=null; error=null } }
 }
 
-/** Lee {status,error,messages} para mostrar el motivo real del backend. */
 internal fun mensajeDelBackend(e: HttpException): String? = try {
     Gson().fromJson(e.response()?.errorBody()?.string(), ErrorResponse::class.java)
         ?.messages?.firstOrNull()

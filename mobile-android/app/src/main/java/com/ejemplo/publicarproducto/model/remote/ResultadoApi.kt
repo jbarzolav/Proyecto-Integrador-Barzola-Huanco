@@ -21,13 +21,7 @@ sealed class ResultadoApi<out T> {
     ) : ResultadoApi<Nothing>()
 }
 
-/**
- * Mensaje único que muestra la aplicación cuando no puede comunicarse con
- * el backend (sin conexión o servicio caído).
- *
- * No expone hosts, puertos ni detalles técnicos: se muestra tal cual en
- * cualquier pantalla que falle por red.
- */
+/** Mensaje común ante fallos de red, sin exponer detalles del servidor. */
 const val MENSAJE_MANTENIMIENTO =
     "La aplicación está en mantenimiento. Vuelve a intentarlo en unos minutos."
 
@@ -113,8 +107,6 @@ suspend fun <T> ejecutarPeticion(
         else -> {
             val codigo = respuesta.code()
             val mensaje = if (leerMensajes(codigo)) {
-                // Un formateador que devuelva un texto vacío (por ejemplo una
-                // lista sin mensajes) cae en el texto por código.
                 val texto = mensajesDeError(respuesta)?.let(formatearMensajes)
                 if (!texto.isNullOrBlank()) texto else porCodigo(codigo)
             } else {

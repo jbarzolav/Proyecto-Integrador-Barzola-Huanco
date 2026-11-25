@@ -9,7 +9,8 @@ class PagoGrupoRepositorio(private val api: CheckoutApi = UserApiClient.checkout
     suspend fun reintentar(id: Long) = api.reintentar(id)
 
     suspend fun verPago(id: Long) = api.verPago(id)
-    suspend fun pagarYape(id: Long, codigo: String?) = api.pagarYape(id, CodigoOperacionYape(codigo))
+    suspend fun pagarYape(id: Long, codigo: String, comentario: String?) =
+        api.pagarYape(id, CodigoOperacionYape(codigo, comentario))
     suspend fun confirmarCobro(id: Long) = api.confirmarCobro(id)
     suspend fun rechazarComprobante(id: Long, motivo: String?) = api.rechazarComprobante(id, MotivoRechazo(motivo))
 

@@ -39,7 +39,7 @@ public class PagoController {
     @PostMapping("/api/pedidos/{id}/pago/yape")
     public PagoService.Comprobante pagarConYape(@PathVariable Long id, @RequestAttribute("usuarioSesion") Usuario u,
                                                 @RequestBody PagoService.CodigoOperacion cuerpo) {
-        return pagos.pagarConYape(id,u,cuerpo==null?null:cuerpo.codigoOperacion());
+        return pagos.pagarConYape(id,u,cuerpo==null?null:cuerpo.codigoOperacion(),cuerpo==null?null:cuerpo.comentario());
     }
 
     @PostMapping("/api/pedidos/{id}/reembolso/solicitar")

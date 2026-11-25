@@ -6,6 +6,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ejemplo.publicarproducto.model.ItemCarritoResponse
@@ -21,12 +23,13 @@ fun PagoPorVendedor(items: List<ItemCarritoResponse>, recargar: () -> Unit, volv
     var idActual by rememberSaveable { mutableStateOf<Long?>(null) }
     var metodo by rememberSaveable { mutableStateOf("YAPE") }
     var codigo by rememberSaveable { mutableStateOf("") }
+    var comentario by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(Unit) { if (vm.pago==null) idActual?.let(vm::refrescar) }
     val pago=vm.pago
     LaunchedEffect(pago?.idPedido) { pago?.let {
         idActual=it.idPedido
         it.metodoPago?.let { m -> metodo=m }
-        if (it.estadoPago=="PENDIENTE_YAPE" || it.estadoPago=="RECHAZADO") codigo=""
+        if (it.estadoPago=="PENDIENTE_YAPE" || it.estadoPago=="RECHAZADO") { codigo=""; comentario="" }
     } }
     if (pago==null) {
         Text("Selecciona los productos de un vendedor", style=MaterialTheme.typography.titleMedium)
@@ -69,17 +72,25 @@ fun PagoPorVendedor(items: List<ItemCarritoResponse>, recargar: () -> Unit, volv
                 if (pago.estadoPago=="RECHAZADO") Text("El vendedor rechazó el comprobante: registra otro código de operación.",
                     color=MaterialTheme.colorScheme.error)
                 if (pago.estadoPago=="RECHAZADO" || pago.codigoOperacion.isNullOrBlank()) {
-                    Text("1. Transfiere ${pago.moneda} ${pago.total} por Yape al ${pago.telefonoYape ?: "número indicado por el vendedor"}.",
+                    if (pago.telefonoYape.isNullOrBlank()) {
+                        Text("Este pedido no tiene un número Yape configurado. Pide al vendedor que lo configure antes de pagar.",
+                            color=MaterialTheme.colorScheme.error)
+                    } else Text("1. Yapea ${pago.moneda} ${pago.total} al número del vendedor: ${pago.telefonoYape}.",
                         style=MaterialTheme.typography.bodySmall)
-                    Text("2. Copia el código de operación del comprobante y regístralo aquí.",
+                    Text("2. Ingresa un código de confirmación de 3 dígitos del comprobante. Nunca ingreses tu clave de seguridad de Yape.",
                         style=MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(value=codigo, onValueChange={ if (it.length<=40) codigo=it },
-                        label={Text("Código de operación")}, singleLine=true, enabled=!vm.ocupado,
+                    OutlinedTextField(value=codigo, onValueChange={ if (it.length<=3 && it.all { digito -> digito in '0'..'9' }) codigo=it },
+                        label={Text("Código del comprobante (3 dígitos)")}, singleLine=true, enabled=!vm.ocupado,
+                        keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),
                         modifier=Modifier.fillMaxWidth())
-                    Button(enabled=!vm.ocupado && codigo.trim().length>=6,
-                        onClick={ vm.pagarYape(pago,codigo.trim()) }) { Text("Registrar comprobante") }
+                    OutlinedTextField(value=comentario, onValueChange={ if (it.length<=200) comentario=it },
+                        label={Text("Comentario para el vendedor (opcional)")}, enabled=!vm.ocupado,
+                        modifier=Modifier.fillMaxWidth())
+                    Button(enabled=!vm.ocupado && codigo.length==3 && !pago.telefonoYape.isNullOrBlank(),
+                        onClick={ vm.pagarYape(pago,codigo,comentario.trim().ifBlank { null }) }) { Text("Enviar comprobante al vendedor") }
                 } else {
                     Text("Comprobante ${pago.codigoOperacion} registrado.")
+                    pago.comentarioPago?.let { Text("Comentario: $it") }
                     Text("Espera a que el vendedor confirme el cobro.", style=MaterialTheme.typography.bodySmall)
                 }
             }

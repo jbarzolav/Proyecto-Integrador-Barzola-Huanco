@@ -6,7 +6,6 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 import static org.springframework.http.HttpStatus.*;
@@ -24,7 +23,7 @@ import static org.springframework.http.HttpStatus.*;
  * Reglas:
  *  - 404 si el pedido no existe o no tiene checkout; 403 si no participas.
  *  - El comprador registra el código de operación Yape mientras el pedido
- *    esté pendiente; un código no puede quedar vacío ni pasar de 40 caracteres.
+     *    esté pendiente; el código debe tener exactamente tres dígitos.
  *  - El vendedor confirma el cobro (o rechaza el comprobante). Confirmar un
  *    cobro ya confirmado responde 200 con el mismo comprobante (idempotente).
  *  - La reserva vencida no se cobra: el comprador debe reintentar el checkout.
@@ -36,10 +35,6 @@ public class PagoService {
     private final AlertaStockService alertas;
     private final NotificacionService avisos;
 
-    /** Número que ve el comprador para enviar su Yape (demo, configurable). */
-    @Value("${app.pago.yape.telefono:987654321}")
-    private String telefonoYape;
-
     public PagoService(AlertaStockService alertas, NotificacionService avisos) {
         this.alertas = alertas;
         this.avisos = avisos;
@@ -49,9 +44,9 @@ public class PagoService {
     public record Comprobante(Long idPedido, String codigoPedido, Long clienteId, Long vendedorId, String moneda,
             BigDecimal total, String estadoPago, String estadoEntrega, String referencia, LocalDateTime reservaHasta,
             String estadoReembolso, String metodoPago, String codigoOperacion, LocalDateTime fechaPago,
-            List<CheckoutService.Linea> lineas, String telefonoYape, String mensaje) {}
+            List<CheckoutService.Linea> lineas, String telefonoYape, String comentarioPago, String mensaje) {}
 
-    public record CodigoOperacion(String codigoOperacion) {}
+    public record CodigoOperacion(String codigoOperacion, String comentario) {}
     public record Resultado(String resultado) {}
 
     // ------------------------------------------------------------------ consulta
@@ -67,17 +62,21 @@ public class PagoService {
      * Registra el código de operación del Yape enviado. El pedido sigue
      * pendiente hasta que el vendedor confirme que recibió el dinero.
      */
-    public Comprobante pagarConYape(Long id, Usuario comprador, String codigo) {
+    public Comprobante pagarConYape(Long id, Usuario comprador, String codigo, String comentario) {
         Pedido p = participante(id, comprador);
         exigirComprador(p, comprador);
         if (!"YAPE".equals(p.getMetodoPago()))
             throw new ExperienciaCompraException(CONFLICT,"Este pedido se paga en efectivo al entregar");
         if (Set.of("PAGADO","REEMBOLSADO","CANCELADO").contains(p.getEstadoPago()))
             throw new ExperienciaCompraException(CONFLICT,"El cobro ya está resuelto");
-        String limpio = codigo == null ? "" : codigo.trim().replaceAll("\\s+"," ");
-        if (limpio.length() < 6 || limpio.length() > 40)
-            throw new ExperienciaCompraException(BAD_REQUEST,"El código de operación debe tener entre 6 y 40 caracteres");
+        String limpio = codigo == null ? "" : codigo;
+        if (!limpio.matches("[0-9]{3}"))
+            throw new ExperienciaCompraException(BAD_REQUEST,"El código de operación Yape debe tener exactamente 3 dígitos");
+        String nota = comentario == null ? "" : comentario.trim();
+        if (nota.length() > 200)
+            throw new ExperienciaCompraException(BAD_REQUEST,"El comentario no puede superar 200 caracteres");
         p.setCodigoOperacion(limpio);
+        p.setComentarioPago(nota.isEmpty() ? null : nota);
         p.setEstadoPago("PENDIENTE_YAPE");
         return comprobante(p,"Comprobante Yape registrado: el vendedor debe confirmar el cobro.");
     }
@@ -110,6 +109,7 @@ public class PagoService {
             throw new ExperienciaCompraException(CONFLICT,"El cobro no está esperando comprobante");
         p.setEstadoPago("RECHAZADO");
         p.setCodigoOperacion(null);
+        p.setComentarioPago(null);
         String detalle = (motivo==null || motivo.isBlank()) ? "" : ": " + motivo.trim();
         return comprobante(p,"Comprobante rechazado" + detalle + ". El comprador puede registrar otro código.");
     }
@@ -211,14 +211,14 @@ public class PagoService {
         CheckoutService.Vista v = CheckoutService.vista(p);
         return new Comprobante(v.idPedido(),v.codigoPedido(),v.clienteId(),v.vendedorId(),v.moneda(),v.total(),
                 v.estadoPago(),v.estadoEntrega(),v.referencia(),v.reservaHasta(),v.estadoReembolso(),
-                v.metodoPago(),v.codigoOperacion(),v.fechaPago(),v.lineas(),telefonoYape,mensaje);
+                v.metodoPago(),v.codigoOperacion(),v.fechaPago(),v.lineas(),v.telefonoYape(),v.comentarioPago(),mensaje);
     }
 
     /** Instrucción que la app muestra según el estado del cobro. */
     private String mensaje(Pedido p) {
         return switch (p.getEstadoPago()==null ? "" : p.getEstadoPago()) {
             case "PENDIENTE_YAPE" -> (p.getCodigoOperacion()==null || p.getCodigoOperacion().isBlank())
-                    ? "Envía " + p.getTotal() + " S/ por Yape al " + telefonoYape + " y registra el código de operación."
+                    ? "Envía " + p.getTotal() + " S/ por Yape al " + p.getTelefonoYape() + " y registra el código de operación."
                     : "Comprobante registrado: el vendedor debe confirmar el cobro.";
             case "PENDIENTE_EFECTIVO" -> "Paga en efectivo al entregar; el vendedor confirma el cobro.";
             case "PAGADO" -> "Cobro confirmado: coordina la entrega con el vendedor.";

@@ -28,7 +28,8 @@ class PagoGrupoViewModel : ViewModel() {
     }
     fun crear(vendedor:Long, ids:List<Long>, metodoPago:String) = ejecutar { repo.crear(vendedor,ids,metodoPago) }
     fun refrescar(id: Long) = ejecutar { repo.resumen(id) }
-    fun pagarYape(p: PagoGrupo, codigo: String?) = ejecutar { repo.pagarYape(p.idPedido,codigo) }
+    fun pagarYape(p: PagoGrupo, codigo: String, comentario: String?) =
+        ejecutar { repo.pagarYape(p.idPedido,codigo,comentario) }
     fun reintentar(id: Long) = ejecutar { repo.reintentar(id) }
     fun limpiar() { if (!ocupado) { pago=null; error=null } }
 }

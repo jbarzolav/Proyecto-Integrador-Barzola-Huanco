@@ -2,6 +2,7 @@ package com.ejemplo.backenduserapi.service;
 
 import com.ejemplo.backenduserapi.entity.*;
 import com.ejemplo.backenduserapi.repository.ProductoRepository;
+import com.ejemplo.backenduserapi.repository.YapeVendedorRepository;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -16,17 +17,23 @@ import static org.springframework.http.HttpStatus.*;
 public class CheckoutService {
     @PersistenceContext private EntityManager em;
     private final ProductoRepository productos;
-    public CheckoutService(ProductoRepository productos) { this.productos = productos; }
+    private final YapeVendedorRepository numerosYape;
+    public CheckoutService(ProductoRepository productos, YapeVendedorRepository numerosYape) {
+        this.productos = productos;
+        this.numerosYape = numerosYape;
+    }
 
     public record Linea(Long productoId, int cantidad, BigDecimal precioUnitario) {}
     public record Vista(Long idPedido, String codigoPedido, Long clienteId, Long vendedorId, String moneda,
             BigDecimal total, String estadoPago, String estadoEntrega, String referencia, LocalDateTime reservaHasta,
-            String estadoReembolso, String metodoPago, String codigoOperacion, LocalDateTime fechaPago, List<Linea> lineas) {}
+            String estadoReembolso, String metodoPago, String codigoOperacion, LocalDateTime fechaPago, List<Linea> lineas,
+            String telefonoYape, String comentarioPago) {}
     public static Vista vista(Pedido p) {
         return new Vista(p.getId(),p.getCodigoPedido(),p.getClienteId(),p.getVendedorId(),"PEN",p.getTotal(),
                 p.getEstadoPago(),p.getEstado(),p.getReferenciaPago(),p.getReservaHasta(),p.getEstadoReembolso(),
                 p.getMetodoPago(),p.getCodigoOperacion(),p.getFechaPago(),p.getDetalles().stream()
-                .map(d->new Linea(d.getProducto().getId(),d.getCantidad(),d.getPrecioUnitario())).toList());
+                .map(d->new Linea(d.getProducto().getId(),d.getCantidad(),d.getPrecioUnitario())).toList(),
+                p.getTelefonoYape(),p.getComentarioPago());
     }
     public Pedido propio(Long id, Usuario u) {
         Pedido p = em.find(Pedido.class,id,LockModeType.PESSIMISTIC_WRITE);
@@ -39,12 +46,14 @@ public class CheckoutService {
         if (ids==null || ids.isEmpty() || ids.contains(null) || new HashSet<>(ids).size()!=ids.size())
             throw new ResponseStatusException(BAD_REQUEST,"Selección de carrito inválida");
         String metodo = normalizarMetodo(metodoPago);
+        String numeroYape = numeroYape(vendedor, metodo);
         em.find(Usuario.class,u.getId(),LockModeType.PESSIMISTIC_WRITE);
         List<ItemCarrito> items = em.createQuery("select i from ItemCarrito i where i.carrito.clienteId=:cliente and i.id in :ids order by i.producto.id",ItemCarrito.class)
                 .setParameter("cliente",u.getId()).setParameter("ids",ids).setLockMode(LockModeType.PESSIMISTIC_WRITE).getResultList();
         if (items.size()!=ids.size() || items.stream().anyMatch(i->!Objects.equals(i.getProducto().getVendedorId(),vendedor)))
             throw new ResponseStatusException(BAD_REQUEST,"Selecciona productos propios del carrito y de un solo vendedor");
         Pedido p = new Pedido(u.getId(),LocalDateTime.now()); p.iniciarCheckout(vendedor, metodo);
+        p.setTelefonoYape(numeroYape);
         for (var i:items) {
             var d=new DetallePedido(p,i.getProducto(),i.getCantidad(),i.getPrecioUnitario());
             d.setItemOrigenId(i.getId()); p.getDetalles().add(d); p.setTotal(p.getTotal().add(d.getSubtotal()));
@@ -59,6 +68,13 @@ public class CheckoutService {
             throw new ResponseStatusException(BAD_REQUEST,"Método de pago no admitido: usa YAPE o EFECTIVO");
         return metodo;
     }
+    private String numeroYape(Long vendedor, String metodo) {
+        if (!"YAPE".equals(metodo)) return null;
+        if (vendedor == null) throw new ResponseStatusException(BAD_REQUEST, "Selecciona un vendedor");
+        return numerosYape.findById(vendedor)
+                .map(com.ejemplo.backenduserapi.entity.YapeVendedor::getNumero)
+                .orElseThrow(() -> new ResponseStatusException(CONFLICT, "El vendedor aún no configuró su número Yape"));
+    }
     void validarReserva(Pedido p) {
         for (var d:p.getDetalles().stream().sorted(Comparator.comparing(x->x.getProducto().getId())).toList()) {
             Producto producto=d.getProducto(); em.refresh(producto,LockModeType.PESSIMISTIC_WRITE);
@@ -72,6 +88,8 @@ public class CheckoutService {
                 && p.getReservaHasta()!=null && p.getReservaHasta().isAfter(LocalDateTime.now())) return vista(p);
         if (!Set.of("PENDIENTE","RECHAZADO","PENDIENTE_YAPE","PENDIENTE_EFECTIVO").contains(p.getEstadoPago()))
             throw new ResponseStatusException(CONFLICT,"No admite reintento");
+        if ("YAPE".equals(p.getMetodoPago()) && p.getTelefonoYape()==null)
+            p.setTelefonoYape(numeroYape(p.getVendedorId(),p.getMetodoPago()));
         validarReserva(p); p.renovarReserva(); return vista(p);
     }
     public Vista consultar(Long id, Usuario u) { return vista(propio(id,u)); }

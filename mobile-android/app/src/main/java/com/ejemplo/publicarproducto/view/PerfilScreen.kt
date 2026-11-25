@@ -54,6 +54,7 @@ import coil.compose.AsyncImage
 import com.ejemplo.publicarproducto.model.PerfilUsuarioResponse
 import com.ejemplo.publicarproducto.model.PerfilVendedorResponse
 import com.ejemplo.publicarproducto.model.remote.ConfiguracionServidor
+import com.ejemplo.publicarproducto.viewmodel.YapeVendedorViewModel
 
 /**
  * HU 27 - Pantalla "Mi perfil" (Android, Jetpack Compose).
@@ -162,6 +163,8 @@ fun PerfilScreen(
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                     SeccionVendedor(viewModel)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    SeccionNumeroYape(estado.perfil.id)
                 }
 
                 // Rediseño de navegación: accesos que antes vivían en la
@@ -223,6 +226,32 @@ fun PerfilScreen(
             )
         ) {
             Text("Cerrar sesión")
+        }
+    }
+}
+
+@Composable
+private fun SeccionNumeroYape(usuarioId: Long) {
+    val yape = androidx.lifecycle.viewmodel.compose.viewModel<YapeVendedorViewModel>(key = "numero-yape-$usuarioId")
+    LaunchedEffect(usuarioId) { yape.cargar() }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Número para recibir Yape", style = MaterialTheme.typography.titleMedium)
+            Text("Configura el número que verá el comprador antes de pagar. Es independiente de tu teléfono de contacto.",
+                style = MaterialTheme.typography.bodySmall)
+            OutlinedTextField(
+                value = yape.numero,
+                onValueChange = yape::cambiarNumero,
+                label = { Text("Número Yape (9 dígitos)") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                enabled = !yape.ocupado,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(onClick = yape::guardar, enabled = !yape.ocupado && yape.numero.length == 9) {
+                Text("Guardar número Yape")
+            }
+            yape.aviso?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }

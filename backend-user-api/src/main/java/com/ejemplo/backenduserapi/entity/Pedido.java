@@ -54,6 +54,10 @@ public class Pedido {
     private String metodoPago;
     @Column(length = 40)
     private String codigoOperacion;
+    @Column(length = 9)
+    private String telefonoYape;
+    @Column(length = 200)
+    private String comentarioPago;
     private LocalDateTime fechaPago;
 
     public void iniciarCheckout(Long vendedor, String metodo) {
@@ -65,6 +69,7 @@ public class Pedido {
     public void renovarReserva() {
         estadoPago = estadoPendientePago();
         codigoOperacion = null;
+        comentarioPago = null;
         referenciaPago = java.util.UUID.randomUUID().toString();
         reservaHasta = LocalDateTime.now().plusMinutes(15);
     }
@@ -82,6 +87,10 @@ public class Pedido {
     public void setMetodoPago(String valor) { metodoPago = valor; }
     public String getCodigoOperacion() { return codigoOperacion; }
     public void setCodigoOperacion(String valor) { codigoOperacion = valor; }
+    public String getTelefonoYape() { return telefonoYape; }
+    public void setTelefonoYape(String valor) { telefonoYape = valor; }
+    public String getComentarioPago() { return comentarioPago; }
+    public void setComentarioPago(String valor) { comentarioPago = valor; }
     public LocalDateTime getFechaPago() { return fechaPago; }
     public void setFechaPago(LocalDateTime valor) { fechaPago = valor; }
 

@@ -114,4 +114,8 @@ object UserApiClient {
         Retrofit.Builder().baseUrl(BASE_URL).client(httpClientSinLog)
             .addConverterFactory(GsonConverterFactory.create()).build().create(CheckoutApi::class.java)
     }
+    val yapeVendedorApi: YapeVendedorApi by lazy {
+        Retrofit.Builder().baseUrl(BASE_URL).client(httpClientSinLog)
+            .addConverterFactory(GsonConverterFactory.create()).build().create(YapeVendedorApi::class.java)
+    }
 }

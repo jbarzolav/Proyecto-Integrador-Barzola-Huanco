@@ -29,6 +29,7 @@ fun CoordinarEntrega(id:Long, vendedor:Boolean) {
     val pago=vm.resumen
     if(pago!=null) {
         Text("Pedido ${pago.codigoPedido} · Pago: ${pago.estadoPago}",style=MaterialTheme.typography.bodySmall)
+        TextButton(enabled=!vm.ocupado,onClick={vm.cargar(id)}) { Text("Actualizar pago") }
         pago.metodoPago?.let {
             Text("Método: ${if (it=="EFECTIVO") "Efectivo" else "Yape"} · ${pago.moneda} ${pago.total}",
                 style=MaterialTheme.typography.bodySmall)
@@ -37,17 +38,22 @@ fun CoordinarEntrega(id:Long, vendedor:Boolean) {
 
         // Vendedor: cobra (Yape confirmado o efectivo entregado) mientras el pedido esté pendiente.
         if(vendedor && (pago.estadoPago=="PENDIENTE_YAPE" || pago.estadoPago=="PENDIENTE_EFECTIVO")) {
-            if(pago.estadoPago=="PENDIENTE_YAPE")
-                Text(if(pago.codigoOperacion.isNullOrBlank()) "El comprador aún no registra el código Yape."
-                     else "Código de operación: ${pago.codigoOperacion}", style=MaterialTheme.typography.bodySmall)
+            if(pago.estadoPago=="PENDIENTE_YAPE") {
+                Text(if(pago.codigoOperacion.isNullOrBlank()) "El comprador aún no registra el código Yape. Actualiza el pago para consultarlo."
+                     else "Código informado por el comprador: ${pago.codigoOperacion}", style=MaterialTheme.typography.bodySmall)
+                if(!pago.codigoOperacion.isNullOrBlank())
+                    Text("Compáralo con el comprobante recibido en tu Yape. Confirma solo si coincide; nunca solicites la clave de seguridad del comprador.",
+                        style=MaterialTheme.typography.bodySmall)
+                pago.comentarioPago?.let { Text("Comentario del comprador: $it", style=MaterialTheme.typography.bodySmall) }
+            }
             else Text("Cobra en efectivo al entregar y confirma el cobro.", style=MaterialTheme.typography.bodySmall)
-            Button(enabled=!vm.ocupado,onClick={confirmandoCobro=true}) {
+            Button(enabled=!vm.ocupado && (pago.estadoPago=="PENDIENTE_EFECTIVO" || !pago.codigoOperacion.isNullOrBlank()),onClick={confirmandoCobro=true}) {
                 Text(if(pago.estadoPago=="PENDIENTE_EFECTIVO") "Cobrar en efectivo" else "Confirmar cobro Yape")
             }
-            if(pago.estadoPago=="PENDIENTE_YAPE") TextButton(enabled=!vm.ocupado,onClick={rechazando=true}) { Text("Rechazar comprobante") }
+            if(pago.estadoPago=="PENDIENTE_YAPE") TextButton(enabled=!vm.ocupado && !pago.codigoOperacion.isNullOrBlank(),onClick={rechazando=true}) { Text("Rechazar comprobante") }
             if(confirmandoCobro) AlertDialog(onDismissRequest={confirmandoCobro=false},
                 title={Text(if(pago.estadoPago=="PENDIENTE_EFECTIVO") "Cobro en efectivo" else "Confirmar cobro Yape")},
-                text={Text("Confirma que recibiste ${pago.moneda} ${pago.total} del pedido ${pago.codigoPedido}. El pedido quedará como pagado.")},
+                text={Text("Confirma que recibiste ${pago.moneda} ${pago.total} del pedido ${pago.codigoPedido}${if(pago.estadoPago=="PENDIENTE_YAPE") " y que el código coincide con tu Yape" else ""}. El pedido quedará como pagado.")},
                 confirmButton={TextButton(enabled=!vm.ocupado,onClick={confirmandoCobro=false; vm.confirmarCobro(pago)}) { Text("Confirmar cobro") }},
                 dismissButton={TextButton(onClick={confirmandoCobro=false}) { Text("Volver") }})
             if(rechazando) AlertDialog(onDismissRequest={rechazando=false}, title={Text("Rechazar comprobante")},

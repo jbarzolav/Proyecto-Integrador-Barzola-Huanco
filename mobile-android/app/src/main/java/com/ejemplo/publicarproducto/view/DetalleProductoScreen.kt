@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -22,11 +23,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,6 +43,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -64,6 +71,11 @@ import com.ejemplo.publicarproducto.view.theme.RojoErrorFondo
 import com.ejemplo.publicarproducto.view.theme.RojoTextoOscuro
 import com.ejemplo.publicarproducto.view.theme.VerdeExitoFondo
 import com.ejemplo.publicarproducto.view.theme.VerdePrecio
+import com.ejemplo.publicarproducto.view.theme.FondoNeutro
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
+import com.ejemplo.publicarproducto.view.components.AnimacionCorazonPulga
 import java.math.RoundingMode
 
 /**
@@ -91,6 +103,7 @@ fun DetalleProductoScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = FondoNeutro,
         topBar = {
             TopAppBar(
                 title = { Text("Detalle del producto", fontWeight = FontWeight.Bold) },
@@ -101,11 +114,22 @@ fun DetalleProductoScreen(
                 },
                 actions = {
                     disponibilidad?.let { disp ->
-                        EstadoBadge(
-                            estado = if (disp.disponible) "DISPONIBLE" else disp.estado
-                        )
+                        val esDisponibleReal = disp.disponible && (disp.stock > 0) && disp.estado != "AGOTADO" && disp.estado != "RETIRADO" && disp.estado != "INACTIVO"
+                        val textoEstado = when {
+                            disp.estado == "RETIRADO" -> "RETIRADO"
+                            disp.estado == "INACTIVO" -> "INACTIVO"
+                            !esDisponibleReal || disp.stock <= 0 || disp.estado == "AGOTADO" -> "AGOTADO"
+                            else -> "DISPONIBLE"
+                        }
+                        EstadoBadge(estado = textoEstado)
                     }
-                }
+                },
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                    containerColor = RojoPulgaTecOscuro,
+                    titleContentColor = Color.White,
+                    navigationIconContentColor = Color.White,
+                    actionIconContentColor = Color.White
+                )
             )
         },
         bottomBar = {
@@ -113,7 +137,7 @@ fun DetalleProductoScreen(
                 Surface(
                     tonalElevation = 8.dp,
                     shadowElevation = 8.dp,
-                    color = MaterialTheme.colorScheme.surface
+                    color = FondoNeutro
                 ) {
                     Column(
                         modifier = Modifier
@@ -130,13 +154,16 @@ fun DetalleProductoScreen(
                             Text(
                                 text = "Cantidad",
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
+                                fontSize = 15.sp,
+                                color = RojoPulgaTecOscuro
                             )
 
                             Button(
                                 onClick = { viewModel.cambiarCantidad(-1) },
                                 enabled = viewModel.cantidad > 1,
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec),
+                                shape = RoundedCornerShape(12.dp)
                             ) {
                                 Text("−")
                             }
@@ -144,13 +171,16 @@ fun DetalleProductoScreen(
                             Text(
                                 text = "${viewModel.cantidad}",
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp
+                                fontSize = 18.sp,
+                                color = RojoPulgaTecOscuro
                             )
 
                             Button(
                                 onClick = { viewModel.cambiarCantidad(1) },
                                 enabled = viewModel.cantidad < (disponibilidad.stock ?: 0),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec),
+                                shape = RoundedCornerShape(12.dp)
                             ) {
                                 Text("+")
                             }
@@ -162,12 +192,20 @@ fun DetalleProductoScreen(
                             )
                         }
 
+                        val esDisponibleReal = disponibilidad.disponible && (disponibilidad.stock > 0) && disponibilidad.estado != "AGOTADO" && disponibilidad.estado != "RETIRADO" && disponibilidad.estado != "INACTIVO"
+
                         Button(
                             onClick = { viewModel.agregarAlCarrito() },
-                            enabled = disponibilidad.disponible && !viewModel.agregandoCarrito,
-                            modifier = Modifier.fillMaxWidth()
+                            enabled = esDisponibleReal && !viewModel.agregandoCarrito,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec),
+                            shape = RoundedCornerShape(18.dp)
                         ) {
-                            Text(if (viewModel.agregandoCarrito) "Agregando..." else "Agregar al carrito")
+                            Text(
+                                if (viewModel.agregandoCarrito) "Agregando..."
+                                else if (!esDisponibleReal) "Producto agotado"
+                                else "Agregar al carrito"
+                            )
                         }
 
                         viewModel.mensajeCarrito?.let { mensaje ->
@@ -186,7 +224,9 @@ fun DetalleProductoScreen(
 
                             Button(
                                 onClick = onIrACarrito,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec),
+                                shape = RoundedCornerShape(18.dp)
                             ) {
                                 Text("Ir a carrito")
                             }
@@ -216,13 +256,15 @@ fun DetalleProductoScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(padding)
+                .background(FondoNeutro)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             when (val state = viewModel.uiState) {
                 DetalleProductoUiState.Loading -> {
                     CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                        color = RojoPulgaTec
                     )
                 }
 
@@ -235,7 +277,8 @@ fun DetalleProductoScreen(
 
                     Button(
                         onClick = { viewModel.cargarProducto(productoId) },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)
                     ) {
                         Text("Reintentar")
                     }
@@ -266,24 +309,40 @@ private fun DetalleContenido(
     viewModel: DetalleProductoViewModel,
     puedeComprar: Boolean = false
 ) {
-    // Galería de imágenes (hoy: 1 imagen por producto, HU 02)
-    val imagen = ConfiguracionServidor.urlImagen(producto.imagenUrl)
+    val imagenes = remember(producto.id, producto.imagenUrl, producto.imagenes) {
+        (producto.imagenes.orEmpty().ifEmpty { listOfNotNull(producto.imagenUrl) })
+            .mapNotNull(ConfiguracionServidor::urlImagen)
+            .distinct()
+    }
+    val pagerState = rememberPagerState(pageCount = { imagenes.size })
     var zoomDialogVisible by remember { mutableStateOf(false) }
 
-    if (imagen != null) {
+    if (imagenes.isNotEmpty()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(240.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .height(300.dp)
+                .clip(RoundedCornerShape(28.dp))
                 .clickable { zoomDialogVisible = true }
         ) {
-            AsyncImage(
-                model = imagen,
-                contentDescription = "Imagen de ${producto.nombre.orEmpty()}",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
+            HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { pagina ->
+                AsyncImage(
+                    model = imagenes[pagina],
+                    contentDescription = "Imagen ${pagina + 1} de ${producto.nombre.orEmpty()}",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            if (imagenes.size > 1) {
+                Text(
+                    "${pagerState.currentPage + 1}/${imagenes.size}",
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp)
+                        .background(RojoPulgaTecOscuro.copy(alpha = 0.88f), RoundedCornerShape(20.dp))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
         }
 
         if (zoomDialogVisible) {
@@ -316,7 +375,7 @@ private fun DetalleContenido(
                         contentAlignment = Alignment.Center
                     ) {
                         AsyncImage(
-                            model = imagen,
+                            model = imagenes[pagerState.currentPage],
                             contentDescription = "Zoom",
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
@@ -350,14 +409,14 @@ private fun DetalleContenido(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(240.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.outlineVariant),
+                .height(300.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .background(RojoPulgaTecSuave),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = "Sin imagen disponible",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = RojoPulgaTecOscuro.copy(alpha = 0.72f),
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -373,14 +432,14 @@ private fun DetalleContenido(
 
     producto.categoria?.takeIf { it.isNotBlank() }?.let { categoria ->
         Surface(
-            color = MaterialTheme.colorScheme.outlineVariant,
+            color = RojoPulgaTecSuave,
             shape = RoundedCornerShape(999.dp)
         ) {
             Text(
                 text = categoria.uppercase(),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = RojoPulgaTecOscuro,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
             )
         }
@@ -389,20 +448,24 @@ private fun DetalleContenido(
     Text(
         text = producto.nombre.orEmpty(),
         style = MaterialTheme.typography.headlineSmall,
-        fontWeight = FontWeight.Bold
+        fontWeight = FontWeight.Bold,
+        color = RojoPulgaTecOscuro
     )
 
     Text(
         text = "S/ ${producto.precio ?: "0.00"}",
         fontSize = 30.sp,
         fontWeight = FontWeight.ExtraBold,
-        color = VerdePrecio
+        color = RojoPulgaTec
     )
+
+    val esDisponibleReal = disponibilidad.disponible && (disponibilidad.stock > 0) && disponibilidad.estado != "AGOTADO" && disponibilidad.estado != "RETIRADO" && disponibilidad.estado != "INACTIVO"
 
     // Ficha técnica
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(1.dp, RojoPulgaTecSuave),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -412,10 +475,10 @@ private fun DetalleContenido(
             FilaDetalle(
                 "Disponibilidad",
                 when {
-                    disponibilidad.disponible -> "Disponible"
                     disponibilidad.estado == "RETIRADO" -> "Retirado"
                     disponibilidad.estado == "INACTIVO" -> "Inactivo"
-                    else -> "Agotado"
+                    !esDisponibleReal -> "Agotado (Sin stock)"
+                    else -> "Disponible"
                 }
             )
             FilaDetalle("Stock", "${disponibilidad.stock} unidades")
@@ -432,12 +495,14 @@ private fun DetalleContenido(
     Text(
         text = "Descripción",
         style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold
+        fontWeight = FontWeight.Bold,
+        color = RojoPulgaTecOscuro
     )
 
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(22.dp),
+        border = BorderStroke(1.dp, RojoPulgaTecSuave),
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
@@ -451,17 +516,17 @@ private fun DetalleContenido(
     // HU 44 - Reseñas públicas asociadas a compras de este producto.
     ResenasProducto(viewModel)
 
-    if (!disponibilidad.disponible) {
+    if (!esDisponibleReal) {
         Surface(
             color = RojoErrorFondo,
             shape = RoundedCornerShape(10.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                text = if (disponibilidad.estado == "RETIRADO") {
-                    "Este producto fue retirado y no se encuentra disponible para compra."
-                } else {
-                    "Este producto no se encuentra disponible para compra."
+                text = when {
+                    disponibilidad.estado == "RETIRADO" -> "Este producto fue retirado y no se encuentra disponible para compra."
+                    disponibilidad.estado == "INACTIVO" -> "Este producto se encuentra inactivo."
+                    else -> "Este producto se encuentra agotado y no hay unidades disponibles para compra."
                 },
                 color = RojoTextoOscuro,
                 fontWeight = FontWeight.SemiBold,
@@ -475,21 +540,26 @@ private fun DetalleContenido(
         Button(
             onClick = viewModel::agregarFavorito,
             enabled = !viewModel.cargandoFavorito && !viewModel.guardandoFavorito && !viewModel.esFavorito,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec),
+            shape = RoundedCornerShape(18.dp)
         ) {
-            Text(
-                when {
-                    viewModel.cargandoFavorito -> "Consultando favorito..."
-                    viewModel.guardandoFavorito -> "Guardando..."
-                    viewModel.esFavorito -> "♥ Guardado en favoritos"
-                    else -> "♡ Guardar en favoritos"
-                }
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (viewModel.esFavorito) AnimacionCorazonPulga(Modifier.width(32.dp).height(32.dp))
+                Text(
+                    when {
+                        viewModel.cargandoFavorito -> "Consultando favorito..."
+                        viewModel.guardandoFavorito -> "Guardando..."
+                        viewModel.esFavorito -> "Guardado en favoritos"
+                        else -> "♡ Guardar en favoritos"
+                    }
+                )
+            }
         }
         viewModel.avisoFavorito?.let { mensaje ->
             Text(
                 text = mensaje,
-                color = if (mensaje.startsWith("Producto guardado")) MaterialTheme.colorScheme.primary
+                color = if (mensaje.startsWith("Producto guardado")) RojoPulgaTec
                 else MaterialTheme.colorScheme.error
             )
         }
@@ -499,15 +569,16 @@ private fun DetalleContenido(
 @Composable
 private fun ResumenCalificacionesVendedor(viewModel: DetalleProductoViewModel) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(1.dp, RojoPulgaTecSuave),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Calificaciones del vendedor", fontWeight = FontWeight.Bold)
+            Text("Calificaciones del vendedor", fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
             when {
                 viewModel.cargandoResumenCalificaciones -> Text("Cargando calificaciones…")
                 viewModel.errorResumenCalificaciones != null -> Text(
@@ -541,13 +612,13 @@ private fun ResumenCalificacionesVendedor(viewModel: DetalleProductoViewModel) {
                                     .weight(1f)
                                     .height(8.dp)
                                     .clip(RoundedCornerShape(999.dp))
-                                    .background(MaterialTheme.colorScheme.outlineVariant)
+                                    .background(RojoPulgaTecSuave)
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth(fraccion)
                                         .height(8.dp)
-                                        .background(MaterialTheme.colorScheme.primary)
+                                        .background(RojoPulgaTec)
                                 )
                             }
                             Text(total.toString(), fontSize = 12.sp, modifier = Modifier.width(20.dp))
@@ -565,7 +636,8 @@ private fun ResenasProducto(viewModel: DetalleProductoViewModel) {
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("Reseñas de compradores", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("Reseñas de compradores", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+            color = RojoPulgaTecOscuro)
         when {
             viewModel.cargandoResenasProducto -> Text("Cargando reseñas…")
             viewModel.errorResenasProducto != null -> Text(
@@ -575,20 +647,18 @@ private fun ResenasProducto(viewModel: DetalleProductoViewModel) {
             viewModel.resenasProducto.isEmpty() -> Text("Este producto aún no tiene reseñas.")
             else -> viewModel.resenasProducto.forEach { resena ->
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(22.dp),
+                    border = BorderStroke(1.dp, RojoPulgaTecSuave),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(resena.nombreAutor.ifBlank { "Usuario" }, fontWeight = FontWeight.SemiBold)
+                        Text(resena.nombreAutor.ifBlank { "Usuario" }, fontWeight = FontWeight.SemiBold, color = RojoPulgaTecOscuro)
                         val calificacion = resena.calificacion?.let { "$it / 5 estrellas" } ?: "Sin calificación"
-                        val fecha = runCatching {
-                            LocalDateTime.parse(resena.fecha)
-                                .format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-                        }.getOrElse { resena.fecha.take(10) }
+                        val fecha = resena.fecha.take(10)
                         Text(
                             "$calificacion · $fecha",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -604,11 +674,10 @@ private fun ResenasProducto(viewModel: DetalleProductoViewModel) {
 
 @Composable
 private fun FilaDetalle(etiqueta: String, valor: String) {
-    Text(
-        text = "$etiqueta: $valor",
-        color = MaterialTheme.colorScheme.onSurface,
-        fontSize = 15.sp
-    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text(etiqueta, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+        Text(valor, color = RojoPulgaTecOscuro, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    }
 }
 
 @Composable

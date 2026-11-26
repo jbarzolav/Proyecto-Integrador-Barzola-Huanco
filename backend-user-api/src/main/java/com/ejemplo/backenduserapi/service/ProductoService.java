@@ -2,7 +2,9 @@ package com.ejemplo.backenduserapi.service;
 
 import com.ejemplo.backenduserapi.dto.DisponibilidadProductoResponse;
 import com.ejemplo.backenduserapi.dto.ProductoRequest;
+import com.ejemplo.backenduserapi.dto.PaginaCatalogoResponse;
 import com.ejemplo.backenduserapi.entity.Producto;
+import com.ejemplo.backenduserapi.entity.ImagenProducto;
 import com.ejemplo.backenduserapi.exception.BeneficioPremiumNoDisponibleException;
 import com.ejemplo.backenduserapi.exception.CriterioOrdenInvalidoException;
 import com.ejemplo.backenduserapi.exception.EstadoInvalidoException;
@@ -11,11 +13,15 @@ import com.ejemplo.backenduserapi.exception.ProductoNoEncontradoException;
 import com.ejemplo.backenduserapi.exception.PropietarioInvalidoException;
 import com.ejemplo.backenduserapi.repository.ProductoRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Timestamp;
@@ -105,7 +111,7 @@ public class ProductoService {
 
         String nombreGuardado = guardarImagenEnDisco(file);
 
-        producto.setImagenUrl(RUTA_PUBLICA_IMAGENES + nombreGuardado);
+        producto.agregarFoto(new ImagenProducto(RUTA_PUBLICA_IMAGENES + nombreGuardado));
 
         return productoRepository.save(producto);
     }
@@ -336,6 +342,27 @@ public class ProductoService {
         return productoRepository.findByEstado("DISPONIBLE").stream()
                 .sorted(Comparator.comparing(Producto::isEsDestacado).reversed())
                 .toList();
+    }
+
+    /** Catálogo con filtros y paginación para la aplicación móvil. */
+    @Transactional(readOnly = true)
+    public PaginaCatalogoResponse listarDisponiblesPaginado(
+            int page, int size, String sort, String categoria,
+            BigDecimal precioMin, BigDecimal precioMax) {
+        Sort orden = switch (sort == null ? "" : sort.trim().toLowerCase(Locale.ROOT)) {
+            case "precio_asc" -> Sort.by(Sort.Order.asc("precio"), Sort.Order.asc("id"));
+            case "precio_desc" -> Sort.by(Sort.Order.desc("precio"), Sort.Order.asc("id"));
+            case "nombre_asc" -> Sort.by(Sort.Order.asc("nombre"), Sort.Order.asc("id"));
+            case "nombre_desc" -> Sort.by(Sort.Order.desc("nombre"), Sort.Order.asc("id"));
+            default -> Sort.by(Sort.Order.desc("esDestacado"), Sort.Order.desc("id"));
+        };
+
+        String categoriaNormalizada = categoria == null || categoria.isBlank()
+                ? null : categoria.trim();
+        Page<Producto> productos = productoRepository.buscarCatalogoPaginado(
+                categoriaNormalizada, precioMin, precioMax,
+                PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 50)), orden));
+        return PaginaCatalogoResponse.desde(productos);
     }
 
     // ------------------------------------------------------------------

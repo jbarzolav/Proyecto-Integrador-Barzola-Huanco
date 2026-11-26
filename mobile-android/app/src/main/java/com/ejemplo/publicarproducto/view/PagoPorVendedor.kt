@@ -1,113 +1,339 @@
 package com.ejemplo.publicarproducto.view
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ejemplo.publicarproducto.model.ItemCarritoResponse
-import com.ejemplo.publicarproducto.model.remote.*
 import com.ejemplo.publicarproducto.viewmodel.PagoGrupoViewModel
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
 import java.math.BigDecimal
 
 @Composable
-fun PagoPorVendedor(items: List<ItemCarritoResponse>, recargar: () -> Unit, volver: () -> Unit, cuenta: Long) {
-    val vm: PagoGrupoViewModel = viewModel(key="pagar-$cuenta")
+fun PagoPorVendedor(
+    items: List<ItemCarritoResponse>,
+    recargar: () -> Unit,
+    volver: () -> Unit,
+    cuenta: Long
+) {
+    val vm: PagoGrupoViewModel = viewModel(key = "pagar-$cuenta")
     var vendedor by rememberSaveable { mutableStateOf<Long?>(null) }
     var seleccion by rememberSaveable { mutableStateOf(longArrayOf()) }
     var idActual by rememberSaveable { mutableStateOf<Long?>(null) }
     var metodo by rememberSaveable { mutableStateOf("YAPE") }
     var codigo by rememberSaveable { mutableStateOf("") }
     var comentario by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(Unit) { if (vm.pago==null) idActual?.let(vm::refrescar) }
-    val pago=vm.pago
-    LaunchedEffect(pago?.idPedido) { pago?.let {
-        idActual=it.idPedido
-        it.metodoPago?.let { m -> metodo=m }
-        if (it.estadoPago=="PENDIENTE_YAPE" || it.estadoPago=="RECHAZADO") { codigo=""; comentario="" }
-    } }
-    if (pago==null) {
-        Text("Selecciona los productos de un vendedor", style=MaterialTheme.typography.titleMedium)
-        items.groupBy { it.vendedorId }.forEach { (id, grupo) ->
-            Text(id?.let { "Vendedor #$it" } ?: "Vendedor no disponible")
-            grupo.forEach { item -> Row(verticalAlignment=Alignment.CenterVertically) {
-                val itemId=item.id
-                Checkbox(checked=id==vendedor && itemId!=null && itemId in seleccion, enabled=id!=null && itemId!=null && !vm.ocupado,
-                    onCheckedChange={ marcado -> if(itemId!=null) {
-                        val prev=if(vendedor==id) seleccion.toSet() else emptySet()
-                        vendedor=id; seleccion=(if(marcado) prev+itemId else prev-itemId).toLongArray()
-                    } })
-                Text("${item.nombreProducto} × ${item.cantidad} · S/ ${item.subtotal}")
-            } }
-        }
-        Text("¿Cómo quieres pagar?", style=MaterialTheme.typography.titleMedium, modifier=Modifier.padding(top=8.dp))
-        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            listOf("YAPE" to "Yape", "EFECTIVO" to "Efectivo").forEach { (valor, etiqueta) ->
-                FilterChip(selected=metodo==valor, enabled=!vm.ocupado,
-                    onClick={ metodo=valor }, label={ Text(etiqueta) })
+
+    LaunchedEffect(Unit) { if (vm.pago == null) idActual?.let(vm::refrescar) }
+    val pago = vm.pago
+
+    LaunchedEffect(pago?.idPedido) {
+        pago?.let {
+            idActual = it.idPedido
+            it.metodoPago?.let { m -> metodo = m }
+            if (it.estadoPago == "PENDIENTE_YAPE" || it.estadoPago == "RECHAZADO") {
+                codigo = ""
+                comentario = ""
             }
         }
-        Text(if (metodo=="YAPE") "Pagas por Yape y el vendedor confirma el cobro antes de la entrega."
-             else "Pagas en efectivo al entregar; el vendedor confirma el cobro.",
-            style=MaterialTheme.typography.bodySmall, color=MaterialTheme.colorScheme.onSurfaceVariant)
-        val elegidos=items.filter { it.vendedorId==vendedor && it.id in seleccion.toSet() }
-        val total=elegidos.fold(BigDecimal.ZERO) { suma,item -> suma+(item.subtotal?:BigDecimal.ZERO) }
-        Button(enabled=elegidos.isNotEmpty() && !vm.ocupado, onClick={ vendedor?.let { id ->
-            vm.crear(id,elegidos.mapNotNull { it.id },metodo)
-        } }) { Text("Ir al checkout · S/ $total") }
-    } else {
-        Text("Pedido ${pago.codigoPedido}", style=MaterialTheme.typography.titleMedium)
-        Text("Vendedor #${pago.vendedorId} · ${pago.moneda} ${pago.total}")
-        Text("Método de pago: ${if (pago.metodoPago=="EFECTIVO") "Efectivo" else "Yape"}")
-        Text("Estado del pago: ${estadoLegible(pago.estadoPago)}")
-        pago.mensaje?.let { Text(it, style=MaterialTheme.typography.bodySmall) }
+    }
 
-        when (pago.estadoPago) {
-            "PENDIENTE_YAPE", "RECHAZADO" -> if (pago.metodoPago!="EFECTIVO") {
-                if (pago.estadoPago=="RECHAZADO") Text("El vendedor rechazó el comprobante: registra otro código de operación.",
-                    color=MaterialTheme.colorScheme.error)
-                if (pago.estadoPago=="RECHAZADO" || pago.codigoOperacion.isNullOrBlank()) {
-                    if (pago.telefonoYape.isNullOrBlank()) {
-                        Text("Este pedido no tiene un número Yape configurado. Pide al vendedor que lo configure antes de pagar.",
-                            color=MaterialTheme.colorScheme.error)
-                    } else Text("1. Yapea ${pago.moneda} ${pago.total} al número del vendedor: ${pago.telefonoYape}.",
-                        style=MaterialTheme.typography.bodySmall)
-                    Text("2. Ingresa un código de confirmación de 3 dígitos del comprobante. Nunca ingreses tu clave de seguridad de Yape.",
-                        style=MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(value=codigo, onValueChange={ if (it.length<=3 && it.all { digito -> digito in '0'..'9' }) codigo=it },
-                        label={Text("Código del comprobante (3 dígitos)")}, singleLine=true, enabled=!vm.ocupado,
-                        keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),
-                        modifier=Modifier.fillMaxWidth())
-                    OutlinedTextField(value=comentario, onValueChange={ if (it.length<=200) comentario=it },
-                        label={Text("Comentario para el vendedor (opcional)")}, enabled=!vm.ocupado,
-                        modifier=Modifier.fillMaxWidth())
-                    Button(enabled=!vm.ocupado && codigo.length==3 && !pago.telefonoYape.isNullOrBlank(),
-                        onClick={ vm.pagarYape(pago,codigo,comentario.trim().ifBlank { null }) }) { Text("Enviar comprobante al vendedor") }
-                } else {
-                    Text("Comprobante ${pago.codigoOperacion} registrado.")
-                    pago.comentarioPago?.let { Text("Comentario: $it") }
-                    Text("Espera a que el vendedor confirme el cobro.", style=MaterialTheme.typography.bodySmall)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (pago == null) {
+            Text("Confirma tu compra", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                color = RojoPulgaTecOscuro)
+            Text("Cada vendedor genera un pedido independiente.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+            items.groupBy { it.vendedorId }.forEach { (id, grupo) ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, RojoPulgaTecSuave)
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = id?.let { "Vendedor #$it" } ?: "Vendedor no disponible",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = RojoPulgaTecOscuro
+                        )
+                        HorizontalDivider(color = RojoPulgaTecSuave)
+                        grupo.forEach { item ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                val itemId = item.id
+                                Checkbox(
+                                    checked = id == vendedor && itemId != null && itemId in seleccion,
+                                    enabled = id != null && itemId != null && !vm.ocupado,
+                                    colors = CheckboxDefaults.colors(checkedColor = RojoPulgaTec),
+                                    onCheckedChange = { marcado ->
+                                        if (itemId != null) {
+                                            val prev = if (vendedor == id) seleccion.toSet() else emptySet()
+                                            vendedor = id
+                                            seleccion = (if (marcado) prev + itemId else prev - itemId).toLongArray()
+                                        }
+                                    }
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.nombreProducto.orEmpty(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
+                                        color = RojoPulgaTecOscuro)
+                                    Text("Cantidad: ${item.cantidad}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Text("S/ ${item.subtotal}", fontWeight = FontWeight.Bold, color = RojoPulgaTec)
+                            }
+                        }
+                    }
                 }
             }
-            "PENDIENTE_EFECTIVO" -> {
-                Text("Paga en efectivo cuando te entreguen el pedido.")
-                Text("El vendedor confirma el cobro al entregar.", style=MaterialTheme.typography.bodySmall)
-            }
-            "PAGADO" -> Text("Cobro confirmado: el vendedor ya recibió el dinero. Coordina la entrega desde el detalle del pedido.")
-            "REEMBOLSADO" -> Text("Pedido reembolsado.")
-        }
 
-        if (pago.estadoPago in listOf("RECHAZADO","PENDIENTE","PENDIENTE_YAPE","PENDIENTE_EFECTIVO"))
-            TextButton(enabled=!vm.ocupado,onClick={vm.reintentar(pago.idPedido)}) { Text("Reintentar con este pedido") }
-        TextButton(enabled=!vm.ocupado,onClick={vm.refrescar(pago.idPedido)}) { Text("Actualizar estado") }
-        TextButton(enabled=!vm.ocupado,onClick={ vm.limpiar(); idActual=null; seleccion=longArrayOf(); recargar(); volver() }) { Text("Volver al carrito") }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, RojoPulgaTecSuave)
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Método de pago", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                        color = RojoPulgaTecOscuro)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("YAPE" to "Yape", "EFECTIVO" to "Efectivo").forEach { (valor, etiqueta) ->
+                            FilterChip(
+                                selected = metodo == valor,
+                                enabled = !vm.ocupado,
+                                onClick = { metodo = valor },
+                                label = { Text(etiqueta) },
+                                shape = RoundedCornerShape(50.dp),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = RojoPulgaTecOscuro,
+                                    selectedLabelColor = Color.White
+                                )
+                            )
+                        }
+                    }
+                    Text(
+                        text = if (metodo == "YAPE") "Pagas por Yape y el vendedor confirma el cobro antes de la entrega."
+                        else "Pagas en efectivo al entregar; el vendedor confirma el cobro.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    val elegidos = items.filter { it.vendedorId == vendedor && it.id in seleccion.toSet() }
+                    val total = elegidos.fold(BigDecimal.ZERO) { suma, item -> suma + (item.subtotal ?: BigDecimal.ZERO) }
+                    Surface(shape = RoundedCornerShape(18.dp), color = RojoPulgaTecSuave) {
+                        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text("Total seleccionado", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                                color = RojoPulgaTecOscuro)
+                            Text("S/ $total", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold,
+                                color = RojoPulgaTec)
+                        }
+                    }
+                    Button(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec),
+                        enabled = elegidos.isNotEmpty() && !vm.ocupado,
+                        onClick = {
+                            vendedor?.let { id ->
+                                vm.crear(id, elegidos.mapNotNull { it.id }, metodo)
+                            }
+                        }
+                    ) {
+                        Text(if (vm.ocupado) "Preparando pedido…" else "Reservar y continuar")
+                    }
+                }
+            }
+        } else {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = RojoPulgaTecSuave),
+                border = androidx.compose.foundation.BorderStroke(1.dp, RojoPulgaTec.copy(alpha = 0.22f))
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Pedido #${pago.idPedido}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                        color = RojoPulgaTecOscuro)
+                    Text("Vendedor #${pago.vendedorId} · ${pago.moneda} ${pago.total}", fontWeight = FontWeight.SemiBold,
+                        color = RojoPulgaTecOscuro)
+                    Text("Método de pago: ${if (pago.metodoPago == "EFECTIVO") "Efectivo" else "Yape"}", color = RojoPulgaTecOscuro)
+                    Text("Estado del pago: ${estadoLegible(pago.estadoPago)}", fontWeight = FontWeight.Bold, color = RojoPulgaTec)
+                    pago.mensaje?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                }
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, RojoPulgaTecSuave)
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Instrucciones de pago", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                        color = RojoPulgaTecOscuro)
+                    when (pago.estadoPago) {
+                        "PENDIENTE_YAPE", "RECHAZADO" -> if (pago.metodoPago != "EFECTIVO") {
+                            if (pago.estadoPago == "RECHAZADO") {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.errorContainer,
+                                    shape = RoundedCornerShape(18.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        "El vendedor rechazó el comprobante: por favor registra un nuevo código de operación.",
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                        modifier = Modifier.padding(12.dp),
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                            }
+                            if (pago.estadoPago == "RECHAZADO" || pago.codigoOperacion.isNullOrBlank()) {
+                                if (pago.telefonoYape.isNullOrBlank()) {
+                                    Text(
+                                        "Este pedido no tiene un número Yape configurado por el vendedor.",
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                } else {
+                                    Surface(
+                                        color = RojoPulgaTecOscuro,
+                                        shape = RoundedCornerShape(22.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text("Número Yape del vendedor:", style = MaterialTheme.typography.labelLarge,
+                                                color = Color.White.copy(alpha = 0.8f))
+                                            Text(pago.telefonoYape, style = MaterialTheme.typography.headlineMedium,
+                                                fontWeight = FontWeight.ExtraBold, color = Color.White)
+                                            Text("Monto a transferir: ${pago.moneda} ${pago.total}",
+                                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = RojoPulgaTecSuave)
+                                        }
+                                    }
+                                }
+                                Text(
+                                    "Ingresa los 3 dígitos del código de confirmación del comprobante de Yape:",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                OutlinedTextField(
+                                    value = codigo,
+                                    onValueChange = { if (it.length <= 3 && it.all { digito -> digito in '0'..'9' }) codigo = it },
+                                    label = { Text("Código del comprobante (3 dígitos)") },
+                                    singleLine = true,
+                                    enabled = !vm.ocupado,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = RojoPulgaTec,
+                                        focusedLabelColor = RojoPulgaTec, cursorColor = RojoPulgaTec)
+                                )
+                                OutlinedTextField(
+                                    value = comentario,
+                                    onValueChange = { if (it.length <= 200) comentario = it },
+                                    label = { Text("Comentario para el vendedor (opcional)") },
+                                    enabled = !vm.ocupado,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = RojoPulgaTec,
+                                        focusedLabelColor = RojoPulgaTec, cursorColor = RojoPulgaTec)
+                                )
+                                Button(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    enabled = !vm.ocupado && codigo.length == 3 && !pago.telefonoYape.isNullOrBlank(),
+                                    onClick = { vm.pagarYape(pago, codigo, comentario.trim().ifBlank { null }) },
+                                    shape = RoundedCornerShape(18.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)
+                                ) {
+                                    Text("Enviar comprobante al vendedor")
+                                }
+                            } else {
+                                Surface(
+                                    color = RojoPulgaTecSuave,
+                                    shape = RoundedCornerShape(18.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text("Comprobante #${pago.codigoOperacion} registrado con éxito.", fontWeight = FontWeight.Bold,
+                                            color = RojoPulgaTecOscuro)
+                                        pago.comentarioPago?.let { Text("Comentario: $it", style = MaterialTheme.typography.bodySmall) }
+                                        Text("Espera a que el vendedor verifique y confirme el cobro.", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                            }
+                        }
+
+                        "PENDIENTE_EFECTIVO" -> {
+                            Surface(
+                                color = RojoPulgaTecSuave,
+                                shape = RoundedCornerShape(18.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("Pago en efectivo al entregar", fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
+                                    Text("El vendedor confirmará la recepción del dinero al momento de la entrega del producto.", style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                        }
+
+                        "PAGADO" -> {
+                            Surface(
+                                color = RojoPulgaTecSuave,
+                                shape = RoundedCornerShape(18.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Cobro confirmado: el vendedor recibió el pago. Pueden coordinar la entrega en el chat.",
+                                    modifier = Modifier.padding(12.dp), fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
+                            }
+                        }
+
+                        "REEMBOLSADO" -> Text("Pedido reembolsado.")
+                    }
+                }
+            }
+
+            OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !vm.ocupado,
+                onClick = { vm.refrescar(pago.idPedido) }, shape = RoundedCornerShape(18.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, RojoPulgaTec),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)) {
+                Text("Actualizar estado del pago")
+            }
+            if (pago.estadoPago in listOf("RECHAZADO", "PENDIENTE", "PENDIENTE_YAPE", "PENDIENTE_EFECTIVO")) {
+                TextButton(enabled = !vm.ocupado, onClick = { vm.reintentar(pago.idPedido) },
+                    colors = ButtonDefaults.textButtonColors(contentColor = RojoPulgaTec)) {
+                    Text("Reintentar con este pedido")
+                }
+            }
+            TextButton(
+                enabled = !vm.ocupado,
+                colors = ButtonDefaults.textButtonColors(contentColor = RojoPulgaTecOscuro),
+                onClick = {
+                    vm.limpiar()
+                    idActual = null
+                    seleccion = longArrayOf()
+                    recargar()
+                    volver()
+                }
+            ) {
+                Text("Volver al carrito")
+            }
+        }
+        vm.error?.let {
+            Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(20.dp)) {
+                Text(it, modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onErrorContainer)
+            }
+        }
     }
-    vm.error?.let { Text(it,color=MaterialTheme.colorScheme.error) }
 }
 
 private fun estadoLegible(estado: String?): String = when (estado) {

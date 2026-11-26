@@ -87,12 +87,6 @@ fun PublicarProductoScreen(
                     contentDescription = "Volver"
                 )
             }
-
-            Text(
-                text = "Publicar producto",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
         }
 
         OutlinedTextField(
@@ -394,3 +388,4 @@ fun EstadoDropdown(
         }
     }
 }
+

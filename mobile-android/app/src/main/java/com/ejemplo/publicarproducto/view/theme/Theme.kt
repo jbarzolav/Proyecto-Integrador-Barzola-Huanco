@@ -22,8 +22,12 @@ private val EsquemaPulgaTec = lightColorScheme(
     onPrimaryContainer = RojoPulgaTecOscuro,
     secondary = RojoPulgaTecOscuro,
     onSecondary = Color.White,
-    secondaryContainer = RojoPulgaTecSuave,
+    secondaryContainer = Color(0xFFF3E5EF),
     onSecondaryContainer = RojoPulgaTecOscuro,
+    tertiary = Color(0xFFFF8A68),
+    onTertiary = Color(0xFF351329),
+    tertiaryContainer = Color(0xFFFFE5DE),
+    onTertiaryContainer = Color(0xFF650038),
     background = FondoNeutro,
     onBackground = TextoPrincipal,
     surface = GrisTarjeta,
@@ -49,9 +53,9 @@ private val TipografiaPulgaTec = Typography().run {
 }
 
 private val FormasPulgaTec = Shapes(
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp)
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp)
 )
 
 @Composable

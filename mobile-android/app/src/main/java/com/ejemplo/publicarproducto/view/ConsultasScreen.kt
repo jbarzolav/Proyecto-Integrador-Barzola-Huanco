@@ -4,15 +4,30 @@ import com.ejemplo.publicarproducto.domain.*
 import com.ejemplo.publicarproducto.view.components.*
 import com.ejemplo.publicarproducto.viewmodel.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,6 +38,9 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import coil.compose.AsyncImage
 import com.ejemplo.publicarproducto.model.remote.ConfiguracionServidor
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
 
 // El estado y los trabajos de red pertenecen à esta pantalla y se descartan al salir.
 @Composable
@@ -45,17 +63,30 @@ fun ConsultaProducto(productoId: Long) {
 @Composable
 private fun FormularioMensaje(model: ConsultasViewModel, productoId: Long?, conversacionId: Long?) {
     Surface(
-        tonalElevation = 6.dp,
-        shadowElevation = 6.dp,
+        tonalElevation = 2.dp,
+        shadowElevation = 10.dp,
         color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(shape = CircleShape, color = RojoPulgaTecSuave, modifier = Modifier.size(32.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, tint = RojoPulgaTecOscuro, modifier = Modifier.size(16.dp))
+                    }
+                }
+                Text("Tu mensaje", style = MaterialTheme.typography.titleSmall, color = RojoPulgaTecOscuro)
+                Spacer(Modifier.weight(1f))
+                model.maximo?.let { max ->
+                    Text("${model.texto.length}/$max", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -66,33 +97,27 @@ private fun FormularioMensaje(model: ConsultasViewModel, productoId: Long?, conv
                     onValueChange = { model.texto = it },
                     placeholder = { Text("Escribe un mensaje...") },
                     enabled = !model.enviando && model.maximo != null,
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(20.dp),
                     modifier = Modifier.weight(1f),
-                    maxLines = 4
+                    maxLines = 4,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default)
                 )
 
-                Button(
+                IconButton(
                     onClick = { model.enviar(productoId, conversacionId) },
                     enabled = !model.enviando && model.maximo != null &&
                         model.texto.trim().isNotEmpty() && model.texto.trim().length <= (model.maximo ?: 0),
-                    shape = RoundedCornerShape(24.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                    modifier = Modifier.size(52.dp).background(
+                        if (model.enviando) MaterialTheme.colorScheme.surfaceVariant else RojoPulgaTec,
+                        CircleShape
+                    )
                 ) {
-                    Text(if (model.enviando) "Enviando…" else "Enviar")
+                    if (model.enviando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    else Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar mensaje", tint = Color.White)
                 }
             }
-
-            model.maximo?.let { max ->
-                Text(
-                    text = "${model.texto.length} / $max",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.End)
-                )
-            }
-
             if (model.enviando || model.cargando) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = RojoPulgaTec)
             }
             model.exito?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
             model.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
@@ -112,6 +137,8 @@ fun ConsultasScreen(
 ) {
     val model = consultasModel()
     var pendienteInicial by remember { mutableStateOf(conversacionInicial) }
+    var busqueda by rememberSaveable { mutableStateOf("") }
+    var filtroActivo by rememberSaveable { mutableStateOf("Todas") }
     LaunchedEffect(Unit) { model.cargar(true) }
     LaunchedEffect(model.conversaciones) {
         val idInicial = pendienteInicial ?: return@LaunchedEffect
@@ -126,103 +153,206 @@ fun ConsultasScreen(
     }
     val abierta = model.conversaciones.find { it.idConversacion == model.conversacionSeleccionada }
     BackHandler(enabled = abierta != null) { if (!model.enviando) model.seleccionarConversacion(null) }
+    val filtros = listOf("Todas", "Con mensajes", "Sin mensajes", "No disponible")
+    val conversacionesVisibles = model.conversaciones.filter { conversacion ->
+        val coincideTexto = busqueda.isBlank() || conversacion.productoNombre.contains(busqueda.trim(), ignoreCase = true) ||
+            conversacion.ultimoMensaje?.contenido?.contains(busqueda.trim(), ignoreCase = true) == true
+        val coincideFiltro = when (filtroActivo) {
+            "Con mensajes" -> conversacion.ultimoMensaje != null
+            "Sin mensajes" -> conversacion.ultimoMensaje == null
+            "No disponible" -> conversacion.productoDisponible == false
+            else -> true
+        }
+        coincideTexto && coincideFiltro
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .imePadding()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .background(MaterialTheme.colorScheme.background),
+        verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if (abierta == null) {
-                Text("Consultas", modifier = Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            } else {
-                TextButton(onClick = { model.seleccionarConversacion(null) }, enabled = !model.enviando, modifier = Modifier.weight(1f)) {
-                    Text("← Volver a consultas")
+        if (abierta == null) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = 10.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Consultas", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
+                            color = RojoPulgaTecOscuro)
+                        Text(if (esVendedor) "Conversa con quienes buscan tus productos" else "Tus conversaciones de compra",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton(onClick = { model.cargar(true) }, enabled = !model.cargando && !model.enviando,
+                        modifier = Modifier.size(46.dp).background(RojoPulgaTecSuave, CircleShape)) {
+                        Icon(Icons.Default.Refresh, contentDescription = "Actualizar consultas", tint = RojoPulgaTecOscuro)
+                    }
+                }
+
+                Card(
+                    shape = RoundedCornerShape(28.dp),
+                    colors = CardDefaults.cardColors(containerColor = RojoPulgaTecOscuro),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Surface(shape = RoundedCornerShape(22.dp), color = RojoPulgaTec, modifier = Modifier.size(58.dp)) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.ChatBubbleOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(29.dp))
+                            }
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text("Hablemos", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text(if (esVendedor) "Responde consultas y coordina ventas." else "Pregunta por un producto y coordina con su vendedor.",
+                                style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.78f))
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("${model.conversaciones.size}", style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold, color = Color.White)
+                            Text("chats", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.75f))
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = busqueda,
+                    onValueChange = { busqueda = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("Buscar producto o mensaje") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = RojoPulgaTecOscuro) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(20.dp)
+                )
+
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(end = 8.dp)) {
+                    items(filtros) { filtro ->
+                        FilterChip(
+                            selected = filtroActivo == filtro,
+                            onClick = { filtroActivo = filtro },
+                            label = { Text(filtro) },
+                            shape = RoundedCornerShape(50.dp),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = RojoPulgaTecOscuro,
+                                selectedLabelColor = Color.White
+                            )
+                        )
+                    }
                 }
             }
-            TextButton(onClick = { model.cargar(true) }, enabled = !model.cargando && !model.enviando) {
-                Text("Actualizar")
+        } else {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { model.seleccionarConversacion(null) }, enabled = !model.enviando) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver a consultas", tint = RojoPulgaTecOscuro)
+                }
+                Text("Conversación", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
+                IconButton(onClick = { model.cargarMensajes(abierta.idConversacion) }, enabled = !model.cargandoMensajes) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Actualizar mensajes", tint = RojoPulgaTecOscuro)
+                }
             }
         }
 
-        if (model.cargando) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (model.cargando) LinearProgressIndicator(Modifier.fillMaxWidth(), color = RojoPulgaTec)
         if (abierta == null || !esVendedor) {
-            model.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            model.error?.let { error ->
+                Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+            }
         }
 
         if (abierta == null) {
-            Text(
-                text = if (esVendedor) "Consultas sobre tus publicaciones" else "Tus conversaciones sobre productos",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
-            )
-            if (!model.cargando && model.error == null && model.conversaciones.isEmpty()) {
-                Text("Aún no tienes consultas.")
-            }
             LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(model.conversaciones, key = { it.idConversacion }) { c ->
+                if (!model.cargando && model.error == null && conversacionesVisibles.isEmpty()) {
+                    item(key = "sin-consultas") {
+                        Card(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp),
+                            shape = RoundedCornerShape(28.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center) {
+                                Surface(shape = CircleShape, color = RojoPulgaTecSuave, modifier = Modifier.size(76.dp)) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Default.ChatBubbleOutline, contentDescription = null, tint = RojoPulgaTecOscuro, modifier = Modifier.size(34.dp))
+                                    }
+                                }
+                                Text(if (busqueda.isBlank() && filtroActivo == "Todas") "Aún no tienes consultas" else "No encontramos conversaciones",
+                                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                                    color = RojoPulgaTecOscuro, modifier = Modifier.padding(top = 16.dp))
+                                Text(if (busqueda.isBlank() && filtroActivo == "Todas") "Cuando alguien pregunte por un producto, aparecerá aquí."
+                                    else "Prueba otro texto o cambia el filtro.", style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(top = 6.dp))
+                            }
+                        }
+                    }
+                }
+                items(conversacionesVisibles, key = { it.idConversacion }) { c ->
                     Card(
                         onClick = { model.seleccionarConversacion(c.idConversacion) },
                         enabled = !model.enviando,
+                        shape = RoundedCornerShape(24.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
                         Row(
                             Modifier.fillMaxWidth().padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(13.dp)
                         ) {
                             val imagen = ConfiguracionServidor.urlImagen(c.productoImagenUrl)
-                            if (imagen != null) {
-                                AsyncImage(
-                                    model = imagen,
-                                    contentDescription = "Imagen de ${c.productoNombre}",
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp))
-                                )
-                            } else {
-                                Surface(
-                                    modifier = Modifier.size(64.dp),
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text("Sin imagen", style = MaterialTheme.typography.labelSmall)
+                            Box {
+                                if (imagen != null) {
+                                    AsyncImage(model = imagen, contentDescription = "Imagen de ${c.productoNombre}",
+                                        contentScale = ContentScale.Crop, modifier = Modifier.size(76.dp).clip(RoundedCornerShape(18.dp)))
+                                } else {
+                                    Surface(modifier = Modifier.size(76.dp), shape = RoundedCornerShape(18.dp), color = RojoPulgaTecSuave) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Default.ChatBubbleOutline, contentDescription = null, tint = RojoPulgaTecOscuro)
+                                        }
                                     }
+                                }
+                                if (c.productoDisponible == false) {
+                                    Box(Modifier.align(Alignment.BottomEnd).size(15.dp).background(MaterialTheme.colorScheme.error, CircleShape))
                                 }
                             }
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(c.productoNombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text(c.productoNombre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                                    color = RojoPulgaTecOscuro, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
                                     c.ultimoMensaje?.contenido ?: "Sin mensajes",
-                                    maxLines = 2,
+                                    maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                Text("Consulta #${c.idConversacion}", style = MaterialTheme.typography.labelSmall)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(if (c.ultimoMensaje == null) "Nueva consulta" else c.ultimoMensaje.emisorRol.lowercase().replaceFirstChar(Char::uppercase),
+                                        style = MaterialTheme.typography.labelSmall, color = RojoPulgaTec)
+                                    Text("· #${c.idConversacion}", style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                                 if (c.productoDisponible == false) {
-                                    Text("Producto ya no disponible", color = MaterialTheme.colorScheme.error)
+                                    Text("Producto no disponible", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
                                 }
                             }
+                            Text(c.ultimoMensaje?.fecha?.let(::fechaHoraPedidoVisible).orEmpty(),
+                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
             }
         } else {
             val c = abierta
-            // Cabecera de la conversación activa
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = RojoPulgaTecOscuro),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                 Row(
-                    modifier = Modifier.padding(10.dp),
+                    modifier = Modifier.padding(13.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -232,27 +362,29 @@ fun ConsultasScreen(
                             model = imagen,
                             contentDescription = "Imagen de ${c.productoNombre}",
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(8.dp))
+                            modifier = Modifier.size(62.dp).clip(RoundedCornerShape(18.dp))
                         )
                     } else {
                         Surface(
-                            modifier = Modifier.size(56.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant
+                            modifier = Modifier.size(62.dp),
+                            shape = RoundedCornerShape(18.dp),
+                            color = RojoPulgaTec
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Text("Img", style = MaterialTheme.typography.labelSmall)
+                                Icon(Icons.Default.ChatBubbleOutline, contentDescription = null, tint = Color.White)
                             }
                         }
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(c.productoNombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text(c.productoNombre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                            color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (c.productoDisponible != false) {
-                            TextButton(onClick = { onVerProducto(c.productoId) }, contentPadding = PaddingValues(0.dp)) {
-                                Text("Ver producto")
+                            TextButton(onClick = { onVerProducto(c.productoId) }, contentPadding = PaddingValues(0.dp),
+                                colors = ButtonDefaults.textButtonColors(contentColor = RojoPulgaTecSuave)) {
+                                Text("Ver producto  ›")
                             }
                         } else {
-                            Text("Producto ya no disponible", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                            Text("Producto no disponible", color = RojoPulgaTecSuave, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -262,8 +394,10 @@ fun ConsultasScreen(
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                contentPadding = PaddingValues(vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (model.tieneMensajesAnteriores) {
                     item {
@@ -296,19 +430,20 @@ fun ConsultasScreen(
                     ) {
                         Surface(
                             modifier = Modifier.fillMaxWidth(0.85f),
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (propio) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+                            shape = if (propio) RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp)
+                                else RoundedCornerShape(22.dp, 22.dp, 22.dp, 6.dp),
+                            color = if (propio) RojoPulgaTec else RojoPulgaTecOscuro
                         ) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
                                     text = "${m.emisorRol} · ${fechaHoraPedidoVisible(m.fecha)}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = Color.White.copy(alpha = 0.78f)
                                 )
                                 Text(
                                     text = m.contenido,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = Color.White
                                 )
                             }
                         }

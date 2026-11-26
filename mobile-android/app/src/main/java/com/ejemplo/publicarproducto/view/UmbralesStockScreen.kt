@@ -9,8 +9,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -19,6 +26,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,6 +43,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ejemplo.publicarproducto.model.UmbralStockResponse
+import com.ejemplo.publicarproducto.view.theme.FondoNeutro
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
 
 /**
  * HU 58 - Panel de umbrales de stock y avisos de stock bajo del vendedor.
@@ -49,16 +65,42 @@ fun UmbralesStockScreen(
     LaunchedEffect(Unit) { viewModel.cargar() }
 
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier.fillMaxSize().background(FondoNeutro).verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("Umbrales de stock", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text("Inventario", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
+            Text("Controla el stock de tus publicaciones", style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
 
-        Text(
-            "Recibe un aviso al bajar hasta el mínimo configurado. " +
-                "Al reponer stock, la alerta se reactiva para la siguiente bajada.",
-            style = MaterialTheme.typography.bodySmall
-        )
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(26.dp),
+            colors = CardDefaults.cardColors(containerColor = RojoPulgaTecOscuro)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Surface(shape = RoundedCornerShape(18.dp), color = RojoPulgaTec, modifier = Modifier.size(54.dp)) {
+                    androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+                        androidx.compose.material3.Icon(Icons.Default.Inventory2, contentDescription = null, tint = Color.White)
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Umbrales de stock", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("Recibe avisos cuando un producto llegue al mínimo y vuelve a alertar después de reponer.",
+                        style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f))
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(viewModel.publicaciones.count { it.stockBajo == true }.toString(),
+                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("bajos", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.75f))
+                }
+            }
+        }
 
         IndicadorOffline(
             sinConexion = viewModel.sinConexion,
@@ -68,17 +110,38 @@ fun UmbralesStockScreen(
         )
 
         viewModel.error?.let {
-            Text(it, color = MaterialTheme.colorScheme.error)
-            Button(onClick = viewModel::cargar, modifier = Modifier.fillMaxWidth()) { Text("Reintentar") }
+            Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(it, color = MaterialTheme.colorScheme.error)
+                    Button(onClick = viewModel::cargar, modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)) { Text("Reintentar") }
+                }
+            }
         }
-        viewModel.mensaje?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+        viewModel.mensaje?.let {
+            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = RojoPulgaTecSuave)) {
+                Text(it, Modifier.fillMaxWidth().padding(14.dp), color = RojoPulgaTecOscuro)
+            }
+        }
 
         if (viewModel.cargando && viewModel.publicaciones.isEmpty()) {
-            CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+            Column(Modifier.fillMaxWidth().padding(vertical = 22.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                CircularProgressIndicator(color = RojoPulgaTec)
+                Text("Cargando inventario…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
 
         if (!viewModel.cargando && viewModel.publicaciones.isEmpty() && viewModel.error == null) {
-            Text("Todavía no tienes publicaciones publicadas.")
+            Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Tu inventario está vacío", style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
+                    Text("Cuando publiques productos podrás configurar aquí sus avisos de stock.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
 
         viewModel.publicaciones.forEach { publicacion ->
@@ -94,16 +157,32 @@ fun UmbralesStockScreen(
             )
         }
 
-        Text("Avisos de stock bajo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Avisos de stock bajo", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    color = RojoPulgaTecOscuro)
+                Text("Productos que requieren atención", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Surface(shape = CircleShape, color = RojoPulgaTecSuave) {
+                Text(viewModel.avisos.size.toString(), color = RojoPulgaTecOscuro, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+            }
+        }
         if (viewModel.avisos.isEmpty()) {
-            Text("No tienes avisos de stock bajo por ahora.")
+            Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Text("No tienes avisos de stock bajo por ahora.", Modifier.fillMaxWidth().padding(16.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         } else {
             viewModel.avisos.forEach { aviso ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
+                    border = BorderStroke(1.dp, RojoPulgaTecSuave),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             aviso.nombre?.let { "Stock bajo en «$it»" } ?: "Stock bajo en una publicación",
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro
                         )
                         Text(
                             "Stock actual: ${aviso.stockActual ?: "-"} · " +
@@ -111,7 +190,9 @@ fun UmbralesStockScreen(
                             style = MaterialTheme.typography.bodySmall
                         )
                         aviso.idProducto?.let { id ->
-                            OutlinedButton(onClick = { onVerPublicacion(id) }) { Text("Ver publicación") }
+                            OutlinedButton(onClick = { onVerPublicacion(id) }, shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(1.dp, RojoPulgaTec),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)) { Text("Ver publicación") }
                         }
                     }
                 }
@@ -133,22 +214,57 @@ private fun PublicacionUmbralCard(
         mutableStateOf(publicacion.umbral?.toString() ?: "")
     }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(publicacion.nombre.orEmpty(), fontWeight = FontWeight.Bold)
-            Text("Stock actual: ${publicacion.stock ?: 0} unidad(es)")
-
-            if (publicacion.umbral == null) {
-                Text("Sin umbral configurado", style = MaterialTheme.typography.bodySmall)
-            } else {
-                Text("Umbral configurado: ${publicacion.umbral}")
+    val stockBajo = publicacion.stockBajo == true
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(26.dp),
+        border = BorderStroke(1.dp, RojoPulgaTecSuave),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(publicacion.nombre.orEmpty(), modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                    color = RojoPulgaTecOscuro)
+                Surface(shape = RoundedCornerShape(50.dp), color = if (stockBajo) RojoPulgaTec else RojoPulgaTecSuave) {
+                    Text(
+                        when {
+                            stockBajo -> "Stock bajo"
+                            publicacion.umbral == null -> "Sin umbral"
+                            else -> "Estable"
+                        },
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (stockBajo) Color.White else RojoPulgaTecOscuro
+                    )
+                }
             }
 
-            if (publicacion.stockBajo == true) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(Modifier.weight(1f), shape = RoundedCornerShape(18.dp), color = RojoPulgaTecSuave) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Stock actual", style = MaterialTheme.typography.labelMedium, color = RojoPulgaTecOscuro.copy(alpha = 0.75f))
+                        Text("${publicacion.stock ?: 0}", style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold, color = if (stockBajo) RojoPulgaTec else RojoPulgaTecOscuro)
+                    }
+                }
+                Surface(Modifier.weight(1f), shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Avisar al llegar a", style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(publicacion.umbral?.toString() ?: "—", style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
+                    }
+                }
+            }
+
+            if (stockBajo) {
                 Text(
-                    "Stock bajo",
+                    "Repón este producto para evitar quedarte sin unidades.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
+                    color = RojoPulgaTecOscuro
                 )
             } else if (publicacion.alertaNotificada == true) {
                 Text(
@@ -162,11 +278,10 @@ private fun PublicacionUmbralCard(
             // dispositivo se muestra como pendiente hasta que el servidor lo
             // confirme.
             pendiente?.let {
-                Text(
-                    "Umbral pendiente de sincronizar: $it",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Surface(shape = RoundedCornerShape(14.dp), color = RojoPulgaTecSuave) {
+                    Text("Umbral pendiente de sincronizar: $it", modifier = Modifier.padding(10.dp),
+                        style = MaterialTheme.typography.bodySmall, color = RojoPulgaTecOscuro)
+                }
             }
 
             OutlinedTextField(
@@ -174,20 +289,30 @@ private fun PublicacionUmbralCard(
                 onValueChange = { valor = it.filter { caracter -> caracter.isDigit() }.take(6) },
                 label = { Text("Umbral mínimo (0 o mayor)") },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = RojoPulgaTec,
+                    focusedLabelColor = RojoPulgaTec,
+                    cursorColor = RojoPulgaTec
+                )
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Button(
                     onClick = { onGuardar(valor) },
                     enabled = !guardando,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)
                 ) { Text(if (guardando) "Guardando..." else "Guardar umbral") }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = onEditar, modifier = Modifier.weight(1f)) {
+                    TextButton(onClick = onEditar, modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.textButtonColors(contentColor = RojoPulgaTecOscuro)) {
                         Text("Gestionar")
                     }
-                    TextButton(onClick = onVer, modifier = Modifier.weight(1f)) {
+                    TextButton(onClick = onVer, modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.textButtonColors(contentColor = RojoPulgaTecOscuro)) {
                         Text("Ver publicación")
                     }
                 }

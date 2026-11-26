@@ -7,17 +7,17 @@ import androidx.compose.ui.graphics.Color
 // ============================================================
 
 // El rojo principal conserva la identidad visual con mayor contraste para texto.
-val RojoPulgaTec = Color(0xFFBD3631)
-val RojoPulgaTecOscuro = Color(0xFFA92A27)
-val RojoPulgaTecSuave = Color(0xFFFCE9E6)
+val RojoPulgaTec = Color(0xFFFF563C)
+val RojoPulgaTecOscuro = Color(0xFF650038)
+val RojoPulgaTecSuave = Color(0xFFFFE5DE)
 
 // Neutros
-val FondoNeutro = Color(0xFFF0EDE6)
-val GrisTexto = Color(0xFF5F605D)
-val GrisBorde = Color(0xFFD8D2C8)
-val GrisBordeInteractivo = Color(0xFF8E8980)
-val GrisTarjeta = Color(0xFFFCFBF8)
-val TextoPrincipal = Color(0xFF181817)
+val FondoNeutro = Color(0xFFFFF8F5)
+val GrisTexto = Color(0xFF76596A)
+val GrisBorde = Color(0xFFE8D8E0)
+val GrisBordeInteractivo = Color(0xFF957B8B)
+val GrisTarjeta = Color(0xFFFFFFFF)
+val TextoPrincipal = Color(0xFF351329)
 
 // Verde de precios y disponibilidad
 val VerdePrecio = Color(0xFF166534)       // #166534 - precios y éxito

@@ -89,7 +89,8 @@ export default function DetallePedidoRecibido() {
       <div className="pago-pedido-datos">
         <span>Método <strong>{pago.metodoPago === 'EFECTIVO' ? 'Efectivo' : 'Yape'}</strong></span>
         <span>Total <strong>S/ {Number(pago.total).toFixed(2)}</strong></span>
-        <span>Código de seguridad Yape <strong>{pago.codigoOperacion || 'Aún no ingresado'}</strong></span>
+        {pago.metodoPago === 'YAPE' && <span>Código del comprobante Yape <strong>{pago.codigoOperacion || 'Aún no ingresado'}</strong></span>}
+        {pago.comentarioPago && <span>Comentario del comprador <strong>{pago.comentarioPago}</strong></span>}
         {pago.estadoReembolso && <span>Devolución <strong>{pago.estadoReembolso.replaceAll('_', ' ')}</strong></span>}
       </div>
       {pago.lineas?.length > 0 && <ul className="checkout-vendedor-items detalle-pago-lineas">
@@ -103,12 +104,12 @@ export default function DetallePedidoRecibido() {
           <input value={motivo} maxLength={200} onChange={evento => setMotivo(evento.target.value)} placeholder="Opcional" />
         </label>}
         <div className="botones">
-          <button className="btn-primario" type="button" disabled={!!accion}
+          <button className="btn-primario" type="button" disabled={!!accion || (pago.metodoPago === 'YAPE' && !/^\d{3}$/.test(pago.codigoOperacion || ''))}
             onClick={() => ejecutar('confirmar', () => confirmarCobroPedido(idPedido))}>
             {accion === 'confirmar' ? 'Confirmando…' : 'Confirmar cobro'}
           </button>
-          {pago.metodoPago === 'YAPE' && <button className="btn-secundario" type="button" disabled={!!accion}
-            onClick={() => window.confirm('¿Rechazar este código de seguridad?') && ejecutar('rechazar', () => rechazarCobroPedido(idPedido, motivo.trim()))}>
+          {pago.metodoPago === 'YAPE' && <button className="btn-secundario" type="button" disabled={!!accion || !pago.codigoOperacion}
+            onClick={() => window.confirm('¿Rechazar este código del comprobante?') && ejecutar('rechazar', () => rechazarCobroPedido(idPedido, motivo.trim()))}>
             {accion === 'rechazar' ? 'Rechazando…' : 'Rechazar comprobante'}
           </button>}
         </div>

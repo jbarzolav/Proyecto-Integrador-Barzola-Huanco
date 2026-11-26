@@ -144,6 +144,22 @@ fun PerfilScreen(
                     )
                 }
 
+                // Accesos generales primero, debajo de la identidad y los datos personales.
+                Spacer(modifier = Modifier.height(16.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Text(text = "Mi cuenta", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        OpcionFila(
+                            titulo = "Plan Premium",
+                            detalle = "Beneficios y mejoras para tu cuenta",
+                            onClick = { onNavegarA(IndicesNavegacion.PREMIUM) }
+                        )
+                    }
+                }
+
                 // HU 29 - la sección del vendedor solo aplica a ese rol.
                 if (estado.perfil.rol == "VENDEDOR") {
                     Spacer(modifier = Modifier.height(16.dp))
@@ -165,22 +181,6 @@ fun PerfilScreen(
                     SeccionVendedor(viewModel)
                     Spacer(modifier = Modifier.height(16.dp))
                     SeccionNumeroYape(estado.perfil.id)
-                }
-
-                // Rediseño de navegación: accesos que antes vivían en la
-                // barra inferior. Premium es para cualquier cuenta; Ventas,
-                // Métricas y Umbrales forman el apartado del vendedor.
-                Spacer(modifier = Modifier.height(16.dp))
-                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(text = "Cuenta", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        OpcionFila(
-                            titulo = "Plan Premium",
-                            detalle = "Beneficios y mejoras para tu cuenta",
-                            onClick = { onNavegarA(IndicesNavegacion.PREMIUM) }
-                        )
-                    }
                 }
 
             }
@@ -260,14 +260,18 @@ private fun SeccionNumeroYape(usuarioId: Long) {
 private fun PerfilContenido(perfil: PerfilUsuarioResponse, fotoLocalUri: Uri?) {
     val nombre = perfil.nombre?.takeIf { it.isNotBlank() } ?: "Mi cuenta"
     val inicial = nombre.firstOrNull()?.uppercaseChar() ?: 'U'
-    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary)
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(78.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
+                        .background(MaterialTheme.colorScheme.tertiary),
                     contentAlignment = Alignment.Center
                 ) {
                     val fotoGuardada = ConfiguracionServidor.urlImagen(perfil.fotoUrl)
@@ -277,33 +281,37 @@ private fun PerfilContenido(perfil: PerfilUsuarioResponse, fotoLocalUri: Uri?) {
                             model = modeloFoto,
                             contentDescription = "Foto de perfil",
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize().padding(3.dp).clip(CircleShape)
                         )
                     } else {
                         Text(text = inicial.toString(), color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                Column(modifier = Modifier.padding(start = 16.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(
                         text = nombre,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
+                        fontSize = 21.sp,
+                        color = MaterialTheme.colorScheme.onSecondary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        if (perfil.rol == "VENDEDOR") "Cuenta de vendedor" else "Mi cuenta",
+                        if (perfil.rol == "VENDEDOR") "VENDEDOR" else "CLIENTE",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.tertiary
                     )
                 }
             }
+            Spacer(modifier = Modifier.height(18.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.2f))
             Spacer(modifier = Modifier.height(12.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(perfil.correo, style = MaterialTheme.typography.bodyMedium)
-            Text(perfil.telefono?.takeIf { it.isNotBlank() } ?: "Sin teléfono registrado",
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(perfil.correo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondary)
+            Text(
+                perfil.telefono?.takeIf { it.isNotBlank() } ?: "Sin teléfono registrado",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.72f)
+            )
         }
     }
 }
@@ -423,6 +431,8 @@ private fun SeccionVendedor(viewModel: PerfilViewModel) {
                     DatosFila("Nombre comercial", perfil?.nombreComercial?.takeIf { it.isNotBlank() } ?: "Sin completar")
                     DatosFila("Descripción", perfil?.descripcion?.takeIf { it.isNotBlank() } ?: "Sin completar")
                     DatosFila("Teléfono de contacto", perfil?.telefonoContacto?.takeIf { it.isNotBlank() } ?: "Sin completar")
+                    Text("El teléfono de contacto se cambia en tus datos personales; tu número Yape se configura aparte.",
+                        style = MaterialTheme.typography.bodySmall)
 
                     viewModel.avisoVendedor?.let { mensaje ->
                         Spacer(modifier = Modifier.height(8.dp))
@@ -468,18 +478,6 @@ private fun FormularioVendedor(viewModel: PerfilViewModel) {
     viewModel.errorDescripcion?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
     Spacer(modifier = Modifier.height(12.dp))
-
-    OutlinedTextField(
-        value = viewModel.telefonoContacto,
-        onValueChange = viewModel::cambiarTelefonoContacto,
-        label = { Text("Teléfono de contacto") },
-        singleLine = true,
-        enabled = !guardando,
-        isError = viewModel.errorTelefonoContacto != null,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-        modifier = Modifier.fillMaxWidth()
-    )
-    viewModel.errorTelefonoContacto?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
     viewModel.avisoVendedor?.let { mensaje ->
         Spacer(modifier = Modifier.height(8.dp))

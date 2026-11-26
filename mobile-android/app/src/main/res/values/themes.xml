@@ -1,4 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.PublicarProducto" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.PublicarProducto" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+    <style name="Theme.PublicarProducto.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/pulgatec_splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/pulgatec_splash_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.PublicarProducto</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
 </resources>
+
+
+

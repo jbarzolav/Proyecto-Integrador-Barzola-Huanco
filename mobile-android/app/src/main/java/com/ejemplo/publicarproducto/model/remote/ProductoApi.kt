@@ -28,6 +28,7 @@ import com.ejemplo.publicarproducto.model.ResenaEdicionRequest
 import com.ejemplo.publicarproducto.model.PlanPremiumResponse
 import com.ejemplo.publicarproducto.model.ProductoRequest
 import com.ejemplo.publicarproducto.model.ProductoResponse
+import com.ejemplo.publicarproducto.model.PaginaCatalogoResponse
 import com.ejemplo.publicarproducto.model.ResenaProductoPublicaResponse
 import com.ejemplo.publicarproducto.model.MetricasVentasResponse
 import com.ejemplo.publicarproducto.model.AvisoStockBajoResponse
@@ -152,6 +153,16 @@ interface ProductoApi {
     // HU 07 - GET /api/productos/catalogo (solo productos DISPONIBLE)
     @GET("api/productos/catalogo")
     suspend fun listarCatalogo(): Response<List<ProductoResponse>>
+
+    @GET("api/productos/catalogo/pagina")
+    suspend fun listarCatalogoPagina(
+        @Query("page") page: Int,
+        @Query("size") size: Int,
+        @Query("sort") sort: String?,
+        @Query("categoria") categoria: String?,
+        @Query("precioMin") precioMin: java.math.BigDecimal?,
+        @Query("precioMax") precioMax: java.math.BigDecimal?
+    ): Response<PaginaCatalogoResponse>
 
     // HU 03 - PUT /api/productos/{idProducto}?vendedorId=1
     @PUT("api/productos/{idProducto}")

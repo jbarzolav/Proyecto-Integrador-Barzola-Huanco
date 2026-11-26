@@ -16,6 +16,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -25,6 +28,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +45,7 @@ import com.ejemplo.publicarproducto.model.ItemCarritoResponse
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -49,6 +54,10 @@ import com.ejemplo.publicarproducto.model.remote.ConfiguracionServidor
 import com.ejemplo.publicarproducto.view.theme.RojoErrorFondo
 import com.ejemplo.publicarproducto.view.theme.RojoTextoOscuro
 import com.ejemplo.publicarproducto.view.theme.VerdePrecio
+import com.ejemplo.publicarproducto.view.theme.FondoNeutro
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
 
 /**
  * HU 12 - Pantalla del carrito: ítems con controles [-] / [+],
@@ -70,15 +79,36 @@ fun CarritoScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(FondoNeutro)
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(
-            text = "Mi carrito",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text("Mi carrito", style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
+            Text("Revisa tus productos antes de confirmar", style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Card(shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = RojoPulgaTecOscuro),
+            modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Surface(shape = RoundedCornerShape(18.dp), color = RojoPulgaTec, modifier = Modifier.size(54.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("S/", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Column(Modifier.weight(1f)) {
+                    Text("Tu selección", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                        color = androidx.compose.ui.graphics.Color.White)
+                    Text("${viewModel.items.sumOf { (it.cantidad ?: 0).toLong() }} unidades en el carrito",
+                        style = MaterialTheme.typography.bodySmall, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.78f))
+                }
+                Text(viewModel.items.size.toString(), style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)
+            }
+        }
 
         viewModel.mensajeError?.let { error ->
             Surface(
@@ -98,7 +128,8 @@ fun CarritoScreen(
         when (val state = viewModel.uiState) {
             CarritoUiState.Loading -> {
                 CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    color = RojoPulgaTec
                 )
             }
 
@@ -111,7 +142,9 @@ fun CarritoScreen(
 
                 Button(
                     onClick = { viewModel.cargarCarrito() },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec),
+                    shape = RoundedCornerShape(18.dp)
                 ) {
                     Text("Reintentar")
                 }
@@ -119,50 +152,39 @@ fun CarritoScreen(
 
             CarritoUiState.Success -> {
                 if (viewModel.items.isEmpty()) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = "Tu carrito está vacío. Explora el catálogo en Inicio.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp)
-                        )
+                    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Tu carrito está vacío", style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
+                            Text("Explora el catálogo en Inicio y agrega productos para comenzar.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 } else {
                     viewModel.items.forEach { item ->
                         ItemCarritoFila(item = item, viewModel = viewModel)
                     }
 
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
                     val total = viewModel.totalCarrito.setScale(2).toPlainString()
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Total",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp
-                        )
-                        Text(
-                            text = "S/ $total",
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 18.sp,
-                            color = VerdePrecio
-                        )
-                    }
-
-                    // HU 15 - pasar a la pantalla de confirmación
-                    Button(
-                        onClick = onConfirmarCompra,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Confirmar compra")
+                    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, RojoPulgaTecSuave), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("Total de la compra", fontWeight = FontWeight.SemiBold, color = RojoPulgaTecOscuro)
+                                Text("S/ $total", fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, color = RojoPulgaTec)
+                            }
+                            HorizontalDivider(color = RojoPulgaTecSuave)
+                            // HU 15 - pasar a la pantalla de confirmación
+                            Button(
+                                onClick = onConfirmarCompra,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(18.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)
+                            ) {
+                                Text("Continuar con la compra")
+                            }
+                        }
                     }
                 }
             }
@@ -181,8 +203,9 @@ private fun ItemCarritoFila(
 
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = MaterialTheme.shapes.medium,
-        tonalElevation = 1.dp,
+        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(1.dp, RojoPulgaTecSuave),
+        tonalElevation = 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -203,18 +226,18 @@ private fun ItemCarritoFila(
                         contentDescription = item.nombreProducto,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .size(76.dp)
+                            .clip(RoundedCornerShape(18.dp))
                     )
                 } else {
                     Box(
                         modifier = Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.outlineVariant),
+                            .size(76.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(RojoPulgaTecSuave),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Img", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("IMG", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
                     }
                 }
 
@@ -222,7 +245,8 @@ private fun ItemCarritoFila(
                     text = item.nombreProducto.orEmpty(),
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    color = RojoPulgaTecOscuro
                 )
 
                 IconButton(
@@ -257,7 +281,10 @@ private fun ItemCarritoFila(
                     OutlinedButton(
                         onClick = { viewModel.cambiarCantidad(item, -1) },
                         enabled = cantidad > 1 && !actualizando,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 3.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, RojoPulgaTec),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)
                     ) {
                         Text("−", fontSize = 16.sp)
                     }
@@ -266,13 +293,17 @@ private fun ItemCarritoFila(
                         text = "$cantidad",
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp,
-                        modifier = Modifier.padding(horizontal = 4.dp)
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                        color = RojoPulgaTecOscuro
                     )
 
                     OutlinedButton(
                         onClick = { viewModel.cambiarCantidad(item, 1) },
                         enabled = !actualizando,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 3.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, RojoPulgaTec),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)
                     ) {
                         Text("+", fontSize = 16.sp)
                     }
@@ -282,7 +313,7 @@ private fun ItemCarritoFila(
                     text = "Subtotal: S/ ${item.subtotal ?: "0.00"}",
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
-                    color = VerdePrecio
+                    color = RojoPulgaTec
                 )
             }
         }

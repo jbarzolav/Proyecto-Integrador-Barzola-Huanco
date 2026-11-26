@@ -64,6 +64,26 @@ class ProductoImagenControllerTest extends SesionControllerTest {
                 .andExpect(jsonPath("$.imagenUrl").value(org.hamcrest.Matchers.containsString("/imagenes/")));
     }
 
+    @Test
+    void agregaVariasImagenesYLasDevuelveEnOrden() throws Exception {
+        Long idProducto = crearProductoDePrueba(1L);
+        MockMultipartFile primera = new MockMultipartFile(
+                "file", "primera.png", MediaType.IMAGE_PNG_VALUE, "primera-foto".getBytes());
+        MockMultipartFile segunda = new MockMultipartFile(
+                "file", "segunda.png", MediaType.IMAGE_PNG_VALUE, "segunda-foto".getBytes());
+
+        mockMvc.perform(multipart("/api/productos/{idProducto}/imagenes", idProducto)
+                        .file(primera).with(comoVendedor(1L)).param("vendedorId", "1"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(multipart("/api/productos/{idProducto}/imagenes", idProducto)
+                        .file(segunda).with(comoVendedor(1L)).param("vendedorId", "1"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.imagenes.length()").value(2))
+                .andExpect(jsonPath("$.imagenes[0]").value(org.hamcrest.Matchers.containsString("primera.png")))
+                .andExpect(jsonPath("$.imagenes[1]").value(org.hamcrest.Matchers.containsString("segunda.png")));
+    }
+
     // 2. Producto inexistente -> 404
     @Test
     void rechazarCuandoElProductoNoExiste() throws Exception {

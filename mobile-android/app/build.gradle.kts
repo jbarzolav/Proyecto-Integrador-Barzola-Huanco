@@ -17,10 +17,10 @@ android {
         versionCode = 1
         versionName = "1.0"
         // AUD-33 - URL base del backend (Spring) y del backend de administración
-        // (Django). Se pueden sobreescribir por variante de compilación sin
-        // tocar el código fuente. Los valores son los de siempre.
-        buildConfigField("String", "BASE_URL", "\"http://localhost:9000/\"")
-        buildConfigField("String", "ADMIN_BASE_URL", "\"http://localhost:8001/\"")
+        // (Django). Para el teléfono físico, conecta ambos dispositivos a la
+        // misma red Wi-Fi y usa la IP LAN de esta computadora.
+        buildConfigField("String", "BASE_URL", "\"http://192.168.1.43:9000/\"")
+        buildConfigField("String", "ADMIN_BASE_URL", "\"http://192.168.1.43:8001/\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // ---------------------------------------------------------------
@@ -101,9 +101,12 @@ ksp {
 }
 
 dependencies {
+    implementation("androidx.paging:paging-runtime:3.5.3")
+    implementation("androidx.paging:paging-compose:3.5.3")
     // Jetpack Compose
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.core:core-splashscreen:1.2.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
@@ -116,6 +119,7 @@ dependencies {
     // Íconos Material (incluye SmartToy / WorkspacePremium / Inventory2 de la barra de pestañas)
     implementation("androidx.compose.material:material-icons-extended")
     implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("com.airbnb.android:lottie-compose:6.7.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     // Retrofit + OkHttp + Gson (cliente REST)
@@ -171,4 +175,5 @@ tasks.register("integracionRealDebugAndroidTest") {
     description = "Ejecuta la suite instrumentada, incluidas las pruebas de integración real (Grupo C)."
     dependsOn("connectedDebugAndroidTest")
 }
+
 

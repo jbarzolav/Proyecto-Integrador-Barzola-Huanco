@@ -36,8 +36,8 @@ export async function consultarPagoPedido(idPedido) {
   return data
 }
 
-export async function registrarCodigoYape(idPedido, codigoOperacion) {
-  const { data } = await pagosApi.post(`/pedidos/${idPedido}/pago/yape`, { codigoOperacion })
+export async function registrarCodigoYape(idPedido, codigoOperacion, comentario) {
+  const { data } = await pagosApi.post(`/pedidos/${idPedido}/pago/yape`, { codigoOperacion, comentario })
   return data
 }
 

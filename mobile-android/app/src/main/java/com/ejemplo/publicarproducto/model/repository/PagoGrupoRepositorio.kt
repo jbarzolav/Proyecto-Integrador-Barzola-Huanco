@@ -18,6 +18,7 @@ class PagoGrupoRepositorio(private val api: CheckoutApi = UserApiClient.checkout
     suspend fun devolver(id: Long, aprobado: Boolean) =
         api.resolverReembolso(id, ResultadoReembolso(if (aprobado) "APROBADO" else "FALLIDO"))
 
+    suspend fun abrirEntrega(id: Long) = api.abrirEntrega(id)
     suspend fun mensajes(id: Long) = api.mensajes(id)
     suspend fun enviar(id: Long, texto: String) = api.enviar(id, TextoEntrega(texto))
 }

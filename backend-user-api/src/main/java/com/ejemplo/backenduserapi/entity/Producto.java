@@ -1,9 +1,16 @@
 package com.ejemplo.backenduserapi.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 
 @Entity
 @Table(name = "productos")
@@ -39,6 +46,12 @@ public class Producto {
 
     /** Momento en que se destacó la publicación (HU 19). */
     private Timestamp fechaDestacado;
+
+    @JsonIgnore
+    @OneToMany(mappedBy = "producto", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
+    @OrderBy("id ASC")
+    private List<ImagenProducto> fotos = new ArrayList<>();
 
     public Producto() {
     }
@@ -118,6 +131,29 @@ public class Producto {
 
     public void setImagenUrl(String imagenUrl) {
         this.imagenUrl = imagenUrl;
+    }
+
+    /** Las respuestas conservan imagenUrl y además exponen la galería completa. */
+    @Transient
+    @JsonProperty("imagenes")
+    public List<String> getImagenes() {
+        LinkedHashSet<String> urls = new LinkedHashSet<>();
+        if (imagenUrl != null && !imagenUrl.isBlank() && !imagenUrl.contains("via.placeholder.com")) {
+            urls.add(imagenUrl);
+        }
+        fotos.stream()
+                .map(ImagenProducto::getUrl)
+                .filter(url -> url != null && !url.isBlank())
+                .forEach(urls::add);
+        return List.copyOf(urls);
+    }
+
+    public void agregarFoto(ImagenProducto foto) {
+        foto.setProducto(this);
+        fotos.add(foto);
+        if (imagenUrl == null || imagenUrl.isBlank() || imagenUrl.contains("via.placeholder.com")) {
+            imagenUrl = foto.getUrl();
+        }
     }
 
     public Long getVendedorId() {

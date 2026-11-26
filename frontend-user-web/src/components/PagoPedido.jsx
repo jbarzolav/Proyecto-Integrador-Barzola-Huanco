@@ -30,6 +30,7 @@ const PAGOS = {
 export default function PagoPedido({ idPedido, onPagoActualizado }) {
   const [pago, setPago] = useState(null)
   const [codigo, setCodigo] = useState('')
+  const [comentario, setComentario] = useState('')
   const [cargando, setCargando] = useState(true)
   const [guardando, setGuardando] = useState(false)
   const [mensaje, setMensaje] = useState('')
@@ -52,7 +53,7 @@ export default function PagoPedido({ idPedido, onPagoActualizado }) {
     }
   }
 
-  useEffect(() => { cargar() }, [idPedido])
+  useEffect(() => { setComentario(''); cargar() }, [idPedido])
 
   async function actualizar(accion) {
     setGuardando(true)
@@ -73,10 +74,10 @@ export default function PagoPedido({ idPedido, onPagoActualizado }) {
   function enviarCodigo(evento) {
     evento.preventDefault()
     if (!/^\d{3}$/.test(codigo)) {
-      setError('El código de seguridad de Yape debe tener exactamente 3 dígitos.')
+      setError('El código del comprobante Yape debe tener exactamente 3 dígitos.')
       return
     }
-    actualizar(() => registrarCodigoYape(idPedido, codigo))
+    actualizar(() => registrarCodigoYape(idPedido, codigo, comentario.trim() || null))
   }
 
   if (cargando) return <div className="pago-pedido"><p role="status">Consultando información de pago…</p></div>
@@ -85,9 +86,9 @@ export default function PagoPedido({ idPedido, onPagoActualizado }) {
   const vence = pago.reservaHasta ? new Date(pago.reservaHasta).getTime() <= Date.now() : false
   const puedeReembolso = pago.estadoPago === 'PAGADO' && pago.estadoEntrega !== 'ENTREGADO'
   const mensajePago = pago.metodoPago === 'YAPE' && pago.estadoPago === 'PENDIENTE_YAPE'
-    ? 'El vendedor revisará el pago en Yape y contrastará el código de seguridad.'
+    ? 'El vendedor revisará el pago en Yape y contrastará el código del comprobante.'
     : pago.metodoPago === 'YAPE' && pago.estadoPago === 'RECHAZADO'
-      ? 'El vendedor no pudo validar el código de seguridad. Revisa la confirmación de Yape e ingrésalo nuevamente.'
+      ? 'El vendedor no pudo validar el código del comprobante. Revisa tu operación Yape e ingrésalo nuevamente.'
       : pago.mensaje
 
   return <section className="pago-pedido" aria-labelledby="pago-pedido-titulo">
@@ -104,15 +105,18 @@ export default function PagoPedido({ idPedido, onPagoActualizado }) {
     </div>
     {pago.metodoPago === 'YAPE' && ['PENDIENTE_YAPE', 'RECHAZADO'].includes(pago.estadoPago) && <div className="pago-instrucciones">
       <h4>Instrucciones para pagar</h4>
-      <p>Envía <strong>S/ {Number(pago.total).toFixed(2)}</strong> por Yape al <strong>{pago.telefonoYape}</strong>. Ingresa el código de seguridad de 3 dígitos para que el vendedor lo contraste al confirmar el pago.</p>
+      <p>Envía <strong>S/ {Number(pago.total).toFixed(2)}</strong> por Yape al número del vendedor <strong>{pago.telefonoYape || 'aún no configurado'}</strong>. Ingresa los 3 dígitos del comprobante para que el vendedor los contraste. Nunca ingreses el PIN de seguridad de tu cuenta Yape.</p>
       <form onSubmit={enviarCodigo} className="pago-codigo-form">
-        <label className="campo">Ingresa el código de seguridad
+        <label className="campo">Código del comprobante (3 dígitos)
           <input value={codigo} onChange={evento => setCodigo(evento.target.value.replace(/\D/g, '').slice(0, 3))}
             type="text" inputMode="numeric" pattern="[0-9]{3}" maxLength={3} minLength={3}
             autoComplete="one-time-code" aria-describedby="codigo-yape-ayuda" required />
-          <small id="codigo-yape-ayuda">Ingresa solo los 3 dígitos que aparecen en Yape.</small>
+          <small id="codigo-yape-ayuda">No ingreses tu PIN real de Yape.</small>
         </label>
-        <button className="btn-primario" type="submit" disabled={guardando}>{guardando ? 'Enviando…' : 'Registrar código de seguridad'}</button>
+        <label className="campo">Comentario para el vendedor (opcional)
+          <textarea value={comentario} onChange={evento => setComentario(evento.target.value)} maxLength={200} rows={2} />
+        </label>
+        <button className="btn-primario" type="submit" disabled={guardando || !pago.telefonoYape}>{guardando ? 'Enviando…' : 'Enviar comprobante'}</button>
       </form>
     </div>}
     {pago.metodoPago === 'EFECTIVO' && pago.estadoPago === 'PENDIENTE_EFECTIVO' && <p className="pago-nota">Paga en efectivo cuando recibas el pedido. El vendedor confirmará el cobro.</p>}

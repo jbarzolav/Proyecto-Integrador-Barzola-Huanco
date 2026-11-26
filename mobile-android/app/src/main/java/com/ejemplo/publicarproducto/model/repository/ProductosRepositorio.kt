@@ -7,6 +7,7 @@ import com.ejemplo.publicarproducto.model.EstadoProductoRequest
 import com.ejemplo.publicarproducto.model.PlanPremiumResponse
 import com.ejemplo.publicarproducto.model.ProductoRequest
 import com.ejemplo.publicarproducto.model.ProductoResponse
+import com.ejemplo.publicarproducto.model.PaginaCatalogoResponse
 import com.ejemplo.publicarproducto.model.ResenaProductoPublicaResponse
 import com.ejemplo.publicarproducto.model.remote.MENSAJE_MANTENIMIENTO
 import com.ejemplo.publicarproducto.model.remote.ProductoApi
@@ -158,6 +159,18 @@ class ProductosRepositorio(
             porCodigo = { "Error $it: no se pudo cargar el catálogo." },
             vacio = { emptyList() }
         ) { api.listarCatalogo() }
+
+    suspend fun listarCatalogoPagina(
+        page: Int,
+        size: Int,
+        sort: String?,
+        categoria: String?,
+        precioMin: java.math.BigDecimal?,
+        precioMax: java.math.BigDecimal?
+    ): ResultadoApi<PaginaCatalogoResponse> = ejecutarPeticion(
+        excepcion = { e -> mensajePorExcepcion(e) },
+        porCodigo = { "Error $it: no se pudo cargar el catálogo." }
+    ) { api.listarCatalogoPagina(page, size, sort, categoria, precioMin, precioMax) }
 
     // ------------------------------------------------------------------ HU 20
     /** Recomendaciones relacionadas con el término buscado. */

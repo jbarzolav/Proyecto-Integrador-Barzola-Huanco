@@ -1,17 +1,25 @@
 package com.ejemplo.publicarproducto.view.navigation
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.ejemplo.publicarproducto.view.LoginScreen
+import com.ejemplo.publicarproducto.view.PantallaIntro
 import com.ejemplo.publicarproducto.view.RecuperacionScreen
 import com.ejemplo.publicarproducto.view.RegistroScreen
 import com.ejemplo.publicarproducto.view.components.DialogoCerrarSesion
@@ -37,58 +45,69 @@ fun PantallaRaiz(
     onEstadoRegistro: (activa: Boolean) -> Unit
 ) {
     var mostrarDialogoLogout by remember { mutableStateOf(false) }
+    var introMostrada by remember { mutableStateOf(recuperando || registrando) }
     val usuario = sesionViewModel.usuario
+    LaunchedEffect(recuperando, registrando) {
+        if (recuperando || registrando) introMostrada = true
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Aviso superior sin botón de cierre: si la verificación de la
-        // sesión falla, se informa mantenimiento y la interfaz permanece
-        // en ese estado hasta que el usuario vuelva a intentarlo.
-        sesionViewModel.aviso?.let { aviso ->
-            Text(aviso, color = MaterialTheme.colorScheme.error)
-        }
+        sesionViewModel.aviso
+            ?.takeIf { it != "No tienes permiso para realizar esta acción." }
+            ?.let { aviso -> Text(aviso, color = MaterialTheme.colorScheme.error) }
         Box(modifier = Modifier.weight(1f)) {
-            when {
-                recuperando -> RecuperacionScreen(
-                    token = tokenRecuperacion,
-                    onVolver = {
-                        onEstadoRecuperacion(null, false)
-                        sesionViewModel.volverAlLogin()
+            AnimatedContent(
+                targetState = usuario == null && !sesionViewModel.validando &&
+                    !recuperando && !registrando && !introMostrada,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = {
+                    (fadeIn(tween(750)) + slideInVertically(tween(750)) { it / 18 }) togetherWith
+                        fadeOut(tween(650))
+                },
+                label = "intro a la aplicación"
+            ) { mostrarIntro ->
+                if (mostrarIntro) {
+                    PantallaIntro(onFinalizar = { introMostrada = true })
+                } else {
+                    when {
+                        recuperando -> RecuperacionScreen(
+                            token = tokenRecuperacion,
+                            onVolver = {
+                                onEstadoRecuperacion(null, false)
+                                sesionViewModel.volverAlLogin()
+                            }
+                        )
+
+                        sesionViewModel.validando -> Text("Validando sesión...")
+
+                        registrando -> RegistroScreen(
+                            onVolver = {
+                                onEstadoRegistro(false)
+                                sesionViewModel.volverAlLogin()
+                            },
+                            onCuentaCreada = {
+                                onEstadoRegistro(false)
+                                sesionViewModel.recargarYValidar()
+                            }
+                        )
+
+                        usuario == null -> LoginScreen(
+                            onLoginExitoso = { sesionViewModel.recargarYValidar() },
+                            onRecuperarAcceso = { onEstadoRecuperacion(null, true) },
+                            onCrearCuenta = { onEstadoRegistro(true) }
+                        )
+
+                        else -> AppNavegacion(
+                            usuario = usuario,
+                            sesionViewModel = sesionViewModel,
+                            avisosConversacionViewModel = avisosConversacionViewModel,
+                            onCerrarSesion = {
+                                sesionViewModel.reiniciarEstadoLogout()
+                                mostrarDialogoLogout = true
+                            }
+                        )
                     }
-                )
-
-                sesionViewModel.validando -> Text("Validando sesión...")
-
-                registrando -> RegistroScreen(
-                    onVolver = {
-                        onEstadoRegistro(false)
-                        sesionViewModel.volverAlLogin()
-                    },
-                    onCuentaCreada = {
-                        // HU 26 - La sesión ya la persistió
-                        // AuthRepositorio; aquí solo se entra al flujo.
-                        onEstadoRegistro(false)
-                        sesionViewModel.recargarYValidar()
-                    }
-                )
-
-                usuario == null -> LoginScreen(
-                    onLoginExitoso = { sesionViewModel.recargarYValidar() },
-                    onRecuperarAcceso = {
-                        onEstadoRecuperacion(null, true)
-                    },
-                    onCrearCuenta = { onEstadoRegistro(true) }
-                )
-
-                else -> AppNavegacion(
-                    usuario = usuario,
-                    sesionViewModel = sesionViewModel,
-                    avisosConversacionViewModel = avisosConversacionViewModel,
-                    // Cerrar sesión ahora vive al final de "Mi perfil".
-                    onCerrarSesion = {
-                        sesionViewModel.reiniciarEstadoLogout()
-                        mostrarDialogoLogout = true
-                    }
-                )
+                }
             }
         }
     }
@@ -107,3 +126,9 @@ fun PantallaRaiz(
         )
     }
 }
+
+
+
+
+
+

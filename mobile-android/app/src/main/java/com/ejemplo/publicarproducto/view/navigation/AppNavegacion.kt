@@ -8,10 +8,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -25,18 +38,19 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalContext
 import com.ejemplo.publicarproducto.model.UsuarioRolResponse
 import com.ejemplo.publicarproducto.view.AdministrarRolesScreen
 import com.ejemplo.publicarproducto.view.AuditoriaScreen
@@ -59,6 +73,7 @@ import com.ejemplo.publicarproducto.view.PublicarProductoScreen
 import com.ejemplo.publicarproducto.view.UmbralesStockScreen
 import com.ejemplo.publicarproducto.viewmodel.AvisosConversacionViewModel
 import com.ejemplo.publicarproducto.viewmodel.SesionViewModel
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
 
 /**
  * Navegación principal de la aplicación (usuario con sesión iniciada).
@@ -99,6 +114,18 @@ fun AppNavegacion(
     val puedeUsarAsistente = usuario.rol == "CLIENTE" && puedeComprar
     val puedePublicar = usuario.permisos.contains("GESTIONAR_PRODUCTOS")
     val avisoMensaje = avisosConversacionViewModel.avisoMensaje
+    val contexto = LocalContext.current
+    var mostrarAccesos by remember(usuario.id) {
+        mutableStateOf(
+            !contexto.getSharedPreferences("pulgatec_onboarding", android.content.Context.MODE_PRIVATE)
+                .getBoolean("completado_${usuario.id}", false)
+        )
+    }
+    fun cerrarOnboarding() {
+        contexto.getSharedPreferences("pulgatec_onboarding", android.content.Context.MODE_PRIVATE)
+            .edit().putBoolean("completado_${usuario.id}", true).apply()
+        mostrarAccesos = false
+    }
 
     // HU39 - Avisa en la navegación cuando llega un mensaje de otro participante.
     //
@@ -187,41 +214,23 @@ fun AppNavegacion(
     }
 
     Scaffold(
-        topBar = {
-            if (estado.enPantallaPrincipal) {
-                TopAppBar(
-                    actions = {
-                        // HU 53/54 - bandeja de notificaciones como campanita
-                        // en la esquina (antes era un enlace de texto).
-                        IconButton(onClick = { estado.irA(IndicesNavegacion.NOTIFICACIONES) }) {
-                            Icon(
-                                imageVector = Icons.Default.Notifications,
-                                contentDescription = "Notificaciones"
-                            )
-                        }
-                    },
-                    title = {
-                        Text(
-                            text = "PulgaTec",
-                            fontWeight = FontWeight.Bold
-                        )
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        titleContentColor = MaterialTheme.colorScheme.primary
-                    )
-                )
-            }
-        },
         bottomBar = {
             // en sub-pantallas (detalle, editar, publicar, confirmar) se oculta
-            if (estado.enPantallaPrincipal) {
+            if (estado.enPantallaPrincipal && estado.pestana != IndicesNavegacion.CHATBOT) {
                 NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary
                 ) {
                     pestanasPermitidas.forEach { item ->
                         NavigationBarItem(
                             selected = estado.pestana == item.indice,
+                            colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.secondary,
+                                selectedTextColor = MaterialTheme.colorScheme.onSecondary,
+                                indicatorColor = MaterialTheme.colorScheme.tertiary,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.72f),
+                                unselectedTextColor = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.72f)
+                            ),
                             onClick = {
                                 // HU39 - al entrar a Consultas se consume el
                                 // aviso de mensaje nuevo (como antes).
@@ -273,6 +282,14 @@ fun AppNavegacion(
                                 contentDescription = "Publicar producto"
                             )
                         }
+                    }
+                    FloatingActionButton(
+                        onClick = { mostrarAccesos = true },
+                        containerColor = MaterialTheme.colorScheme.tertiary,
+                        contentColor = MaterialTheme.colorScheme.onTertiary,
+                        shape = CircleShape
+                    ) {
+                        Icon(Icons.Default.Menu, contentDescription = "Abrir accesos y guía")
                     }
                 }
             }
@@ -359,9 +376,8 @@ fun AppNavegacion(
                 IndicesNavegacion.INICIO -> BuscarProductosScreen(
                     modifier = Modifier.padding(padding),
                     puedeGuardarFavoritos = puedeComprar,
-                    onSeleccionarProducto = { id ->
-                        estado.abrirProducto(id)
-                    }
+                    onSeleccionarProducto = { id -> estado.abrirProducto(id) },
+                    onAbrirNotificaciones = { estado.irA(IndicesNavegacion.NOTIFICACIONES) }
                 )
 
                 // HU 05 + HU 19 - gestión del vendedor
@@ -385,13 +401,15 @@ fun AppNavegacion(
                 IndicesNavegacion.CHATBOT -> if (puedeUsarAsistente) {
                     ChatbotScreen(
                         onSeleccionarProducto = { id -> estado.abrirProducto(id) },
+                        onVolver = { estado.irA(IndicesNavegacion.INICIO) },
                         modifier = Modifier.padding(padding)
                     )
                 } else {
                     BuscarProductosScreen(
                         modifier = Modifier.padding(padding),
                         puedeGuardarFavoritos = puedeComprar,
-                        onSeleccionarProducto = { id -> estado.abrirProducto(id) }
+                        onSeleccionarProducto = { id -> estado.abrirProducto(id) },
+                    onAbrirNotificaciones = { estado.irA(IndicesNavegacion.NOTIFICACIONES) }
                     )
                 }
 
@@ -443,9 +461,8 @@ fun AppNavegacion(
                 else -> BuscarProductosScreen(
                     modifier = Modifier.padding(padding),
                     puedeGuardarFavoritos = puedeComprar,
-                    onSeleccionarProducto = { id ->
-                        estado.abrirProducto(id)
-                    }
+                    onSeleccionarProducto = { id -> estado.abrirProducto(id) },
+                    onAbrirNotificaciones = { estado.irA(IndicesNavegacion.NOTIFICACIONES) }
                 )
             }
         }
@@ -463,4 +480,59 @@ fun AppNavegacion(
             }
         }
     }
+
+    if (mostrarAccesos) {
+        ModalBottomSheet(onDismissRequest = { cerrarOnboarding() }) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+                Text("Explora PulgaTec", style = MaterialTheme.typography.headlineSmall)
+                Text("Desliza las tarjetas para conocer las secciones y acceder a ellas.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 6.dp, bottom = 14.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(pestanasPermitidas) { item ->
+                        Card(
+                            onClick = {
+                                estado.irA(item.indice)
+                                cerrarOnboarding()
+                            },
+                            modifier = Modifier.width(190.dp).height(132.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary)
+                        ) {
+                            Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                                Icon(item.icono, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+                                Text(item.etiqueta, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondary)
+                            }
+                        }
+                    }
+                }
+                Text("Guía rápida", style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(listOf(
+                        "Compra" to "Explora productos, guarda favoritos y confirma tu carrito.",
+                        "Vende" to "Publica artículos y gestiona pedidos desde tus secciones.",
+                        "Conversa" to "Coordina consultas y entregas desde mensajes."
+                    )) { (titulo, detalle) ->
+                        Card(
+                            modifier = Modifier.width(250.dp).height(108.dp),
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+                        ) {
+                            Column(Modifier.padding(16.dp)) {
+                                Text(titulo, style = MaterialTheme.typography.titleSmall)
+                                Text(detalle, style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(top = 6.dp))
+                            }
+                        }
+                    }
+                }
+                OutlinedButton(onClick = { cerrarOnboarding() }, modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 20.dp)) {
+                    Text("Listo")
+                }
+            }
+        }
+    }
 }
+
+
+

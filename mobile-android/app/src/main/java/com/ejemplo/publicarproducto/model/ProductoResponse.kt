@@ -16,7 +16,9 @@ data class ProductoResponse(
     val imagenUrl: String?,
     val vendedorId: Long?,
     /** HU 19 - true si la publicación está destacada (vendedor Premium). */
-    val esDestacado: Boolean = false
+    val esDestacado: Boolean = false,
+    /** Galería de fotos del producto, con compatibilidad con respuestas antiguas. */
+    val imagenes: List<String>? = null
 )
 
 /** HU 31 - Resultado idempotente de agregar un producto a favoritos. */

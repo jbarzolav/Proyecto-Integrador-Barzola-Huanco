@@ -11,6 +11,17 @@ import com.ejemplo.publicarproducto.model.di.ProveedorDatos
 import com.ejemplo.publicarproducto.model.repository.ProductosRepositorio
 import com.ejemplo.publicarproducto.model.ProductoResponse
 import com.ejemplo.publicarproducto.model.remote.ResultadoApi
+import com.ejemplo.publicarproducto.model.repository.CatalogoPagingSource
+import com.ejemplo.publicarproducto.model.repository.FiltrosCatalogo
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -43,6 +54,7 @@ sealed interface RecomendacionesUiState {
  * El ViewModel no habla con Retrofit: delega en [ProductosRepositorio] y en
  * [FavoritosRepositorio].
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class BuscarProductosViewModel : ViewModel() {
 
     /** Repositorio de productos (se resuelve en cada llamada). */
@@ -52,6 +64,16 @@ class BuscarProductosViewModel : ViewModel() {
     /** Repositorio de favoritos (se resuelve en cada llamada). */
     private val repositorioFavoritos: FavoritosRepositorio
         get() = ProveedorDatos.actual.favoritos
+
+    private val filtrosCatalogo = MutableStateFlow(FiltrosCatalogo())
+    val catalogoPaginado: Flow<PagingData<ProductoResponse>> = filtrosCatalogo
+        .flatMapLatest { filtros ->
+            Pager(
+                config = PagingConfig(pageSize = 20, initialLoadSize = 20, prefetchDistance = 5),
+                pagingSourceFactory = { CatalogoPagingSource(repositorio, filtros) }
+            ).flow
+        }
+        .cachedIn(viewModelScope)
 
     var nombre by mutableStateOf("")
         private set
@@ -104,9 +126,22 @@ class BuscarProductosViewModel : ViewModel() {
 
     /** HU 20 - evita que una respuesta vieja pise la de un término nuevo. */
     private var jobRecomendaciones: Job? = null
+    private var jobBusqueda: Job? = null
 
     fun cambiarNombre(valor: String) {
         nombre = valor
+        jobBusqueda?.cancel()
+        if (valor.isBlank()) {
+            productos = emptyList()
+            uiState = BuscarProductosUiState.Success
+            terminoRecomendaciones = ""
+            recomendaciones = emptyList()
+            uiStateRecomendaciones = RecomendacionesUiState.Initial
+            jobRecomendaciones?.cancel()
+        } else {
+            uiState = BuscarProductosUiState.Loading
+            buscarConDemora(valor.trim(), 350)
+        }
     }
 
     fun cambiarOrden(valor: String) {
@@ -128,29 +163,37 @@ class BuscarProductosViewModel : ViewModel() {
             return
         }
 
+        jobBusqueda?.cancel()
+        jobBusqueda = viewModelScope.launch { ejecutarBusqueda(criterio) }
+    }
+
+    private fun buscarConDemora(criterio: String, demoraMs: Long) {
+        jobBusqueda = viewModelScope.launch {
+            delay(demoraMs)
+            ejecutarBusqueda(criterio)
+        }
+    }
+
+    private suspend fun ejecutarBusqueda(criterio: String) {
         uiState = BuscarProductosUiState.Loading
-
-        // HU 20 - recomendaciones en paralelo con la búsqueda (sin await)
         buscarRecomendaciones(criterio)
-
-        viewModelScope.launch {
-            when (
-                val resultado = repositorio.buscar(
-                    nombre = criterio,
-                    sort = criterioOrden.ifBlank { null }
-                )
-            ) {
-                is ResultadoApi.Exito -> {
-                    productos = resultado.valor
-                    uiState = BuscarProductosUiState.Success
-                }
-
-                is ResultadoApi.Error -> {
-                    productos = emptyList()
-                    uiState = BuscarProductosUiState.Error(resultado.mensaje)
-                }
+        when (val resultado = repositorio.buscar(
+            nombre = criterio,
+            sort = criterioOrden.ifBlank { null }
+        )) {
+            is ResultadoApi.Exito -> {
+                productos = resultado.valor
+                uiState = BuscarProductosUiState.Success
+            }
+            is ResultadoApi.Error -> {
+                productos = emptyList()
+                uiState = BuscarProductosUiState.Error(resultado.mensaje)
             }
         }
+    }
+
+    fun aplicarFiltrosCatalogo(filtros: FiltrosCatalogo) {
+        filtrosCatalogo.value = filtros
     }
 
     /**

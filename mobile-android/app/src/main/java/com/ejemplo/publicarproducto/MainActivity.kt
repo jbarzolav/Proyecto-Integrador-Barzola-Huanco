@@ -4,13 +4,17 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.activity.viewModels
+import androidx.core.view.WindowCompat
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import com.ejemplo.publicarproducto.view.navigation.PantallaRaiz
 import com.ejemplo.publicarproducto.view.theme.PulgaTecTheme
@@ -42,11 +46,17 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         recibirEnlace(intent)
         sesionViewModel.recargarYValidar()
         setContent {
             PulgaTecTheme {
+                val sesionActiva = sesionViewModel.usuario != null
+                SideEffect {
+                    WindowCompat.getInsetsController(window, window.decorView)
+                        .isAppearanceLightStatusBars = sesionActiva
+                }
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -68,3 +78,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+
+
+

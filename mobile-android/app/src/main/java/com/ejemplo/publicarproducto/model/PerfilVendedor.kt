@@ -6,8 +6,7 @@ package com.ejemplo.publicarproducto.model
  */
 data class PerfilVendedorRequest(
     val nombreComercial: String,
-    val descripcion: String,
-    val telefonoContacto: String
+    val descripcion: String
 )
 
 /**

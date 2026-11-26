@@ -8,6 +8,7 @@ import com.ejemplo.backenduserapi.dto.DestacarRequest;
 import com.ejemplo.backenduserapi.dto.DisponibilidadProductoResponse;
 import com.ejemplo.backenduserapi.dto.EstadoProductoRequest;
 import com.ejemplo.backenduserapi.dto.ProductoRequest;
+import com.ejemplo.backenduserapi.dto.PaginaCatalogoResponse;
 import com.ejemplo.backenduserapi.entity.Producto;
 import com.ejemplo.backenduserapi.service.ProductoService;
 import jakarta.validation.Valid;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.math.BigDecimal;
 
 @RestController
 @RequestMapping("/api/productos")
@@ -159,6 +161,22 @@ public class ProductoController {
     public ResponseEntity<List<Producto>> catalogo() {
 
         return ResponseEntity.ok(productoService.listarDisponibles());
+    }
+
+    /** Catálogo paginado para scroll progresivo en Android; el endpoint legado se conserva. */
+    @GetMapping("/catalogo/pagina")
+    public ResponseEntity<PaginaCatalogoResponse> catalogoPaginado(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String sort,
+            @RequestParam(required = false) String categoria,
+            @RequestParam(required = false) BigDecimal precioMin,
+            @RequestParam(required = false) BigDecimal precioMax) {
+        if (precioMin != null && precioMax != null && precioMin.compareTo(precioMax) > 0) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(productoService.listarDisponiblesPaginado(
+                page, size, sort, categoria, precioMin, precioMax));
     }
 
 }

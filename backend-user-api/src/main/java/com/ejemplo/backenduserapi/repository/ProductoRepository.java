@@ -12,6 +12,9 @@ import jakarta.persistence.QueryHint;
 
 import java.util.List;
 import java.util.Optional;
+import java.math.BigDecimal;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 public interface ProductoRepository extends JpaRepository<Producto, Long> {
     // Reserva: cuenta los pedidos con cobro pendiente (estado antiguo PENDIENTE
     // o los nuevos PENDIENTE_YAPE / PENDIENTE_EFECTIVO) mientras dure la reserva.
@@ -40,6 +43,16 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
     // HU 07 - Catálogo: listado por estado (el service solo pide DISPONIBLE)
     List<Producto> findByEstado(String estado);
+
+    @Query("select p from Producto p where p.estado = 'DISPONIBLE' "
+            + "and (:categoria is null or lower(p.categoria) = lower(:categoria)) "
+            + "and (:precioMin is null or p.precio >= :precioMin) "
+            + "and (:precioMax is null or p.precio <= :precioMax)")
+    Page<Producto> buscarCatalogoPaginado(
+            @Param("categoria") String categoria,
+            @Param("precioMin") BigDecimal precioMin,
+            @Param("precioMax") BigDecimal precioMax,
+            Pageable pageable);
 
     // HU 20 - Recomendaciones: coincidencia de categoría (solo DISPONIBLE)
     List<Producto> findByCategoriaContainingIgnoreCaseAndEstado(

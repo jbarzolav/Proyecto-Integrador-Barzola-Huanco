@@ -30,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,6 +52,10 @@ import com.ejemplo.publicarproducto.view.theme.RojoErrorFondo
 import com.ejemplo.publicarproducto.view.theme.RojoTextoOscuro
 import com.ejemplo.publicarproducto.view.theme.VerdeExitoFondo
 import com.ejemplo.publicarproducto.view.theme.VerdePrecio
+import com.ejemplo.publicarproducto.view.theme.FondoNeutro
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
 
 /**
  * HU 15 - "Confirmar mi compra": resumen final del carrito y opciones de pago
@@ -73,6 +78,7 @@ fun ConfirmarCompraScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = FondoNeutro,
         topBar = {
             TopAppBar(
                 title = { Text("Confirmar compra", fontWeight = FontWeight.Bold) },
@@ -83,7 +89,12 @@ fun ConfirmarCompraScreen(
                             contentDescription = "Volver"
                         )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = RojoPulgaTecOscuro,
+                    titleContentColor = androidx.compose.ui.graphics.Color.White,
+                    navigationIconContentColor = androidx.compose.ui.graphics.Color.White
+                )
             )
         }
     ) { padding ->
@@ -98,7 +109,7 @@ fun ConfirmarCompraScreen(
             viewModel.mensajeError?.let { error ->
                 Surface(
                     color = RojoErrorFondo,
-                    shape = MaterialTheme.shapes.medium,
+                    shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -119,7 +130,8 @@ fun ConfirmarCompraScreen(
             when (val state = viewModel.uiState) {
                 ConfirmarCompraUiState.Loading -> {
                     CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                        color = RojoPulgaTec
                     )
                 }
 
@@ -132,7 +144,9 @@ fun ConfirmarCompraScreen(
 
                     Button(
                         onClick = { viewModel.cargarResumen() },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)
                     ) {
                         Text("Reintentar")
                     }
@@ -140,16 +154,9 @@ fun ConfirmarCompraScreen(
 
                 ConfirmarCompraUiState.Success -> {
                     if (viewModel.items.isEmpty()) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = "Tu carrito está vacío: agrega productos antes de confirmar la compra.",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(16.dp)
-                            )
+                        Surface(color = RojoPulgaTecSuave, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                            Text("Tu carrito está vacío: agrega productos antes de confirmar la compra.",
+                                color = RojoPulgaTecOscuro, modifier = Modifier.padding(18.dp))
                         }
                     } else {
                         // Flujo oficial del backend: Pago por vendedor (Yape / Efectivo)
@@ -176,7 +183,7 @@ private fun ComprobantePedido(
 
     Surface(
         color = VerdeExitoFondo,
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(26.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -189,7 +196,7 @@ private fun ComprobantePedido(
                 text = "✅ Pedido registrado",
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
-                color = VerdePrecio
+                color = RojoPulgaTecOscuro
             )
 
             Text(
@@ -253,16 +260,15 @@ private fun ComprobantePedido(
                     text = "S/ ${pedido.total?.setScale(2)?.toPlainString() ?: "0.00"}",
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 16.sp,
-                    color = VerdePrecio
+                    color = RojoPulgaTec
                 )
             }
 
             Button(
                 onClick = onVolver,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = VerdePrecio
-                )
+                shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)
             ) {
                 Text("Volver al inicio")
             }

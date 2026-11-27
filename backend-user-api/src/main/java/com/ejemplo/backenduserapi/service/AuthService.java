@@ -55,6 +55,9 @@ public class AuthService {
         }
 
         Usuario existente = usuario.get();
+        if (!existente.isActivo()) {
+            throw new CredencialesInvalidasException(MENSAJE_CREDENCIALES_INVALIDAS);
+        }
         String token = tokenService.generarToken(existente.getId());
         auditoria.registrar(existente, AccionAuditoria.LOGIN);
 

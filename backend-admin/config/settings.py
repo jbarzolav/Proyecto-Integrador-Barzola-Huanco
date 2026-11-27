@@ -2,6 +2,32 @@ import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+PROJECT_ENV_FILE = BASE_DIR.parent / ".env"
+
+
+def _load_project_env():
+    """Load local project settings without replacing variables set by the shell."""
+    if not PROJECT_ENV_FILE.is_file():
+        return
+    for raw_line in PROJECT_ENV_FILE.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[7:].lstrip()
+        key, separator, value = line.partition("=")
+        if not separator:
+            continue
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("\"", "'"):
+            value = value[1:-1]
+        if key:
+            os.environ.setdefault(key, value)
+
+
+_load_project_env()
+
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "local-development-only-change-before-deploy")
 DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() == "true"
 ALLOWED_HOSTS = [host.strip() for host in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver,10.0.2.2").split(",")]
@@ -43,6 +69,16 @@ TEMPLATES = [
     },
 ]
 STATIC_URL = "/static/"
+PASSWORD_RESET_TIMEOUT = 900
+_mail_ready = all(
+    os.getenv(name, "").strip()
+    for name in ("APP_RECUPERACION_APIKEY", "APP_RECUPERACION_REMITENTE")
+)
+EMAIL_BACKEND = os.getenv(
+    "DJANGO_EMAIL_BACKEND",
+    "admin_api.email_backend.BrevoEmailBackend" if _mail_ready else "django.core.mail.backends.console.EmailBackend",
+)
+DEFAULT_FROM_EMAIL = os.getenv("APP_RECUPERACION_REMITENTE", "no-reply@pulgatec.local")
 
 # Django guarda sus cuentas y sesiones en SQLite. MySQL se usa para lectura.
 DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}

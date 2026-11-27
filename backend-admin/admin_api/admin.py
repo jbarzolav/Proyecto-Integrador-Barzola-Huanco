@@ -1,8 +1,13 @@
 from django import forms
 from django.conf import settings
 from django.contrib import admin
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group, Permission
+from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.admin.widgets import FilteredSelectMultiple
 from django.core.exceptions import PermissionDenied
-from django.db.models import OuterRef, Subquery
+from django.db.models import OuterRef, Q, Subquery
 from django.http import Http404
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
@@ -11,9 +16,141 @@ from django.utils.formats import date_format
 from django.utils.timezone import localtime
 
 from .models import ItemRevision, ListaRevision, RegistroAuditoriaCompartido, UsuarioCompartido
-from .repositories import UserApiRepository
 from .serializers import AsignarRolSerializer
 from .services import AdminService
+
+
+class PanelUserCreationForm(UserCreationForm):
+    email = forms.EmailField(label="Correo electrónico", required=True)
+    first_name = forms.CharField(label="Nombre", required=False)
+    last_name = forms.CharField(label="Apellidos", required=False)
+    is_active = forms.BooleanField(label="Cuenta activa", required=False, initial=True)
+    is_staff = forms.BooleanField(label="Acceso al panel", required=False, initial=True)
+    is_superuser = forms.BooleanField(label="Acceso completo", required=False, initial=False)
+
+    class Meta(UserCreationForm.Meta):
+        model = get_user_model()
+        fields = ("username", "first_name", "last_name", "email", "is_active", "is_staff", "is_superuser")
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip()
+        users = get_user_model()._default_manager.filter(email__iexact=email)
+        if users.exists():
+            raise forms.ValidationError("Ya existe una cuenta con este correo. Usa un correo único para recuperar el acceso.")
+        return email
+
+
+class PanelUserAdmin(UserAdmin):
+    add_form = PanelUserCreationForm
+    list_display = ("username", "email", "is_staff", "is_superuser", "is_active")
+    list_filter = ("is_staff", "is_superuser", "is_active")
+    search_fields = ("username", "email", "first_name", "last_name")
+    ordering = ("username",)
+    fieldsets = (
+        (None, {"fields": ("username",)}),
+        ("Información de contacto", {"fields": ("first_name", "last_name", "email")}),
+        ("Acceso al panel", {
+            "description": "Activo permite iniciar sesión; acceso al panel habilita Django Admin; acceso completo concede todos los permisos.",
+            "fields": ("is_active", "is_staff", "is_superuser"),
+        }),
+        ("Grupos y permisos", {
+            "description": "Los grupos aplican permisos a usuarios del panel que no sean superusuarios.",
+            "fields": ("groups",),
+        }),
+    )
+    add_fieldsets = (
+        (None, {
+            "classes": ("wide",),
+            "fields": (
+                "username", "email", "first_name", "last_name", "password1", "password2",
+                "is_active", "is_staff", "is_superuser",
+            ),
+        }),
+    )
+
+    def has_add_permission(self, request):
+        return request.user.is_superuser
+
+
+User = get_user_model()
+admin.site.unregister(User)
+admin.site.register(User, PanelUserAdmin)
+
+
+class PermisoGrupoField(forms.ModelMultipleChoiceField):
+    MODELOS = {
+        "user": "Cuentas del panel",
+        "usuariocompartido": "Usuarios de PulgaTec",
+        "registroauditoriacompartido": "Registros de auditoría",
+        "listarevision": "Listas de revisión",
+        "itemrevision": "Tareas de revisión",
+    }
+    ACCIONES = {"add": "Crear", "change": "Editar", "delete": "Eliminar", "view": "Consultar"}
+
+    def label_from_instance(self, permission):
+        modelo = self.MODELOS.get(permission.content_type.model, permission.content_type.model)
+        accion = next(
+            (texto for prefijo, texto in self.ACCIONES.items()
+             if permission.codename.startswith(f"{prefijo}_")),
+            permission.name,
+        )
+        return f"{modelo} · {accion}"
+
+
+class GrupoPanelForm(forms.ModelForm):
+    permissions = PermisoGrupoField(
+        label="Acciones permitidas",
+        required=False,
+        queryset=Permission.objects.none(),
+        help_text="Los permisos se limitan a las opciones mostradas. La gestión de roles y la activación de cuentas de PulgaTec requieren acceso de superusuario.",
+        widget=FilteredSelectMultiple("acciones", is_stacked=False),
+    )
+
+    class Meta:
+        model = Group
+        fields = ("name", "permissions")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        permisos = Permission.objects.filter(
+            Q(content_type__app_label="auth", content_type__model="user",
+              codename="view_user")
+            | Q(content_type__app_label="admin_api",
+                content_type__model__in=("usuariocompartido", "registroauditoriacompartido"),
+                codename__startswith="view_")
+            | Q(content_type__app_label="admin_api",
+                content_type__model__in=("listarevision", "itemrevision"),
+                codename__in=(
+                    "add_listarevision", "change_listarevision", "delete_listarevision", "view_listarevision",
+                    "add_itemrevision", "change_itemrevision", "delete_itemrevision", "view_itemrevision",
+                ))
+        )
+        if self.instance.pk:
+            permisos = Permission.objects.filter(
+                Q(pk__in=permisos.values("pk")) | Q(group__pk=self.instance.pk)
+            )
+        self.fields["permissions"].queryset = permisos.select_related(
+            "content_type"
+        ).order_by("content_type__model", "codename")
+
+
+class GrupoPanelAdmin(admin.ModelAdmin):
+    form = GrupoPanelForm
+    list_display = ("name", "cantidad_permisos")
+    search_fields = ("name",)
+    fieldsets = ((None, {
+        "fields": ("name", "permissions"),
+        "description": "Crea grupos para dar acceso limitado a integrantes del panel. Luego asigna el grupo en Cuentas del panel.",
+    }),)
+
+    @admin.display(description="Permisos")
+    def cantidad_permisos(self, grupo):
+        return grupo.permissions.count()
+
+
+admin.site.unregister(Group)
+admin.site.register(Group, GrupoPanelAdmin)
+
 
 class ConsultaCompartidaAdmin(admin.ModelAdmin):
     actions = None
@@ -39,22 +176,44 @@ class CambioRolForm(forms.Form):
     password = forms.CharField(label="Contraseña de PulgaTec", widget=forms.PasswordInput)
 
 
+class EstadoCuentaForm(forms.Form):
+    confirmar = forms.BooleanField(
+        label="Confirmo esta operación",
+        required=True,
+        widget=forms.CheckboxInput(attrs={"class": "account-confirm-checkbox"}),
+    )
+
+
 @admin.register(UsuarioCompartido)
 class UsuarioCompartidoAdmin(ConsultaCompartidaAdmin):
-    list_display = ("correo", "rol", "cambio_rol")
+    list_display = ("correo", "rol", "estado", "cambio_rol", "cambio_estado")
     search_fields = ("correo",)
-    list_filter = ("rol",)
+    list_filter = ("rol", "activo")
     ordering = ("id",)
+
+    @admin.display(description="Estado", boolean=True, ordering="activo")
+    def estado(self, usuario):
+        return usuario.activo
 
     @admin.display(description="Acción")
     def cambio_rol(self, usuario):
+        if not usuario.activo:
+            return "Cuenta inactiva"
         url = reverse("admin:pulgatec_cambiar_rol", args=[usuario.pk])
         return format_html('<a href="{}">Cambiar rol</a>', url)
+
+    @admin.display(description="Acceso")
+    def cambio_estado(self, usuario):
+        accion = "Desactivar" if usuario.activo else "Reactivar"
+        url = reverse("admin:pulgatec_estado_usuario", args=[usuario.pk])
+        return format_html('<a href="{}">{}</a>', url, accion)
 
     def get_urls(self):
         return [
             path("<int:usuario_id>/rol/", self.admin_site.admin_view(self.asignar_rol),
                  name="pulgatec_cambiar_rol"),
+            path("<int:usuario_id>/estado/", self.admin_site.admin_view(self.cambiar_estado),
+                 name="pulgatec_estado_usuario"),
         ] + super().get_urls()
 
     def asignar_rol(self, request, usuario_id):
@@ -63,6 +222,14 @@ class UsuarioCompartidoAdmin(ConsultaCompartidaAdmin):
         usuario = self.get_object(request, str(usuario_id))
         if usuario is None:
             raise Http404
+        if not usuario.activo:
+            return TemplateResponse(request, "admin/cambiar_rol.html", {
+                **self.admin_site.each_context(request),
+                "title": "Cuenta inactiva",
+                "usuario": usuario,
+                "form": CambioRolForm(),
+                "mensaje_error": "Reactiva la cuenta antes de cambiar su rol.",
+            }, status=409)
         form = CambioRolForm(request.POST if request.method == "POST" else None,
                              initial={"rol": usuario.rol})
         if request.method == "POST" and form.is_valid():
@@ -93,9 +260,45 @@ class UsuarioCompartidoAdmin(ConsultaCompartidaAdmin):
             "form": form,
         })
 
+    def cambiar_estado(self, request, usuario_id):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        usuario = self.get_object(request, str(usuario_id))
+        if usuario is None:
+            raise Http404
+        activar = not usuario.activo
+        form = EstadoCuentaForm(request.POST if request.method == "POST" else None)
+        if request.method == "POST" and form.is_valid():
+            code, result = AdminService.cambiar_estado_desde_django(
+                usuario.pk, request.user.email or request.user.get_username(), activar
+            )
+            if code == 204:
+                auditoria_url = reverse("admin:admin_api_registroauditoriacompartido_changelist")
+                accion = "REACTIVAR_CUENTA" if activar else "DESACTIVAR_CUENTA"
+                return TemplateResponse(request, "admin/estado_usuario.html", {
+                    **self.admin_site.each_context(request),
+                    "title": "Cuenta reactivada" if activar else "Cuenta desactivada",
+                    "usuario": usuario,
+                    "activar": activar,
+                    "guardado": True,
+                    "usuarios_url": reverse("admin:admin_api_usuariocompartido_changelist"),
+                    "auditoria_url": f"{auditoria_url}?accion={accion}",
+                })
+            error = result.get("messages") if isinstance(result, dict) else None
+            form.add_error(None, error[0] if error else "No se pudo cambiar el estado. Verifica el acceso a Spring.")
+        return TemplateResponse(request, "admin/estado_usuario.html", {
+            **self.admin_site.each_context(request),
+            "title": "Reactivar cuenta" if activar else "Desactivar cuenta",
+            "usuario": usuario,
+            "activar": activar,
+            "form": form,
+        })
+
 
 ACCIONES_AUDITORIA = {
     "CAMBIO_ROL": "Cambio de rol",
+    "DESACTIVAR_CUENTA": "Cuenta desactivada",
+    "REACTIVAR_CUENTA": "Cuenta reactivada",
     "LOGIN": "Inicio de sesión",
     "LOGOUT": "Cierre de sesión",
 }
@@ -164,11 +367,3 @@ class ListaRevisionAdmin(admin.ModelAdmin):
     search_fields = ("nombre",)
     list_filter = ("fecha",)
     inlines = (ItemRevisionInline,)
-
-
-@admin.register(ItemRevision)
-class ItemRevisionAdmin(admin.ModelAdmin):
-    list_display = ("tarea", "lista", "completado")
-    search_fields = ("tarea", "lista__nombre")
-    list_filter = ("completado",)
-    list_select_related = ("lista",)

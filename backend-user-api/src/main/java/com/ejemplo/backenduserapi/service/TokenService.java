@@ -31,4 +31,7 @@ public class TokenService {
 
     /** Invalidación inmediata por logout; el token opaco deja de ser válido en cualquier endpoint. */
     public void invalidar(String token) { sesiones.eliminar(token); }
+
+    /** Revoca todas las sesiones activas de una cuenta desactivada. */
+    public void invalidarSesionesUsuario(Long usuarioId) { sesiones.eliminarDeUsuario(usuarioId); }
 }

@@ -1,0 +1,42 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<section class="admin-card account-state-card">
+  {% if guardado %}
+    <p class="eyebrow">Operación completada</p>
+    <h1>{{ title }}</h1>
+    <p class="card-lead">
+      La cuenta <strong>{{ usuario.correo }}</strong> quedó {% if activar %}activa y ya puede iniciar sesión{% else %}desactivada y sus sesiones fueron cerradas{% endif %}. La acción quedó registrada en auditoría.
+    </p>
+    <div class="card-actions">
+      <a class="button" href="{{ auditoria_url }}">Consultar auditoría</a>
+      <a class="button button-secondary" href="{{ usuarios_url }}">Volver a usuarios</a>
+    </div>
+  {% else %}
+    <p class="eyebrow">Gestión de acceso</p>
+    <h1>{{ title }}</h1>
+    <p class="card-lead">
+      {% if activar %}
+        Se habilitará el acceso de <strong>{{ usuario.correo }}</strong> y podrá volver a iniciar sesión.
+      {% else %}
+        Se bloqueará el acceso de <strong>{{ usuario.correo }}</strong> y se cerrarán sus sesiones activas. Sus pedidos e historial se conservarán.
+      {% endif %}
+    </p>
+    {% if usuario.rol == "ADMINISTRADOR" and not activar %}
+      <p class="account-state-guard">No se puede desactivar al último administrador activo ni tu propia cuenta.</p>
+    {% endif %}
+    <form method="post" class="role-form">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="account-confirmation">
+        {{ form.confirmar }}
+        <label for="{{ form.confirmar.id_for_label }}">{{ form.confirmar.label }}</label>
+        {{ form.confirmar.errors }}
+      </div>
+      <div class="card-actions">
+        <a class="button button-secondary" href="{% url 'admin:admin_api_usuariocompartido_changelist' %}">Cancelar</a>
+        <button type="submit" class="button">Confirmar {{ title|lower }}</button>
+      </div>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

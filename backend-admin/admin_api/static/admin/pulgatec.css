@@ -239,6 +239,134 @@ select:focus-visible {
     font-weight: 650;
 }
 
+.password-reset-card {
+    max-width: 760px;
+    margin: 24px auto;
+}
+
+.password-reset-card h1 {
+    margin: 0 0 12px;
+    font-size: clamp(1.6rem, 3vw, 2.1rem);
+    font-weight: 700;
+    letter-spacing: -.025em;
+}
+
+.password-reset-form {
+    max-width: 620px;
+}
+
+.password-reset-form > label,
+.password-field label {
+    display: block;
+    margin: 18px 0 7px;
+    font-weight: 650;
+}
+
+.password-reset-form input[type="email"],
+.password-reset-form input[type="password"] {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 12px;
+    border: 1px solid var(--pulgatec-border);
+    border-radius: 6px;
+    background: var(--pulgatec-surface);
+    color: inherit;
+}
+
+.password-reset-form .errorlist {
+    margin: 7px 0;
+    color: #ba2121;
+}
+
+.password-reset-form .help {
+    margin-top: 7px;
+    color: var(--pulgatec-muted);
+    font-size: .88rem;
+}
+
+.password-reset-form .help ul {
+    margin: 6px 0;
+    padding-left: 20px;
+}
+
+.password-reset-form .cancel-link {
+    background: transparent;
+    color: var(--primary);
+}
+
+.account-state-card {
+    max-width: 760px;
+    margin: 24px auto;
+}
+
+.account-state-card h1 {
+    margin: 0 0 12px;
+    font-size: clamp(1.6rem, 3vw, 2.1rem);
+    font-weight: 700;
+    letter-spacing: -.025em;
+}
+
+.account-state-card .role-form {
+    max-width: 620px;
+}
+
+.account-state-guard {
+    padding: 13px 16px;
+    border: 1px solid var(--pulgatec-border);
+    border-radius: 7px;
+    background: var(--selected-row);
+    color: var(--body-fg);
+    line-height: 1.5;
+}
+
+.account-confirmation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 11px;
+    width: fit-content;
+    margin-top: 24px;
+}
+
+.account-confirmation label {
+    margin: 0;
+    cursor: pointer;
+}
+
+.account-confirm-checkbox,
+.role-form .account-confirm-checkbox {
+    flex: 0 0 19px;
+    width: 19px !important;
+    min-width: 19px;
+    max-width: 19px !important;
+    height: 19px;
+    min-height: 19px !important;
+    margin: 0;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+
+.account-confirmation .errorlist {
+    flex-basis: 100%;
+}
+
+@media (max-width: 600px) {
+    .password-reset-card {
+        margin: 12px 0;
+    }
+
+    .password-reset-card .card-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .password-reset-card .card-actions > * {
+        box-sizing: border-box;
+        text-align: center;
+    }
+}
+
 .card-actions .button-secondary {
     border: 1px solid var(--pulgatec-border);
     background: transparent;

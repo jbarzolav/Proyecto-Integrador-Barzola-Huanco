@@ -14,7 +14,10 @@ public class AutorizacionService {
         if (cabecera == null || !cabecera.startsWith("Bearer "))
             throw new AutorizacionException(HttpStatus.UNAUTHORIZED, "Debes iniciar sesión.");
         Long id = tokens.validar(cabecera.substring(7));
-        return usuarios.findById(id).orElseThrow(() -> new AutorizacionException(HttpStatus.UNAUTHORIZED, "La sesión es inválida o ha vencido."));
+        Usuario usuario = usuarios.findById(id).orElseThrow(() -> new AutorizacionException(HttpStatus.UNAUTHORIZED, "La sesión es inválida o ha vencido."));
+        if (!usuario.isActivo())
+            throw new AutorizacionException(HttpStatus.UNAUTHORIZED, "La cuenta está desactivada.");
+        return usuario;
     }
     public void exigirPermiso(Usuario usuario, String permiso) {
         if (!usuario.getRol().getPermisos().contains(permiso))

@@ -23,6 +23,10 @@ python manage.py runserver 8001
 
 Abre [Administración de PulgaTec](http://127.0.0.1:8001/admin/) e ingresa con el superusuario de Django. Para confirmar un cambio de rol, usa una cuenta administradora de PulgaTec. La sesión de Spring abierta para ese cambio se cierra al terminar la solicitud.
 
+Si olvidas la contraseña del superusuario de Django, usa **¿Olvidaste tu contraseña?** en el inicio de sesión. Django enviará un enlace de un solo uso que vence en 15 minutos al correo guardado en la cuenta. En desarrollo, la configuración local del correo se lee desde `.env` (`APP_RECUPERACION_APIKEY`, `APP_RECUPERACION_REMITENTE` y `APP_RECUPERACION_REMITENTENOMBRE`) y se conecta con Brevo; esos valores no se agregan al repositorio. Para que llegue el correo, la cuenta debe tener ese correo configurado y el remitente debe estar habilitado en Brevo. Si no hay credenciales de correo, el backend usa la consola local de Django.
+
+En **Cuentas del panel → Añadir**, el formulario pide usuario, correo único, nombre y contraseña; deja activo y habilitado el acceso al panel por defecto. **Acceso completo** otorga permisos de superusuario. En la edición se ocultan las fechas automáticas y los permisos avanzados quedan plegados para reducir el ruido visual.
+
 ## Contrato
 
 - `GET /api/admin/usuarios` lista solo DTOs sin credenciales.
@@ -35,4 +39,4 @@ El usuario MySQL de Django (`pulgatec_admin_ro`) tiene solo `SELECT` sobre `BD_P
 
 Las sesiones Spring siguen en memoria: al reiniciar Spring los tokens opacos dejan de ser válidos; la información de usuarios, productos, recuperación y auditoría sí queda persistida en MySQL. La vigencia/flujo HU25 no cambia.
 
-El flujo de consulta de usuarios, cambio de rol y auditoría de HU61 está documentado en [`docs/HU61-flujo-admin.md`](../docs/HU61-flujo-admin.md). La vista de auditoría muestra los campos disponibles en Spring; el usuario afectado y los roles anterior/nuevo requieren ampliar el contrato y la persistencia de Spring.
+El flujo de consulta de usuarios, cambio de rol y auditoría de HU61 está documentado en [`docs/HU61-flujo-admin.md`](../docs/HU61-flujo-admin.md). La auditoría incluye al actor y el ID de la cuenta afectada; Django muestra el correo asociado cuando está disponible. Los roles anterior y nuevo aparecen en la confirmación inmediata, pero Spring todavía no los conserva en el evento histórico.

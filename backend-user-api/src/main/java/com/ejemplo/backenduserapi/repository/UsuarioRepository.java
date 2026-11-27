@@ -7,11 +7,14 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
+import com.ejemplo.backenduserapi.entity.Rol;
 
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     /** HU 21 - busca la cuenta por correo sin distinguir mayúsculas. */
     Optional<Usuario> findByCorreoIgnoreCase(String correo);
+
+    long countByRolAndActivoTrue(Rol rol);
 
     @Transactional
     @Modifying

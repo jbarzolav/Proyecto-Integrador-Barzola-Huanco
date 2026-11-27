@@ -5,5 +5,7 @@ public enum AccionAuditoria {
     LOGIN,
     LOGOUT,
     CAMBIO_ROL,
+    DESACTIVAR_CUENTA,
+    REACTIVAR_CUENTA,
     RESTABLECIMIENTO_CONTRASENA
 }

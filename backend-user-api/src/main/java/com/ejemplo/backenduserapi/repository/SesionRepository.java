@@ -11,4 +11,7 @@ public class SesionRepository {
     public void guardar(String token, Long id, Instant vencimiento) { sesiones.put(token, new Sesion(id, vencimiento)); }
     public Optional<Sesion> buscar(String token) { return Optional.ofNullable(sesiones.get(token)); }
     public void eliminar(String token) { sesiones.remove(token); }
+    public void eliminarDeUsuario(Long usuarioId) {
+        sesiones.entrySet().removeIf(entry -> entry.getValue().usuarioId().equals(usuarioId));
+    }
 }

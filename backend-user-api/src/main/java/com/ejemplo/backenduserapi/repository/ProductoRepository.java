@@ -38,16 +38,22 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     List<Producto> findByVendedorId(Long vendedorId);
 
     // HU 06 - Buscar productos disponibles por coincidencia de nombre
+    @Query("select p from Producto p where lower(p.nombre) like lower(concat('%', :nombre, '%')) "
+            + "and p.estado = :estado and not exists "
+            + "(select u.id from Usuario u where u.id = p.vendedorId and u.activo = false)")
     List<Producto> findByNombreContainingIgnoreCaseAndEstado(
-            String nombre, String estado);
+            @Param("nombre") String nombre, @Param("estado") String estado);
 
     // HU 07 - Catálogo: listado por estado (el service solo pide DISPONIBLE)
-    List<Producto> findByEstado(String estado);
+    @Query("select p from Producto p where p.estado = :estado and not exists "
+            + "(select u.id from Usuario u where u.id = p.vendedorId and u.activo = false)")
+    List<Producto> findByEstado(@Param("estado") String estado);
 
     @Query("select p from Producto p where p.estado = 'DISPONIBLE' "
             + "and (:categoria is null or lower(p.categoria) = lower(:categoria)) "
             + "and (:precioMin is null or p.precio >= :precioMin) "
-            + "and (:precioMax is null or p.precio <= :precioMax)")
+            + "and (:precioMax is null or p.precio <= :precioMax) "
+            + "and not exists (select u.id from Usuario u where u.id = p.vendedorId and u.activo = false)")
     Page<Producto> buscarCatalogoPaginado(
             @Param("categoria") String categoria,
             @Param("precioMin") BigDecimal precioMin,
@@ -55,6 +61,12 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
             Pageable pageable);
 
     // HU 20 - Recomendaciones: coincidencia de categoría (solo DISPONIBLE)
+    @Query("select p from Producto p where lower(p.categoria) like lower(concat('%', :categoria, '%')) "
+            + "and p.estado = :estado and not exists "
+            + "(select u.id from Usuario u where u.id = p.vendedorId and u.activo = false)")
     List<Producto> findByCategoriaContainingIgnoreCaseAndEstado(
-            String categoria, String estado);
+            @Param("categoria") String categoria, @Param("estado") String estado);
+
+    @Query("select (count(u) > 0) from Usuario u where u.id = :vendedorId and u.activo = false")
+    boolean vendedorDesactivado(@Param("vendedorId") Long vendedorId);
 }

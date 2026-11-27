@@ -2,6 +2,7 @@ package com.ejemplo.backenduserapi.controller;
 
 import com.ejemplo.backenduserapi.dto.AsignarRolRequest;
 import com.ejemplo.backenduserapi.dto.UsuarioRolResponse;
+import com.ejemplo.backenduserapi.exception.AutorizacionException;
 import com.ejemplo.backenduserapi.service.AutorizacionService;
 import com.ejemplo.backenduserapi.service.RolService;
 import jakarta.validation.Valid;
@@ -47,5 +48,57 @@ public class InternalAdminController {
         }
         var administrator = autorizacion.autenticar(authorization);
         return ResponseEntity.ok(roles.asignar(administrator, idUsuario, request.getRol()));
+    }
+
+    @PatchMapping("/usuarios/{idUsuario}/desactivar")
+    public ResponseEntity<Void> desactivarCuenta(
+            @PathVariable Long idUsuario,
+            @RequestHeader(value = "X-Internal-Admin-Key", required = false) String presentedKey,
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        validarClaveInterna(presentedKey);
+        var administrator = autorizacion.autenticar(authorization);
+        roles.desactivar(administrator, idUsuario);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/usuarios/{idUsuario}/reactivar")
+    public ResponseEntity<Void> reactivarCuenta(
+            @PathVariable Long idUsuario,
+            @RequestHeader(value = "X-Internal-Admin-Key", required = false) String presentedKey,
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        validarClaveInterna(presentedKey);
+        var administrator = autorizacion.autenticar(authorization);
+        roles.reactivar(administrator, idUsuario);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/usuarios/{idUsuario}/desactivar-panel")
+    public ResponseEntity<Void> desactivarDesdePanel(
+            @PathVariable Long idUsuario,
+            @RequestHeader(value = "X-Internal-Admin-Key", required = false) String presentedKey,
+            @RequestHeader(value = "X-Internal-Admin-Actor", required = false) String actor) {
+        validarClaveInterna(presentedKey);
+        roles.desactivarDesdePanel(actor, idUsuario);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/usuarios/{idUsuario}/reactivar-panel")
+    public ResponseEntity<Void> reactivarDesdePanel(
+            @PathVariable Long idUsuario,
+            @RequestHeader(value = "X-Internal-Admin-Key", required = false) String presentedKey,
+            @RequestHeader(value = "X-Internal-Admin-Actor", required = false) String actor) {
+        validarClaveInterna(presentedKey);
+        roles.reactivarDesdePanel(actor, idUsuario);
+        return ResponseEntity.noContent().build();
+    }
+
+    private void validarClaveInterna(String presentedKey) {
+        if (apiKey.isBlank()) throw new AutorizacionException(
+                HttpStatus.SERVICE_UNAVAILABLE, "La integración interna de administración no está configurada.");
+        if (presentedKey == null || !MessageDigest.isEqual(
+                apiKey.getBytes(StandardCharsets.UTF_8), presentedKey.getBytes(StandardCharsets.UTF_8))) {
+            throw new AutorizacionException(
+                    HttpStatus.FORBIDDEN, "No tienes permiso para realizar esta acción.");
+        }
     }
 }

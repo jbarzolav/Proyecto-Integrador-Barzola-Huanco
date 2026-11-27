@@ -41,9 +41,9 @@ class UserApiRepository:
             "ADMINISTRADOR": ["ASIGNAR_ROLES"],
         }
         return [
-            {"id": user.id, "correo": user.correo, "rol": user.rol,
+            {"id": user.id, "correo": user.correo, "rol": user.rol, "activo": user.activo,
              "permisos": permisos.get(user.rol, [])}
-            for user in UsuarioCompartido.objects.using(settings.SHARED_DB_ALIAS).only("id", "correo", "rol").order_by("id")
+            for user in UsuarioCompartido.objects.using(settings.SHARED_DB_ALIAS).only("id", "correo", "rol", "activo").order_by("id")
         ]
 
     @staticmethod
@@ -87,3 +87,27 @@ class UserApiRepository:
             return error.code, error.read()
         except (URLError, TimeoutError):
             return 503, b'{"status":503,"error":"Servicio no disponible","messages":["No fue posible completar el cambio de rol."]}'
+
+    @classmethod
+    def cambiar_estado_cuenta(cls, id_usuario, correo_actor, activar):
+        key = settings.INTERNAL_ADMIN_API_KEY
+        if not key:
+            return 503, b'{"status":503,"error":"Servicio no configurado","messages":["La integraci\\u00f3n interna de administraci\\u00f3n no est\\u00e1 configurada."]}'
+        accion = "reactivar-panel" if activar else "desactivar-panel"
+        headers = {
+            "X-Internal-Admin-Key": key,
+            "X-Internal-Admin-Actor": correo_actor,
+            "Accept": "application/json",
+        }
+        request = Request(
+            f"{settings.USER_API_BASE_URL}/_internal/admin/usuarios/{id_usuario}/{accion}",
+            headers=headers,
+            method="PATCH",
+        )
+        try:
+            with urlopen(request, timeout=5) as response:
+                return response.status, response.read()
+        except HTTPError as error:
+            return error.code, error.read()
+        except (URLError, TimeoutError):
+            return 503, b'{"status":503,"error":"Servicio no disponible","messages":["No fue posible cambiar el estado de la cuenta."]}'

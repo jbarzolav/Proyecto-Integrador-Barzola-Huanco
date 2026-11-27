@@ -58,6 +58,12 @@ class AdminService:
             UserApiRepository.request("/api/auth/logout", method="POST", authorization=authorization)
 
     @classmethod
+    def cambiar_estado_desde_django(cls, id_usuario, correo_actor, activar):
+        return cls._decode(UserApiRepository.cambiar_estado_cuenta(
+            id_usuario, correo_actor, activar
+        ))
+
+    @classmethod
     def listar_auditoria(cls, query_string, authorization):
         status, identity = cls._decode(UserApiRepository.autenticar_administrador(authorization))
         if status != 200:

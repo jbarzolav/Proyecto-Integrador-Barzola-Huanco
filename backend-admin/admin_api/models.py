@@ -7,6 +7,7 @@ class UsuarioCompartido(models.Model):
     id = models.BigAutoField(primary_key=True)
     correo = models.CharField(max_length=255)
     rol = models.CharField(max_length=32)
+    activo = models.BooleanField(default=True)
 
     class Meta:
         managed = False

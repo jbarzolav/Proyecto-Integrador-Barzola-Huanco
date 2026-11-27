@@ -100,6 +100,17 @@ public class PedidoService {
             throw new PedidoInvalidoException("El carrito está vacío");
         }
 
+        // Una cuenta de vendedor desactivada no debe aceptar nuevas compras.
+        // Sus publicaciones e historial se conservan y volverán al catálogo
+        // cuando el administrador reactive la cuenta.
+        for (ItemCarrito item : items) {
+            Long vendedorId = item.getProducto().getVendedorId();
+            if (vendedorId != null && productoRepository.vendedorDesactivado(vendedorId)) {
+                throw new PedidoInvalidoException(
+                        "Este producto no está disponible porque la cuenta del vendedor está desactivada");
+            }
+        }
+
         // 1) Validar stock de TODOS los ítems antes de descontar nada.
         for (ItemCarrito item : items) {
             int stockActual = item.getProducto().getStock();

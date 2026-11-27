@@ -39,7 +39,7 @@ public class RecuperacionService {
 
     @Transactional
     public void solicitar(String correo) {
-        usuarios.findByCorreoIgnoreCase(correo).ifPresent(usuario -> {
+        usuarios.findByCorreoIgnoreCase(correo).filter(usuario -> usuario.isActivo()).ifPresent(usuario -> {
             String token = generarCodigo();
             tokens.save(new TokenRecuperacion(token, usuario,
                     Instant.now().plusSeconds(minutosVigencia * 60)));

@@ -30,4 +30,12 @@ public class AuditService {
         registros.save(new RegistroAuditoria(accion, usuario.getCorreo(), Instant.now(), usuarioAfectadoId));
     }
 
+    @Transactional
+    public void registrar(String correoActor, AccionAuditoria accion, Long usuarioAfectadoId) {
+        if (correoActor == null || correoActor.isBlank() || accion == null) {
+            throw new IllegalArgumentException("La acción de auditoría requiere identidad y tipo válidos.");
+        }
+        registros.save(new RegistroAuditoria(accion, correoActor, Instant.now(), usuarioAfectadoId));
+    }
+
 }

@@ -5,6 +5,9 @@ import {
   actualizarFotoPerfil,
   obtenerPerfil,
   urlFotoPerfil,
+  activarCuentaVendedor,
+  obtenerNumeroYape,
+  actualizarNumeroYape,
 } from '../api/auth.js'
 
 /**
@@ -31,6 +34,15 @@ export default function Perfil() {
   const [erroresCampo, setErroresCampo] = useState({})
   const [guardando, setGuardando] = useState(false)
   const [aviso, setAviso] = useState(null)
+  const [formularioVendedor, setFormularioVendedor] = useState(false)
+  const [datosVendedor, setDatosVendedor] = useState({ nombreComercial: '', descripcion: '', telefono: '', numeroYape: '' })
+  const [confirmarYape, setConfirmarYape] = useState(false)
+  const [erroresVendedor, setErroresVendedor] = useState({})
+  const [activandoVendedor, setActivandoVendedor] = useState(false)
+  const [rolSesion, setRolSesion] = useState(() => leerSesion()?.rol)
+  const [numeroYapeActual, setNumeroYapeActual] = useState('')
+  const [numeroYapeBorrador, setNumeroYapeBorrador] = useState('')
+  const [guardandoYape, setGuardandoYape] = useState(false)
   // HU 30 - selección temporal y vista previa de foto de perfil.
   const [fotoSeleccionada, setFotoSeleccionada] = useState(null)
   const [subiendoFoto, setSubiendoFoto] = useState(false)
@@ -103,6 +115,18 @@ export default function Perfil() {
   useEffect(() => {
     cargarPerfil()
   }, [])
+
+  useEffect(() => {
+    if (rolSesion !== 'VENDEDOR') return
+    obtenerNumeroYape().then(datos => {
+      const numero = datos?.numero || ''
+      setNumeroYapeActual(numero)
+      setNumeroYapeBorrador(numero)
+    }).catch(() => {
+      setNumeroYapeActual('')
+      setNumeroYapeBorrador('')
+    })
+  }, [rolSesion])
 
   // HU 28 - entrar en modo edición con una copia de los datos actuales.
   function iniciarEdicion() {
@@ -193,6 +217,64 @@ export default function Perfil() {
     }
   }
 
+  function editarDatoVendedor(campo, valor) {
+    setDatosVendedor(actual => ({ ...actual, [campo]: valor }))
+    setErroresVendedor(actual => ({ ...actual, [campo]: '' }))
+    setAviso(null)
+  }
+
+  async function activarVenta(e) {
+    e.preventDefault()
+    const errores = {}
+    if (!datosVendedor.nombreComercial.trim()) errores.nombreComercial = 'Escribe el nombre de tu tienda.'
+    if (!datosVendedor.descripcion.trim()) errores.descripcion = 'Describe brevemente qué venderás.'
+    if (!/^9\d{8}$/.test(datosVendedor.telefono.trim())) errores.telefono = 'Ingresa un celular peruano de 9 dígitos.'
+    if (!/^9\d{8}$/.test(datosVendedor.numeroYape.trim())) errores.numeroYape = 'Ingresa un celular peruano de 9 dígitos.'
+    if (!confirmarYape) errores.confirmarYape = 'Confirma que el número puede recibir pagos por Yape.'
+    setErroresVendedor(errores)
+    setAviso(null)
+    if (Object.keys(errores).length) return
+
+    setActivandoVendedor(true)
+    try {
+      const resultado = await activarCuentaVendedor({ ...datosVendedor, confirmarNumeroYape: confirmarYape })
+      const sesion = leerSesion()
+      if (sesion) guardarSesion({ ...sesion, rol: resultado.rol, permisos: resultado.permisos })
+      setRolSesion(resultado.rol)
+      setNumeroYapeActual(datosVendedor.numeroYape)
+      setNumeroYapeBorrador(datosVendedor.numeroYape)
+      await cargarPerfil()
+      setFormularioVendedor(false)
+      setAviso({ tipo: 'exito', texto: '¡Listo! Ya puedes comprar y vender con esta misma cuenta.' })
+    } catch (err) {
+      const mensaje = err?.response?.data?.messages?.[0]
+        || (err?.request ? 'No se pudo conectar con el servidor.' : 'No se pudo activar el perfil de vendedor.')
+      setAviso({ tipo: 'error', texto: mensaje })
+    } finally {
+      setActivandoVendedor(false)
+    }
+  }
+
+  async function guardarYape(e) {
+    e.preventDefault()
+    if (!/^9\d{8}$/.test(numeroYapeBorrador.trim())) {
+      setAviso({ tipo: 'error', texto: 'El número Yape debe tener 9 dígitos y empezar con 9.' })
+      return
+    }
+    setGuardandoYape(true)
+    setAviso(null)
+    try {
+      const actualizado = await actualizarNumeroYape(numeroYapeBorrador.trim())
+      setNumeroYapeActual(actualizado.numero)
+      setNumeroYapeBorrador(actualizado.numero)
+      setAviso({ tipo: 'exito', texto: 'Número Yape actualizado. Se usará en tus próximos pedidos.' })
+    } catch (err) {
+      setAviso({ tipo: 'error', texto: err?.response?.data?.messages?.[0] || 'No se pudo actualizar el número Yape.' })
+    } finally {
+      setGuardandoYape(false)
+    }
+  }
+
   const nombreVisible = perfil?.nombre?.trim() || 'Completa tu perfil'
   const inicial = nombreVisible[0]?.toUpperCase() || 'U'
 
@@ -271,8 +353,89 @@ export default function Perfil() {
                 </div>
               </dl>
 
+              {rolSesion === 'CLIENTE' && !formularioVendedor && <section className="perfil-vender-invitacion">
+                <div>
+                  <h3>¿También quieres vender?</h3>
+                  <p>Activa tu tienda en esta cuenta. Seguirás comprando con el mismo perfil y sin volver a iniciar sesión.</p>
+                </div>
+                <button type="button" className="btn-primario" onClick={() => {
+                  setDatosVendedor({ nombreComercial: perfil.nombre || '', descripcion: '', telefono: perfil.telefono || '', numeroYape: perfil.telefono || '' })
+                  setConfirmarYape(false)
+                  setErroresVendedor({})
+                  setFormularioVendedor(true)
+                }}>Activar ventas</button>
+              </section>}
+
+              {rolSesion === 'VENDEDOR' && <>
+                <div className="perfil-vendedor-activo" role="status">
+                  <strong>Cuenta de comprador y vendedor</strong>
+                  <span>Puedes comprar y vender con esta misma sesión.</span>
+                </div>
+                <form className="perfil-yape-formulario" onSubmit={guardarYape}>
+                  <div>
+                    <h3>Número para recibir pagos por Yape</h3>
+                    <p>Este número se mostrará al comprador al pagar. La confirmación de afiliación depende de ti.</p>
+                  </div>
+                  <label htmlFor="perfil-yape-actual">Celular afiliado a Yape</label>
+                  <div className="perfil-yape-campo">
+                    <input id="perfil-yape-actual" type="tel" inputMode="numeric" maxLength={9} value={numeroYapeBorrador}
+                      onChange={e => setNumeroYapeBorrador(e.target.value)} disabled={guardandoYape} />
+                    <button className="btn-secundario" type="submit" disabled={guardandoYape || numeroYapeBorrador === numeroYapeActual}>
+                      {guardandoYape ? 'Guardando…' : 'Guardar número'}
+                    </button>
+                  </div>
+                  <small className="muted">Debe tener 9 dígitos. Cambiarlo afecta los pedidos nuevos; los pedidos existentes conservan su número.</small>
+                </form>
+              </>}
+
             </section>
           )}
+
+          {formularioVendedor && rolSesion === 'CLIENTE' && <form className="perfil-formulario perfil-formulario-vendedor" onSubmit={activarVenta} noValidate>
+            <h3>Activa tu perfil de vendedor</h3>
+            <p>Completa estos datos una sola vez. No necesitas crear otra cuenta.</p>
+            <div className="campo">
+              <label htmlFor="perfil-nombre-comercial">Nombre de tu tienda *</label>
+              <input id="perfil-nombre-comercial" maxLength={80} value={datosVendedor.nombreComercial}
+                onChange={e => editarDatoVendedor('nombreComercial', e.target.value)} disabled={activandoVendedor} />
+              {erroresVendedor.nombreComercial && <span className="error">{erroresVendedor.nombreComercial}</span>}
+            </div>
+            <div className="campo">
+              <label htmlFor="perfil-descripcion-vendedor">¿Qué venderás? *</label>
+              <textarea id="perfil-descripcion-vendedor" maxLength={500} rows={3} value={datosVendedor.descripcion}
+                onChange={e => editarDatoVendedor('descripcion', e.target.value)} disabled={activandoVendedor} />
+              {erroresVendedor.descripcion && <span className="error">{erroresVendedor.descripcion}</span>}
+            </div>
+            <div className="campo">
+              <label htmlFor="perfil-telefono-vendedor">Celular de contacto *</label>
+              <input id="perfil-telefono-vendedor" type="tel" inputMode="numeric" maxLength={9} placeholder="987654321"
+                value={datosVendedor.telefono} onChange={e => editarDatoVendedor('telefono', e.target.value)} disabled={activandoVendedor} />
+              <small className="muted">Lo usaremos para coordinar pedidos. Puede ser distinto de tu número Yape.</small>
+              {erroresVendedor.telefono && <span className="error">{erroresVendedor.telefono}</span>}
+            </div>
+            <div className="campo">
+              <label htmlFor="perfil-numero-yape">Número celular para recibir Yape *</label>
+              <input id="perfil-numero-yape" type="tel" inputMode="numeric" maxLength={9} placeholder="987654321"
+                value={datosVendedor.numeroYape} onChange={e => editarDatoVendedor('numeroYape', e.target.value)} disabled={activandoVendedor} />
+              <small className="muted">Este número se mostrará al comprador al pagar por Yape.</small>
+              {erroresVendedor.numeroYape && <span className="error">{erroresVendedor.numeroYape}</span>}
+            </div>
+            <label className="registro-check registro-check-yape">
+              <input type="checkbox" checked={confirmarYape} onChange={e => {
+                setConfirmarYape(e.target.checked)
+                setErroresVendedor(actual => ({ ...actual, confirmarYape: '' }))
+              }} disabled={activandoVendedor} />
+              <span>Confirmo que este número está afiliado a Yape y puede recibir pagos.</span>
+            </label>
+            {erroresVendedor.confirmarYape && <span className="error">{erroresVendedor.confirmarYape}</span>}
+            <small className="muted registro-yape-aviso">El sistema guarda tu confirmación, pero no verifica directamente la afiliación con Yape.</small>
+            <div className="botones">
+              <button type="submit" className="btn-primario" disabled={activandoVendedor}>
+                {activandoVendedor ? 'Activando…' : 'Activar y continuar con mi cuenta'}
+              </button>
+              <button type="button" className="btn-secundario" onClick={() => setFormularioVendedor(false)} disabled={activandoVendedor}>Cancelar</button>
+            </div>
+          </form>}
 
           {/* HU 28 - modo edición de los campos personales habilitados */}
           {editando && (

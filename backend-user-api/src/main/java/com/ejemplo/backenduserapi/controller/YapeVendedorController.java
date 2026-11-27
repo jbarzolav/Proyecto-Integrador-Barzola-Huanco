@@ -32,8 +32,8 @@ public class YapeVendedorController {
     @Transactional
     public NumeroYape guardar(@RequestAttribute("usuarioSesion") Usuario vendedor, @RequestBody NumeroYape solicitud) {
         String numero = solicitud == null || solicitud.numero() == null ? "" : solicitud.numero().trim();
-        if (!numero.matches("[0-9]{9}"))
-            throw new ExperienciaCompraException(BAD_REQUEST, "El número Yape debe tener exactamente 9 dígitos");
+        if (!numero.matches("9[0-9]{8}"))
+            throw new ExperienciaCompraException(BAD_REQUEST, "El número Yape debe tener 9 dígitos y empezar con 9");
         YapeVendedor yape = numeros.findById(vendedor.getId())
                 .orElseGet(() -> new YapeVendedor(vendedor.getId(), numero));
         yape.setNumero(numero);

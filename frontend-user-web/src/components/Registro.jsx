@@ -11,9 +11,15 @@ import { guardarSesion } from '../api/sesion.js'
  */
 export default function Registro() {
   const [nombre, setNombre] = useState('')
+  const [telefono, setTelefono] = useState('')
   const [correo, setCorreo] = useState('')
   const [password, setPassword] = useState('')
   const [confirmacion, setConfirmacion] = useState('')
+  const [quieroVender, setQuieroVender] = useState(false)
+  const [nombreComercial, setNombreComercial] = useState('')
+  const [descripcionVendedor, setDescripcionVendedor] = useState('')
+  const [numeroYape, setNumeroYape] = useState('')
+  const [confirmarNumeroYape, setConfirmarNumeroYape] = useState(false)
   const [errores, setErrores] = useState({})
   const [mensaje, setMensaje] = useState(null)
   const [cargando, setCargando] = useState(false)
@@ -30,6 +36,12 @@ export default function Registro() {
       errs.nombre = 'El nombre es obligatorio'
     } else if (nombre.trim().length > 100) {
       errs.nombre = 'El nombre no puede superar 100 caracteres'
+    }
+
+    if (!telefono.trim()) {
+      errs.telefono = 'El teléfono es obligatorio'
+    } else if (!/^9\d{8}$/.test(telefono.trim())) {
+      errs.telefono = 'Escribe un celular peruano de 9 dígitos que empiece con 9'
     }
 
     if (!correo.trim()) {
@@ -50,6 +62,15 @@ export default function Registro() {
       errs.confirmacion = 'La confirmación de contraseña es obligatoria'
     } else if (password !== confirmacion) {
       errs.confirmacion = 'Las contraseñas no coinciden.'
+    }
+
+    if (quieroVender) {
+      if (!nombreComercial.trim()) errs.nombreComercial = 'El nombre de tu tienda es obligatorio'
+      else if (nombreComercial.trim().length > 80) errs.nombreComercial = 'Máximo 80 caracteres'
+      if (!descripcionVendedor.trim()) errs.descripcionVendedor = 'Cuéntanos brevemente qué venderás'
+      else if (descripcionVendedor.trim().length > 500) errs.descripcionVendedor = 'Máximo 500 caracteres'
+      if (!/^9\d{8}$/.test(numeroYape.trim())) errs.numeroYape = 'El número Yape debe tener 9 dígitos y empezar con 9'
+      if (!confirmarNumeroYape) errs.confirmarNumeroYape = 'Confirma que el número puede recibir pagos por Yape'
     }
 
     return errs
@@ -86,7 +107,14 @@ export default function Registro() {
 
     let cuentaCreada = false
     try {
-      await registrar(nombre.trim(), correo.trim(), password, confirmacion)
+      await registrar({
+        nombre: nombre.trim(), telefono: telefono.trim(), correo: correo.trim(), password,
+        confirmacionPassword: confirmacion, quieroVender,
+        ...(quieroVender && {
+          nombreComercial: nombreComercial.trim(), descripcionVendedor: descripcionVendedor.trim(),
+          numeroYape: numeroYape.trim(), confirmarNumeroYape,
+        }),
+      })
       cuentaCreada = true
       const sesion = await login(correo.trim(), password)
       guardarSesion({ ...sesion, nombre: nombre.trim() })
@@ -138,6 +166,71 @@ export default function Registro() {
           />
           {errores.nombre && <span className="error">{errores.nombre}</span>}
         </div>
+
+        <div className="campo">
+          <label htmlFor="telefono">Celular de contacto *</label>
+          <input
+            id="telefono"
+            name="telefono"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            maxLength={9}
+            placeholder="987654321"
+            value={telefono}
+            onChange={handleChange(setTelefono, 'telefono')}
+          />
+          <small className="muted">Lo usaremos para coordinar tus pedidos.</small>
+          {errores.telefono && <span className="error">{errores.telefono}</span>}
+        </div>
+
+        <div className="registro-vender-opcion">
+          <label className="registro-check">
+            <input type="checkbox" checked={quieroVender} onChange={(e) => {
+              setQuieroVender(e.target.checked)
+              setNumeroYape(actual => actual || telefono.trim())
+              setErrores(actual => ({ ...actual, nombreComercial: undefined, descripcionVendedor: undefined, numeroYape: undefined, confirmarNumeroYape: undefined }))
+              setMensaje(null)
+            }} />
+            <span><strong>También quiero vender</strong><small>Usa esta misma cuenta para comprar y publicar productos.</small></span>
+          </label>
+        </div>
+
+        {quieroVender && <section className="registro-vendedor-datos" aria-labelledby="registro-vendedor-titulo">
+          <h3 id="registro-vendedor-titulo">Configura tu perfil de vendedor</h3>
+          <p>Podrás comprar y vender sin cerrar sesión ni abrir otra cuenta.</p>
+          <div className="campo">
+            <label htmlFor="nombre-comercial">Nombre de tu tienda *</label>
+            <input id="nombre-comercial" type="text" maxLength={80} autoComplete="organization"
+              placeholder="Ej. TecnoGrecia" value={nombreComercial}
+              onChange={handleChange(setNombreComercial, 'nombreComercial')} />
+            {errores.nombreComercial && <span className="error">{errores.nombreComercial}</span>}
+          </div>
+          <div className="campo">
+            <label htmlFor="descripcion-vendedor">¿Qué venderás? *</label>
+            <textarea id="descripcion-vendedor" maxLength={500} rows={3}
+              placeholder="Describe brevemente los productos de tu tienda" value={descripcionVendedor}
+              onChange={handleChange(setDescripcionVendedor, 'descripcionVendedor')} />
+            {errores.descripcionVendedor && <span className="error">{errores.descripcionVendedor}</span>}
+          </div>
+          <div className="campo">
+            <label htmlFor="numero-yape">Número para recibir pagos por Yape *</label>
+            <input id="numero-yape" type="tel" inputMode="numeric" maxLength={9}
+              placeholder="987654321" value={numeroYape}
+              onChange={handleChange(setNumeroYape, 'numeroYape')} />
+            <small className="muted">Puede ser el mismo celular de contacto. Se mostrará al comprador al pagar.</small>
+            {errores.numeroYape && <span className="error">{errores.numeroYape}</span>}
+          </div>
+          <label className="registro-check registro-check-yape">
+            <input type="checkbox" checked={confirmarNumeroYape} onChange={(e) => {
+              setConfirmarNumeroYape(e.target.checked)
+              setErrores(actual => ({ ...actual, confirmarNumeroYape: undefined }))
+            }} />
+            <span>Confirmo que este número está afiliado a Yape y puede recibir pagos.</span>
+          </label>
+          {errores.confirmarNumeroYape && <span className="error">{errores.confirmarNumeroYape}</span>}
+          <small className="muted registro-yape-aviso">La confirmación la haces tú; el sistema no consulta ni verifica directamente tu cuenta de Yape.</small>
+        </section>}
 
         <div className="campo">
           <label htmlFor="correo">Correo *</label>

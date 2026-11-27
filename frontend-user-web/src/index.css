@@ -780,6 +780,107 @@ button:disabled {
   margin: 40px auto;
 }
 
+.login-tarjeta:has(.registro-vendedor-datos) {
+  max-width: 620px;
+}
+
+.registro-vender-opcion,
+.registro-vendedor-datos,
+.perfil-vender-invitacion,
+.perfil-vendedor-activo {
+  border: 1px solid #dce7e1;
+  border-radius: 14px;
+  background: #f7faf8;
+}
+
+.registro-vender-opcion {
+  margin: 18px 0;
+  padding: 16px;
+}
+
+.registro-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.registro-check input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  flex: 0 0 auto;
+  accent-color: #1e5947;
+}
+
+.registro-check span { display: grid; gap: 3px; }
+.registro-check small { color: #68736e; font-weight: 400; }
+
+.registro-vendedor-datos {
+  margin: 18px 0;
+  padding: 20px;
+  background: #fbfcfb;
+}
+
+.registro-vendedor-datos h3,
+.perfil-formulario-vendedor h3,
+.perfil-vender-invitacion h3 {
+  margin: 0 0 6px;
+}
+
+.registro-vendedor-datos > p,
+.perfil-formulario-vendedor > p,
+.perfil-vender-invitacion p {
+  margin: 0 0 16px;
+  color: #68736e;
+}
+
+.registro-check-yape { margin: 12px 0 6px; }
+.registro-yape-aviso { display: block; margin-top: 8px; line-height: 1.45; }
+
+.perfil-vender-invitacion,
+.perfil-vendedor-activo {
+  margin-top: 24px;
+  padding: 20px;
+}
+
+.perfil-vender-invitacion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.perfil-vender-invitacion p { margin-bottom: 0; }
+.perfil-vendedor-activo { display: grid; gap: 4px; color: #1e5947; }
+.perfil-vendedor-activo span { color: #68736e; }
+.perfil-formulario-vendedor { margin-top: 20px; }
+
+.perfil-yape-formulario {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 20px;
+  border: 1px solid #dce7e1;
+  border-radius: 14px;
+  background: #fbfcfb;
+}
+
+.perfil-yape-formulario h3 { margin: 0 0 5px; }
+.perfil-yape-formulario p { margin: 0 0 8px; color: #68736e; }
+.perfil-yape-campo { display: flex; gap: 10px; }
+.perfil-yape-campo input { flex: 1; min-width: 0; }
+
+@media (max-width: 600px) {
+  .login-tarjeta:has(.registro-vendedor-datos) { max-width: none; }
+  .registro-vendedor-datos { padding: 16px; }
+  .perfil-vender-invitacion { align-items: stretch; flex-direction: column; }
+  .perfil-vender-invitacion .btn-primario { width: 100%; }
+  .perfil-yape-campo { align-items: stretch; flex-direction: column; }
+}
+
 /* ===== HU 08 - Tarjetas clickeables (búsqueda y Mis productos) ===== */
 .producto-enlace {
   display: block;

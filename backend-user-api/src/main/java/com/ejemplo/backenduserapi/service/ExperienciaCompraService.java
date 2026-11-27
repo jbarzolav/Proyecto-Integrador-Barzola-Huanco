@@ -188,7 +188,7 @@ public class ExperienciaCompraService {
     }
 
     private void exigirCliente(Usuario usuario) {
-        if (usuario == null || usuario.getRol() != Rol.CLIENTE) {
+        if (usuario == null || !usuario.getRol().puedeComprar()) {
             throw error(HttpStatus.FORBIDDEN, "Solo un cliente puede gestionar la experiencia de compra.");
         }
     }

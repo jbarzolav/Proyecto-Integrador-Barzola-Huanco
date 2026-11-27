@@ -38,6 +38,7 @@ public class AutorizacionInterceptor implements HandlerInterceptor {
                 || (ruta.startsWith("/api/pedidos/") && !consultaPagoCompartida)
                 || ruta.startsWith("/api/resenas/")) permiso = "COMPRAR";
         if (permiso == null && !ruta.equals("/api/auth/me") && !ruta.equals("/api/usuarios/me")
+                && !ruta.equals("/api/usuarios/me/vendedor")
                 && !ruta.equals("/api/usuarios/me/foto") && !ruta.equals("/api/conversaciones")
                 && !ruta.startsWith("/api/conversaciones/") && !ruta.startsWith("/api/notificaciones")
                 && !consultaPagoCompartida) return true;

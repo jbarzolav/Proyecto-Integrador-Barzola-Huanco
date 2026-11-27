@@ -189,7 +189,7 @@ public class PagoService {
         Pedido p = em.find(Pedido.class,id,LockModeType.PESSIMISTIC_WRITE);
         if (p==null) throw new ExperienciaCompraException(NOT_FOUND,"Pedido inexistente");
         if (p.getCodigoPedido()==null) throw new ExperienciaCompraException(CONFLICT,"Pedido sin checkout");
-        boolean comprador = p.getClienteId().equals(u.getId()) && u.getRol()==Rol.CLIENTE;
+        boolean comprador = p.getClienteId().equals(u.getId()) && u.getRol().puedeComprar();
         boolean vendedor = u.getRol()==Rol.VENDEDOR && (p.getVendedorId()!=null
                 ? p.getVendedorId().equals(u.getId())
                 : p.getDetalles().stream().anyMatch(d->u.getId().equals(d.getProducto().getVendedorId())));
@@ -199,7 +199,7 @@ public class PagoService {
     }
 
     private void exigirComprador(Pedido p, Usuario u) {
-        if (u.getRol()!=Rol.CLIENTE || !p.getClienteId().equals(u.getId()))
+        if (!u.getRol().puedeComprar() || !p.getClienteId().equals(u.getId()))
             throw new ExperienciaCompraException(FORBIDDEN,"Solo el comprador puede operar sobre su pago");
     }
 

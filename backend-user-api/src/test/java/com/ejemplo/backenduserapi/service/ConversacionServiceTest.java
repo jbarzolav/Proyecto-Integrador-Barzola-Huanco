@@ -89,8 +89,20 @@ class ConversacionServiceTest {
         assertEquals(cliente.getId(), respuesta.emisorId());
         assertEquals("Hola", respuesta.contenido());
     }
-    @Test void vendedorNoIniciaConsulta() {
-        assertEquals(403, assertThrows(AutorizacionException.class, () -> servicio.consultar(vendedor, 3L, "Hola")).getEstado().value());
+    @Test void vendedorNoPuedeConsultarseSuPropioProducto() {
+        assertEquals(409, assertThrows(AutorizacionException.class, () -> servicio.consultar(vendedor, 3L, "Hola")).getEstado().value());
+    }
+    @Test void vendedorPuedeConsultarComoCompradorAOtroVendedor() {
+        Usuario otroVendedor = usuario(3L, Rol.VENDEDOR);
+        producto.setVendedorId(3L);
+        when(usuarios.findById(3L)).thenReturn(Optional.of(otroVendedor));
+
+        servicio.consultar(vendedor, 3L, "Hola");
+
+        verify(conversaciones).save(any(Conversacion.class));
+        ArgumentCaptor<Mensaje> captor = ArgumentCaptor.forClass(Mensaje.class);
+        verify(mensajes).save(captor.capture());
+        assertSame(vendedor, captor.getValue().getEmisor());
     }
     @Test void conversacionInexistente() {
         assertEquals(404, assertThrows(AutorizacionException.class, () -> servicio.responder(vendedor, 99L, "Hola")).getEstado().value());

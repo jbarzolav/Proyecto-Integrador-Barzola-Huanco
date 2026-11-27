@@ -18,8 +18,8 @@ export async function login(correo, password) {
 
 // HU 26 - POST /api/auth/registro → { mensaje }
 // 201 si la cuenta se crea; 409 si el correo ya está registrado.
-export async function registrar(nombre, correo, password, confirmacionPassword) {
-  const { data } = await apiAuth.post('/registro', { nombre, correo, password, confirmacionPassword })
+export async function registrar(datos) {
+  const { data } = await apiAuth.post('/registro', datos)
   return data
 }
 
@@ -70,6 +70,22 @@ export function urlFotoPerfil(ruta) {
 // los campos habilitados (nombre, correo, teléfono).
 export async function actualizarPerfil(datos) {
   const { data } = await apiPermisos.patch('/usuarios/me', datos)
+  return data
+}
+
+// Activa las funciones de venta en la cuenta actual; mantiene el mismo token.
+export async function activarCuentaVendedor(datos) {
+  const { data } = await apiPermisos.post('/usuarios/me/vendedor', datos)
+  return data
+}
+
+export async function obtenerNumeroYape() {
+  const { data } = await apiPermisos.get('/vendedores/me/yape')
+  return data
+}
+
+export async function actualizarNumeroYape(numero) {
+  const { data } = await apiPermisos.put('/vendedores/me/yape', { numero })
   return data
 }
 

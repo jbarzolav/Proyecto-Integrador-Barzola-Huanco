@@ -39,7 +39,7 @@ public class ConversacionService {
     public int getLongitudMaxima() { return longitudMaxima; }
 
     public ConversacionResponse consultar(Usuario cliente, Long productoId, String texto) {
-        exigirRol(cliente, Rol.CLIENTE);
+        exigirComprar(cliente);
         String contenido = validarMensaje(texto);
         if (productoId == null || productoId <= 0) throw error(HttpStatus.BAD_REQUEST, "Producto obligatorio.");
         Producto producto = productos.buscarParaConsulta(productoId)
@@ -129,8 +129,9 @@ public class ConversacionService {
         if (usuario.getRol() != Rol.CLIENTE && usuario.getRol() != Rol.VENDEDOR)
             throw error(HttpStatus.FORBIDDEN, "Solo clientes y vendedores pueden consultar conversaciones.");
     }
-    private void exigirRol(Usuario usuario, Rol rol) {
-        if (usuario.getRol() != rol) throw error(HttpStatus.FORBIDDEN, "Esta operación requiere rol " + rol + ".");
+    private void exigirComprar(Usuario usuario) {
+        if (usuario == null || !usuario.getRol().puedeComprar())
+            throw error(HttpStatus.FORBIDDEN, "Esta operación requiere una cuenta habilitada para comprar.");
     }
     private AutorizacionException error(HttpStatus estado, String mensaje) { return new AutorizacionException(estado, mensaje); }
 }

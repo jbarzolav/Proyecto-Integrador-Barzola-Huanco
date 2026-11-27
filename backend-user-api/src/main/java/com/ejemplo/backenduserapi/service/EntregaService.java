@@ -23,8 +23,8 @@ public class EntregaService {
     protected Pedido participante(Long id, Usuario u) {
         Pedido p=em.find(Pedido.class,id);
         if(p==null) throw new ResponseStatusException(NOT_FOUND,"Pedido inexistente");
-        boolean comprador=p.getClienteId().equals(u.getId()) && u.getRol()==Rol.CLIENTE;
-        boolean vendedor=u.getRol()==Rol.VENDEDOR && (p.getVendedorId()!=null ? p.getVendedorId().equals(u.getId()) :
+        boolean comprador=p.getClienteId().equals(u.getId()) && u.getRol().puedeComprar();
+        boolean vendedor=u.getRol().puedeVender() && (p.getVendedorId()!=null ? p.getVendedorId().equals(u.getId()) :
                 p.getDetalles().stream().anyMatch(d->u.getId().equals(d.getProducto().getVendedorId())));
         if (!comprador && !vendedor) throw new ResponseStatusException(FORBIDDEN,"No participas en este pedido");
         return p;
@@ -54,7 +54,7 @@ public class EntregaService {
             pedidos = em.createQuery("from Pedido p where p.clienteId=:usuario and p.codigoPedido is not null order by p.fecha desc", Pedido.class)
                     .setParameter("usuario", u.getId()).getResultList();
         } else if (u.getRol() == Rol.VENDEDOR) {
-            pedidos = em.createQuery("select distinct p from Pedido p left join p.detalles d where p.codigoPedido is not null and (p.vendedorId=:usuario or d.producto.vendedorId=:usuario) order by p.fecha desc", Pedido.class)
+            pedidos = em.createQuery("select distinct p from Pedido p left join p.detalles d where p.codigoPedido is not null and (p.clienteId=:usuario or p.vendedorId=:usuario or d.producto.vendedorId=:usuario) order by p.fecha desc", Pedido.class)
                     .setParameter("usuario", u.getId()).getResultList();
         } else {
             throw new ResponseStatusException(FORBIDDEN,"Solo clientes y vendedores pueden consultar chats de entrega");
@@ -67,9 +67,10 @@ public class EntregaService {
                 .toList();
     }
     private boolean participa(Pedido p, Usuario u) {
-        if (u.getRol() == Rol.CLIENTE) return p.getClienteId().equals(u.getId());
-        return u.getRol() == Rol.VENDEDOR && (u.getId().equals(p.getVendedorId()) ||
+        boolean comprador = u.getRol().puedeComprar() && p.getClienteId().equals(u.getId());
+        boolean vendedor = u.getRol().puedeVender() && (u.getId().equals(p.getVendedorId()) ||
                 p.getDetalles().stream().anyMatch(d -> u.getId().equals(d.getProducto().getVendedorId())));
+        return comprador || vendedor;
     }
     private boolean chatHabilitado(Pedido p) {
         return "PAGADO".equals(p.getEstadoPago()) ||
@@ -78,15 +79,16 @@ public class EntregaService {
     private ResumenChat resumen(Pedido p, Usuario u) {
         Long vendedorId = p.getVendedorId() != null ? p.getVendedorId() : p.getDetalles().stream()
                 .map(d -> d.getProducto().getVendedorId()).filter(java.util.Objects::nonNull).findFirst().orElse(null);
-        Long contactoId = u.getRol() == Rol.CLIENTE ? vendedorId : p.getClienteId();
+        boolean compraPropia = u.getId().equals(p.getClienteId()) && u.getRol().puedeComprar();
+        Long contactoId = compraPropia ? vendedorId : p.getClienteId();
         Usuario contacto = contactoId == null ? null : em.find(Usuario.class, contactoId);
         var ultimo = em.createQuery("from MensajeEntrega m where m.pedido.id=:pedido order by m.id desc", MensajeEntrega.class)
                 .setParameter("pedido", p.getId()).setMaxResults(1).getResultList().stream().findFirst().orElse(null);
         List<String> productos = p.getDetalles().stream()
-                .filter(d -> u.getRol() != Rol.VENDEDOR || u.getId().equals(d.getProducto().getVendedorId()))
+                .filter(d -> compraPropia || u.getId().equals(d.getProducto().getVendedorId()))
                 .map(d -> d.getProducto().getNombre()).distinct().toList();
         java.math.BigDecimal total = p.getDetalles().stream()
-                .filter(d -> u.getRol() != Rol.VENDEDOR || u.getId().equals(d.getProducto().getVendedorId()))
+                .filter(d -> compraPropia || u.getId().equals(d.getProducto().getVendedorId()))
                 .map(DetallePedido::getSubtotal).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
         return new ResumenChat(p.getId(),p.getCodigoPedido(),nombreVisible(contacto),p.getEstadoPago(),p.getMetodoPago(),total,
                 productos,ultimo == null ? null : ultimo.getTexto(),ultimo == null ? null : ultimo.getFecha(),

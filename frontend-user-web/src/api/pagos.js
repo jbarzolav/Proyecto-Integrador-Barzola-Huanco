@@ -21,11 +21,6 @@ export async function iniciarCheckout(vendedorId, itemIds, metodoPago) {
   return data
 }
 
-export async function consultarCheckout(idPedido) {
-  const { data } = await checkoutApi.get(`/${idPedido}`)
-  return data
-}
-
 export async function reintentarCheckout(idPedido) {
   const { data } = await checkoutApi.post(`/${idPedido}/reintentar`)
   return data

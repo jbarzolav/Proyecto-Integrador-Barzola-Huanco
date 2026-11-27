@@ -3,6 +3,8 @@ package com.ejemplo.backenduserapi.controller;
 import com.ejemplo.backenduserapi.entity.Rol;
 import com.ejemplo.backenduserapi.entity.Usuario;
 import com.ejemplo.backenduserapi.repository.UsuarioRepository;
+import com.ejemplo.backenduserapi.repository.PerfilVendedorRepository;
+import com.ejemplo.backenduserapi.repository.YapeVendedorRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -26,8 +28,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * Prueba el endpoint real sobre H2 (el runner demo sigue creando su
  * cuenta): 201 sin token, 400 por validaciones y 409 con correo
- * duplicado. Comprueba además que la contraseña queda como hash BCrypt
- * y que el rol siempre es CLIENTE.
+ * duplicado. Comprueba además que la contraseña queda como hash BCrypt,
+ * que el registro simple compra y que la opción de vendedor crea el perfil y Yape.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -44,8 +46,14 @@ class RegistroControllerTest {
     @Autowired
     private PasswordEncoder encoder;
 
+    @Autowired
+    private PerfilVendedorRepository perfilesVendedor;
+
+    @Autowired
+    private YapeVendedorRepository numerosYape;
+
     private String cuerpo(String correo, String password, String confirmacion) {
-        return "{\"nombre\":\"Nombre de prueba\",\"correo\":\"" + correo + "\",\"password\":\"" + password
+        return "{\"nombre\":\"Nombre de prueba\",\"telefono\":\"987654321\",\"correo\":\"" + correo + "\",\"password\":\"" + password
                 + "\",\"confirmacionPassword\":\"" + confirmacion + "\"}";
     }
 
@@ -86,6 +94,26 @@ class RegistroControllerTest {
     }
 
     @Test
+    void registroConOpcionVendedorCreaCuentaUnicaPerfilComercialYNumeroYape() throws Exception {
+        String cuerpo = "{\"nombre\":\"Vendedora de prueba\",\"telefono\":\"987654321\","
+                + "\"correo\":\"vendedora-nueva@pulgatec.com\",\"password\":\"Clave123*\","
+                + "\"confirmacionPassword\":\"Clave123*\",\"quieroVender\":true,"
+                + "\"nombreComercial\":\"Tienda de prueba\",\"descripcionVendedor\":\"Accesorios\","
+                + "\"numeroYape\":\"912345678\",\"confirmarNumeroYape\":true}";
+
+        mockMvc.perform(post(REGISTRO).contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+                .andExpect(status().isCreated());
+
+        Usuario usuario = usuarios.findByCorreoIgnoreCase("vendedora-nueva@pulgatec.com").orElseThrow();
+        assertEquals(Rol.VENDEDOR, usuario.getRol());
+        assertTrue(usuario.getRol().puedeComprar());
+        assertTrue(usuario.getRol().puedeVender());
+        assertEquals("987654321", usuario.getTelefono());
+        assertEquals("Tienda de prueba", perfilesVendedor.findByUsuarioId(usuario.getId()).orElseThrow().getNombreComercial());
+        assertEquals("912345678", numerosYape.findById(usuario.getId()).orElseThrow().getNumero());
+    }
+
+    @Test
     void laRespuestaNuncaExponeLaContrasenaNiElHash() throws Exception {
         mockMvc.perform(post(REGISTRO)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -101,7 +129,7 @@ class RegistroControllerTest {
     // ============================================================
     @Test
     void noPermiteAsignarAdministradorDesdeElCuerpo() throws Exception {
-        String conRol = "{\"nombre\":\"Intento Admin\",\"correo\":\"intento-admin@pulgatec.com\",\"password\":\"Clave123*\","
+        String conRol = "{\"nombre\":\"Intento Admin\",\"telefono\":\"987654321\",\"correo\":\"intento-admin@pulgatec.com\",\"password\":\"Clave123*\","
                 + "\"confirmacionPassword\":\"Clave123*\",\"rol\":\"ADMINISTRADOR\"}";
 
         mockMvc.perform(post(REGISTRO)

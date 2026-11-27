@@ -28,6 +28,8 @@ class AutorizacionControllerTest {
     @Autowired private MockMvc mvc;
     @Autowired private ObjectMapper mapper;
     @Autowired private UsuarioRepository usuarios;
+    @Autowired private PerfilVendedorRepository perfilesVendedor;
+    @Autowired private YapeVendedorRepository yapeVendedores;
     @Autowired private ProductoRepository productos;
     @Autowired private CarritoRepository carritos;
     @Autowired private ItemCarritoRepository items;
@@ -76,7 +78,7 @@ class AutorizacionControllerTest {
     void administradorAsignaRolYDevuelvePermisosSinPassword() throws Exception {
         asignar(token(admin), cliente.getId(), "VENDEDOR").andExpect(status().isOk())
                 .andExpect(jsonPath("$.rol").value("VENDEDOR"))
-                .andExpect(jsonPath("$.permisos[0]").value("GESTIONAR_PRODUCTOS"))
+                .andExpect(jsonPath("$.permisos", org.hamcrest.Matchers.hasItems("GESTIONAR_PRODUCTOS", "COMPRAR")))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist())
                 .andExpect(jsonPath("$.password").doesNotExist());
         assertEquals(Rol.VENDEDOR, usuarios.findById(cliente.getId()).orElseThrow().getRol());
@@ -149,11 +151,42 @@ class AutorizacionControllerTest {
     }
 
     @Test
-    void clienteNoPuedePublicarYVendedorNoPuedeComprar() throws Exception {
+    void clienteNoPuedePublicarYVendedorTambienPuedeComprar() throws Exception {
         mvc.perform(post("/api/productos").header("Authorization", "Bearer " + token(cliente))
                 .contentType(MediaType.APPLICATION_JSON).content("{}" )).andExpect(status().isForbidden());
         mvc.perform(get("/api/carrito/items").header("Authorization", "Bearer " + token(vendedor)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void clientePuedeActivarVentasSinCambiarDeCuentaNiDeSesion() throws Exception {
+        String sesion = token(cliente);
+        String solicitud = "{\"nombreComercial\":\"Tienda de cliente\",\"descripcion\":\"Accesorios\","
+                + "\"telefono\":\"987654321\",\"numeroYape\":\"912345678\",\"confirmarNumeroYape\":true}";
+
+        mvc.perform(post("/api/usuarios/me/vendedor").header("Authorization", "Bearer " + sesion)
+                        .contentType(MediaType.APPLICATION_JSON).content(solicitud))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rol").value("VENDEDOR"))
+                .andExpect(jsonPath("$.permisos", org.hamcrest.Matchers.hasItems("COMPRAR", "GESTIONAR_PRODUCTOS")));
+
+        Usuario actualizado = usuarios.findById(cliente.getId()).orElseThrow();
+        assertEquals(Rol.VENDEDOR, actualizado.getRol());
+        assertEquals("987654321", actualizado.getTelefono());
+        assertEquals("Tienda de cliente", getPerfilVendedor(actualizado.getId()).getNombreComercial());
+        assertEquals("912345678", getNumeroYape(actualizado.getId()));
+
+        // El mismo token sirve para comprar después de activar ventas.
+        mvc.perform(get("/api/carrito/items").header("Authorization", "Bearer " + sesion))
+                .andExpect(status().isOk());
+    }
+
+    private com.ejemplo.backenduserapi.entity.PerfilVendedor getPerfilVendedor(Long usuarioId) {
+        return perfilesVendedor.findByUsuarioId(usuarioId).orElseThrow();
+    }
+
+    private String getNumeroYape(Long usuarioId) {
+        return yapeVendedores.findById(usuarioId).orElseThrow().getNumero();
     }
 
     @Test

@@ -1,9 +1,11 @@
 package com.ejemplo.backenduserapi.controller;
 
 import com.ejemplo.backenduserapi.dto.ActualizarPerfilRequest;
+import com.ejemplo.backenduserapi.dto.ActivarVendedorRequest;
 import com.ejemplo.backenduserapi.dto.PerfilUsuarioResponse;
 import com.ejemplo.backenduserapi.entity.Usuario;
 import com.ejemplo.backenduserapi.service.PerfilService;
+import com.ejemplo.backenduserapi.service.ActivarVendedorService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,9 +32,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class UsuarioController {
 
     private final PerfilService perfiles;
+    private final ActivarVendedorService activarVendedor;
 
-    public UsuarioController(PerfilService perfiles) {
+    public UsuarioController(PerfilService perfiles, ActivarVendedorService activarVendedor) {
         this.perfiles = perfiles;
+        this.activarVendedor = activarVendedor;
     }
 
     // HU 27 - GET /api/usuarios/me: 200 con los datos de la sesión; 401 sin sesión.
@@ -46,5 +50,13 @@ public class UsuarioController {
     public PerfilUsuarioResponse actualizarPerfil(@RequestAttribute("usuarioSesion") Usuario usuario,
                                                   @Valid @RequestBody ActualizarPerfilRequest solicitud) {
         return perfiles.actualizar(usuario, solicitud);
+    }
+
+    // Activa ventas sobre la misma cuenta y conserva la sesión iniciada.
+    @org.springframework.web.bind.annotation.PostMapping("/me/vendedor")
+    public com.ejemplo.backenduserapi.dto.UsuarioRolResponse activarVenta(
+            @RequestAttribute("usuarioSesion") Usuario usuario,
+            @Valid @RequestBody ActivarVendedorRequest solicitud) {
+        return activarVendedor.activar(usuario, solicitud);
     }
 }

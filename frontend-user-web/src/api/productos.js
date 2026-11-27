@@ -38,7 +38,7 @@ const apiResenasPropias = axios.create({
 const apiChatbot = axios.create({
   baseURL: `${API_URL}/api/chatbot`,
   headers: { 'Content-Type': 'application/json' },
-  timeout: 10000,
+  timeout: 35000,
 })
 
 // Servicio de recomendaciones por búsqueda (HU 20)

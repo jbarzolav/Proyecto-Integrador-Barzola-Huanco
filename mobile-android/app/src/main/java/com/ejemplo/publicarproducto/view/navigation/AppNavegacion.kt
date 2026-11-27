@@ -55,8 +55,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.platform.LocalContext
 import com.ejemplo.publicarproducto.model.UsuarioRolResponse
+import com.ejemplo.publicarproducto.model.di.ProveedorDatos
 import com.ejemplo.publicarproducto.view.AdministrarRolesScreen
 import com.ejemplo.publicarproducto.view.AuditoriaScreen
 import com.ejemplo.publicarproducto.view.BandejaNotificacionesScreen
@@ -79,6 +82,9 @@ import com.ejemplo.publicarproducto.view.UmbralesStockScreen
 import com.ejemplo.publicarproducto.viewmodel.AvisosConversacionViewModel
 import com.ejemplo.publicarproducto.viewmodel.SesionViewModel
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
 /**
  * Navegación principal de la aplicación (usuario con sesión iniciada).
@@ -159,6 +165,31 @@ fun AppNavegacion(
     // sondeo se cancela: así no se hacen peticiones HTTP cada 15 s con la
     // aplicación oculta.
     val ownerCicloVida = LocalLifecycleOwner.current
+
+    // Mantiene los avisos nativos al día mientras PulgaTec está visible.
+    // Al pasar a segundo plano se cancela y queda el worker periódico, que
+    // respeta las restricciones de batería de Android.
+    LaunchedEffect(usuario.id, ownerCicloVida.lifecycle) {
+        ownerCicloVida.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (isActive) {
+                try {
+                    ProveedorDatos.actual.notificaciones.refrescar(
+                        usuarioId = usuario.id,
+                        tipo = null,
+                        estado = null,
+                        desde = null,
+                        hasta = null,
+                        pagina = 0
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // No bloquear la navegación si el servidor no responde.
+                }
+                delay(INTERVALO_AVISOS_PRIMER_PLANO_MS)
+            }
+        }
+    }
 
     // R1 - El coordinador aplica la regla de arbitraje.
     //
@@ -523,6 +554,8 @@ fun AppNavegacion(
         }
     }
 }
+
+private const val INTERVALO_AVISOS_PRIMER_PLANO_MS = 60_000L
 
 
 

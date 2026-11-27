@@ -22,25 +22,25 @@ object NotificacionesSistema {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val canal = NotificationChannel(
             CANAL,
-            "Avisos de PulgaTec",
+            "Pedidos, ventas y mensajes",
             NotificationManager.IMPORTANCE_DEFAULT
-        ).apply { description = "Novedades de pedidos, mensajes y publicaciones" }
+        ).apply { description = "Avisos sobre tus compras, ventas, conversaciones y productos" }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(canal)
     }
 
     /** La primera sincronización establece la línea base y no muestra avisos antiguos. */
     fun publicarNuevas(context: Context, usuarioId: Long, avisos: List<NotificacionResponse>) {
-        if (usuarioId <= 0L || avisos.isEmpty()) return
+        if (usuarioId <= 0L) return
         crearCanal(context)
         val preferencias = context.getSharedPreferences(PREFERENCIAS, Context.MODE_PRIVATE)
         val clave = "ultimo_id_$usuarioId"
         val ultimoId = preferencias.getLong(clave, -1L)
         val ids = avisos.mapNotNull { it.idNotificacion }.filter { it > 0L }
-        if (ids.isEmpty()) return
         if (ultimoId < 0L) {
             preferencias.edit().putLong(clave, ids.maxOrNull() ?: 0L).apply()
             return
         }
+        if (avisos.isEmpty() || ids.isEmpty()) return
 
         val nuevos = avisos.filter { aviso ->
             val id = aviso.idNotificacion ?: return@filter false
@@ -51,7 +51,8 @@ object NotificacionesSistema {
                 context, Manifest.permission.POST_NOTIFICATIONS
             ) != PackageManager.PERMISSION_GRANTED
         ) {
-            preferencias.edit().putLong(clave, maxOf(ultimoId, ids.maxOrNull() ?: ultimoId)).apply()
+            // Conserva el cursor para que los avisos nuevos pendientes puedan
+            // entregarse si el usuario concede el permiso más adelante.
             return
         }
 
@@ -66,12 +67,12 @@ object NotificacionesSistema {
         val manager = NotificationManagerCompat.from(context)
         nuevos.takeLast(5).forEach { aviso ->
             val id = aviso.idNotificacion ?: return@forEach
-            val titulo = titulo(aviso.tipo)
+            val texto = textoPara(aviso)
             val notificacion = NotificationCompat.Builder(context, CANAL)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle(titulo)
-                .setContentText(aviso.resumen?.takeIf(String::isNotBlank) ?: "Tienes una novedad en PulgaTec.")
-                .setStyle(NotificationCompat.BigTextStyle().bigText(aviso.resumen ?: titulo))
+                .setContentTitle(texto.titulo)
+                .setContentText(texto.mensaje)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(texto.mensaje))
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -81,11 +82,85 @@ object NotificacionesSistema {
         preferencias.edit().putLong(clave, maxOf(ultimoId, ids.maxOrNull() ?: ultimoId)).apply()
     }
 
-    private fun titulo(tipo: String?): String = when (tipo?.uppercase()) {
-        "NUEVA_COMPRA" -> "Nueva compra"
-        "CAMBIO_ESTADO_PEDIDO" -> "Actualización de pedido"
-        "NUEVO_MENSAJE" -> "Nuevo mensaje"
-        "STOCK_BAJO" -> "Stock bajo"
-        else -> "Aviso de PulgaTec"
+    private data class TextoNotificacion(val titulo: String, val mensaje: String)
+
+    /** Traduce los eventos del backend a mensajes claros para quien los recibe. */
+    private fun textoPara(aviso: NotificacionResponse): TextoNotificacion {
+        val resumen = aviso.resumen.orEmpty()
+        val numeroPedido = aviso.idPedido?.let { "N.º $it" }
+
+        return when (aviso.tipo?.uppercase()) {
+            "NUEVA_COMPRA" -> TextoNotificacion(
+                titulo = "¡Tienes una nueva venta!",
+                mensaje = numeroPedido?.let { "Te llegó el pedido $it. Revisa los productos y coordina la entrega." }
+                    ?: "Te llegó un pedido nuevo. Revisa tus ventas para ver los productos."
+            )
+
+            "CAMBIO_ESTADO_PEDIDO" -> {
+                val estado = Regex("""cambió a\s+(.+?)(?:\.|$)""", RegexOption.IGNORE_CASE)
+                    .find(resumen)?.groupValues?.getOrNull(1)?.estadoAmigable()
+                val pedido = numeroPedido ?: "Tu pedido"
+                when (estado) {
+                    "Registrado" -> TextoNotificacion(
+                        "¡Compra recibida!", "$pedido fue recibido. El vendedor lo revisará pronto."
+                    )
+                    "En proceso" -> TextoNotificacion(
+                        "¡Tu pedido avanza!", "El vendedor ya está preparando $pedido."
+                    )
+                    "Entregado" -> TextoNotificacion(
+                        "Pedido entregado", "$pedido figura como entregado. ¡Esperamos que lo disfrutes!"
+                    )
+                    "Cancelado" -> TextoNotificacion(
+                        "Pedido cancelado", "$pedido fue cancelado. Abre PulgaTec para ver los detalles."
+                    )
+                    else -> TextoNotificacion(
+                        "Hay novedades en tu compra", "Tu pedido tiene una actualización. Entra a PulgaTec para conocerla."
+                    )
+                }
+            }
+
+            "NUEVO_MENSAJE" -> if (resumen.contains("vendedor", ignoreCase = true)) {
+                TextoNotificacion(
+                    "¡Te respondieron una consulta!",
+                    "El vendedor ya respondió tu pregunta. Entra al chat para continuar."
+                )
+            } else {
+                TextoNotificacion(
+                    "Tienes un mensaje de un cliente",
+                    "Un cliente te escribió por uno de tus productos. Entra a Consultas para responder."
+                )
+            }
+
+            "STOCK_BAJO" -> {
+                val detalle = Regex(
+                    """Stock bajo en ["“](.+?)["”]: quedan (\d+) unidades""",
+                    RegexOption.IGNORE_CASE
+                )
+                    .find(resumen)
+                val producto = detalle?.groupValues?.getOrNull(1)
+                val cantidad = detalle?.groupValues?.getOrNull(2)
+                TextoNotificacion(
+                    titulo = "Revisa el stock de tu producto",
+                    mensaje = if (producto != null && cantidad != null) {
+                        "A $producto le quedan $cantidad unidades. Revisa tu publicación y repón cuando puedas."
+                    } else {
+                        "Uno de tus productos tiene pocas unidades. Revisa tu inventario en PulgaTec."
+                    }
+                )
+            }
+
+            else -> TextoNotificacion(
+                "Tienes una novedad en PulgaTec",
+                "Abre la app para ver la actualización de tus compras, ventas o productos."
+            )
+        }
+    }
+
+    private fun String.estadoAmigable(): String = when (trim().uppercase()) {
+        "REGISTRADO" -> "Registrado"
+        "EN PROCESO", "EN_PROCESO" -> "En proceso"
+        "ENTREGADO" -> "Entregado"
+        "CANCELADO" -> "Cancelado"
+        else -> trim()
     }
 }

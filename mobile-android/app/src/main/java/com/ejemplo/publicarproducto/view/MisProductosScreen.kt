@@ -71,8 +71,10 @@ import com.ejemplo.publicarproducto.view.theme.GrisTexto
 import com.ejemplo.publicarproducto.view.theme.RojoErrorFondo
 import com.ejemplo.publicarproducto.view.theme.RojoTextoOscuro
 import com.ejemplo.publicarproducto.view.theme.VerdeExitoFondo
-import com.ejemplo.publicarproducto.view.theme.VerdePrecio
+import com.ejemplo.publicarproducto.view.theme.PrecioPulgaTec
+import com.ejemplo.publicarproducto.view.theme.VerdeExito
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
+import com.ejemplo.publicarproducto.view.theme.CoralPulgaTecVivo
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
 
@@ -137,11 +139,11 @@ fun MisProductosScreen(
                 }
             }
 
-            Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = RojoPulgaTecOscuro),
+            Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = RojoPulgaTecOscuro),
                 modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Surface(shape = RoundedCornerShape(20.dp), color = RojoPulgaTec, modifier = Modifier.size(56.dp)) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(shape = RoundedCornerShape(20.dp), color = CoralPulgaTecVivo, modifier = Modifier.size(46.dp)) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(Icons.Default.Inventory2, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
                         }
@@ -254,7 +256,7 @@ private fun ResumenProducto(titulo: String, valor: String, modifier: Modifier, f
 @Composable
 private fun InsigniaEstado(estado: String) {
     val (fondo, texto) = when (estado.uppercase()) {
-        "DISPONIBLE" -> VerdeExitoFondo to VerdePrecio
+        "DISPONIBLE" -> VerdeExitoFondo to VerdeExito
         "AGOTADO" -> AmbarFondo to AmbarTexto
         "RETIRADO" -> RojoErrorFondo to RojoTextoOscuro
         else -> GrisTarjeta to GrisTexto
@@ -373,7 +375,7 @@ private fun ProductoItem(
                 color = RojoPulgaTecOscuro, maxLines = 2, overflow = TextOverflow.Ellipsis, minLines = 2)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("S/ ${producto.precio ?: "0.00"}", style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold, color = VerdePrecio, modifier = Modifier.weight(1f))
+                    fontWeight = FontWeight.Bold, color = PrecioPulgaTec, modifier = Modifier.weight(1f))
                 Text("Stock ${producto.stock ?: 0}", style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

@@ -54,45 +54,49 @@ fun CoordinarEntrega(id: Long, vendedor: Boolean) {
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Cabecera destacada en color de contenedor
+                // El comprador ya ve el número y el total en su resumen: aquí solo necesita
+                // entender cómo pagó y qué sigue con la entrega. El vendedor conserva sus datos operativos.
                 Surface(
                     color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Pedido #${pago.codigoPedido}",
-                                fontWeight = FontWeight.Bold,
+                    if (vendedor) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Pedido #${pago.codigoPedido}", fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                pago.metodoPago?.let {
+                                    Text("Método: ${if (it == "EFECTIVO") "Efectivo" else "Yape"} · ${pago.moneda} ${pago.total}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                }
+                            }
+                            Text(pago.estadoPago.orEmpty(), fontWeight = FontWeight.Bold, fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.primary)
+                        }
+                    } else {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Pago y entrega", fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer)
+                            Text(
+                                "${if (pago.metodoPago == "EFECTIVO") "Efectivo" else "Yape"} · ${estadoPagoVisible(pago.estadoPago)}",
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
-                            pago.metodoPago?.let {
-                                Text(
-                                    text = "Método: ${if (it == "EFECTIVO") "Efectivo" else "Yape"} · ${pago.moneda} ${pago.total}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                            }
                         }
-                        Text(
-                            text = pago.estadoPago.orEmpty(),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.primary
-                        )
                     }
                 }
 
                 pago.estadoReembolso?.let {
-                    Text("Reembolso: $it · ${pago.moneda} ${pago.total}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    Text("Devolución: ${if (it == "EN_TRAMITE") "En trámite" else it.lowercase().replace('_', ' ')}",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
 
                 // Vendedor: cobra (Yape confirmado o efectivo entregado)
@@ -211,7 +215,7 @@ fun CoordinarEntrega(id: Long, vendedor: Boolean) {
                     ) {
                         Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Chat y punto de encuentro")
+                        Text(if (vendedor) "Chat y punto de encuentro" else "Coordinar entrega")
                     }
                 }
             }
@@ -228,4 +232,12 @@ fun CoordinarEntrega(id: Long, vendedor: Boolean) {
     }
 
     if (abierto) ChatEntregaScreen(id, vendedor, vm, onCerrar = { abierto = false })
+}
+
+private fun estadoPagoVisible(estado: String?): String = when (estado) {
+    "PAGADO" -> "Pago confirmado"
+    "PENDIENTE_YAPE" -> "Pago Yape pendiente de confirmar"
+    "PENDIENTE_EFECTIVO" -> "Pago al recibir el producto"
+    "CANCELADO" -> "Pago cancelado"
+    else -> "Estado del pago pendiente"
 }

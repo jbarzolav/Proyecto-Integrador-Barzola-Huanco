@@ -6,6 +6,8 @@ import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import java.util.concurrent.TimeUnit
@@ -27,6 +29,7 @@ object ProgramadorSincronizacion {
     const val ETIQUETA = "sincronizacion"
 
     private const val PREFIJO = "pulgatec-sincronizacion-"
+    private const val PREFIJO_AVISOS = "pulgatec-notificaciones-"
 
     /** Nombre único del trabajo de un usuario. */
     fun nombreTrabajo(usuarioId: Long): String = "$PREFIJO$usuarioId"
@@ -63,4 +66,25 @@ object ProgramadorSincronizacion {
         WorkManager.getInstance(context.applicationContext)
             .cancelUniqueWork(nombreTrabajo(usuarioId))
     }
+
+    /** Consulta periódicamente la bandeja para entregar avisos aunque la app esté cerrada. */
+    fun programarAvisos(context: Context, usuarioId: Long) {
+        if (usuarioId <= 0L) return
+        val solicitud = PeriodicWorkRequestBuilder<NotificacionesWorker>(15, TimeUnit.MINUTES)
+            .setInputData(workDataOf(CLAVE_USUARIO_ID to usuarioId))
+            .setConstraints(
+                Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+            )
+            .build()
+        WorkManager.getInstance(context.applicationContext).enqueueUniquePeriodicWork(
+            nombreTrabajoAvisos(usuarioId), ExistingPeriodicWorkPolicy.UPDATE, solicitud
+        )
+    }
+
+    fun cancelarAvisos(context: Context, usuarioId: Long) {
+        if (usuarioId <= 0L) return
+        WorkManager.getInstance(context.applicationContext).cancelUniqueWork(nombreTrabajoAvisos(usuarioId))
+    }
+
+    private fun nombreTrabajoAvisos(usuarioId: Long) = "$PREFIJO_AVISOS$usuarioId"
 }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -35,7 +36,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,7 +70,7 @@ import com.ejemplo.publicarproducto.view.theme.AmbarTexto
 import com.ejemplo.publicarproducto.view.theme.RojoErrorFondo
 import com.ejemplo.publicarproducto.view.theme.RojoTextoOscuro
 import com.ejemplo.publicarproducto.view.theme.VerdeExitoFondo
-import com.ejemplo.publicarproducto.view.theme.VerdePrecio
+import com.ejemplo.publicarproducto.view.theme.VerdeExito
 import com.ejemplo.publicarproducto.view.theme.FondoNeutro
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
@@ -104,34 +104,6 @@ fun DetalleProductoScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = FondoNeutro,
-        topBar = {
-            TopAppBar(
-                title = { Text("Detalle del producto", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onVolver) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver")
-                    }
-                },
-                actions = {
-                    disponibilidad?.let { disp ->
-                        val esDisponibleReal = disp.disponible && (disp.stock > 0) && disp.estado != "AGOTADO" && disp.estado != "RETIRADO" && disp.estado != "INACTIVO"
-                        val textoEstado = when {
-                            disp.estado == "RETIRADO" -> "RETIRADO"
-                            disp.estado == "INACTIVO" -> "INACTIVO"
-                            !esDisponibleReal || disp.stock <= 0 || disp.estado == "AGOTADO" -> "AGOTADO"
-                            else -> "DISPONIBLE"
-                        }
-                        EstadoBadge(estado = textoEstado)
-                    }
-                },
-                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
-                    containerColor = RojoPulgaTecOscuro,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White,
-                    actionIconContentColor = Color.White
-                )
-            )
-        },
         bottomBar = {
             if (mostrarFooter && producto != null && disponibilidad != null) {
                 Surface(
@@ -142,7 +114,7 @@ fun DetalleProductoScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         // HU 11 - selector numérico de cantidad (- / +)
@@ -216,7 +188,7 @@ fun DetalleProductoScreen(
                             ) {
                                 Text(
                                     text = mensaje,
-                                    color = VerdePrecio,
+                                    color = VerdeExito,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.padding(8.dp)
                                 )
@@ -290,7 +262,8 @@ fun DetalleProductoScreen(
                             producto = producto,
                             disponibilidad = disponibilidad,
                             viewModel = viewModel,
-                            puedeComprar = puedeComprar
+                            puedeComprar = puedeComprar,
+                            onVolver = onVolver
                         )
                         if (puedeComprar && disponibilidad.estado in setOf("DISPONIBLE", "AGOTADO")) {
                             ConsultaProducto(productoId)
@@ -307,7 +280,8 @@ private fun DetalleContenido(
     producto: ProductoResponse,
     disponibilidad: DisponibilidadProductoResponse,
     viewModel: DetalleProductoViewModel,
-    puedeComprar: Boolean = false
+    puedeComprar: Boolean = false,
+    onVolver: () -> Unit
 ) {
     val imagenes = remember(producto.id, producto.imagenUrl, producto.imagenes) {
         (producto.imagenes.orEmpty().ifEmpty { listOfNotNull(producto.imagenUrl) })
@@ -333,6 +307,7 @@ private fun DetalleContenido(
                     modifier = Modifier.fillMaxSize()
                 )
             }
+            BotonVolverDetalle(onVolver, Modifier.align(Alignment.TopStart).padding(10.dp))
             if (imagenes.size > 1) {
                 Text(
                     "${pagerState.currentPage + 1}/${imagenes.size}",
@@ -414,6 +389,7 @@ private fun DetalleContenido(
                 .background(RojoPulgaTecSuave),
             contentAlignment = Alignment.Center
         ) {
+            BotonVolverDetalle(onVolver, Modifier.align(Alignment.TopStart).padding(10.dp))
             Text(
                 text = "Sin imagen disponible",
                 color = RojoPulgaTecOscuro.copy(alpha = 0.72f),
@@ -567,6 +543,24 @@ private fun DetalleContenido(
 }
 
 @Composable
+private fun BotonVolverDetalle(onVolver: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = Color.White.copy(alpha = 0.94f),
+        shadowElevation = 4.dp
+    ) {
+        IconButton(onClick = onVolver, modifier = Modifier.width(44.dp).height(44.dp)) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Volver",
+                tint = RojoPulgaTecOscuro
+            )
+        }
+    }
+}
+
+@Composable
 private fun ResumenCalificacionesVendedor(viewModel: DetalleProductoViewModel) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
@@ -683,7 +677,7 @@ private fun FilaDetalle(etiqueta: String, valor: String) {
 @Composable
 private fun EstadoBadge(estado: String) {
     val (colorFondo, colorTexto) = when (estado.uppercase()) {
-        "DISPONIBLE" -> VerdeExitoFondo to VerdePrecio
+        "DISPONIBLE" -> VerdeExitoFondo to VerdeExito
         "AGOTADO" -> AmbarFondo to AmbarTexto
         "RETIRADO" -> RojoErrorFondo to RojoTextoOscuro
         else -> MaterialTheme.colorScheme.outlineVariant to MaterialTheme.colorScheme.onSurface

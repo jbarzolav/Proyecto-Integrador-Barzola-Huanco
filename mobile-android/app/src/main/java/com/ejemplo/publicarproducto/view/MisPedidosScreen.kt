@@ -49,6 +49,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ejemplo.publicarproducto.model.PedidoResponse
 import com.ejemplo.publicarproducto.view.theme.FondoNeutro
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
+import com.ejemplo.publicarproducto.view.theme.CoralPulgaTecVivo
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
 
@@ -84,11 +85,11 @@ fun MisPedidosScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Card(shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = RojoPulgaTecOscuro),
+        Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = RojoPulgaTecOscuro),
             modifier = Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Surface(shape = RoundedCornerShape(18.dp), color = RojoPulgaTec, modifier = Modifier.size(54.dp)) {
+            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(shape = RoundedCornerShape(18.dp), color = CoralPulgaTecVivo, modifier = Modifier.size(44.dp)) {
                     androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
                         Text("P", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleLarge)

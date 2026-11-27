@@ -12,8 +12,8 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Tema visual de PulgaTec (rediseño UI/UX).
- * Toda la app usa MaterialTheme.colorScheme / shapes / typography:
- * ninguna pantalla debe volver a hardcodear colores hexadecimales.
+ * Los colores de marca y sus variantes viven en Color.kt; las pantallas
+ * reutilizan estos tokens para conservar contraste y consistencia.
  */
 private val EsquemaPulgaTec = lightColorScheme(
     primary = RojoPulgaTec,
@@ -22,12 +22,12 @@ private val EsquemaPulgaTec = lightColorScheme(
     onPrimaryContainer = RojoPulgaTecOscuro,
     secondary = RojoPulgaTecOscuro,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFF3E5EF),
+    secondaryContainer = RosaCiruelaSuave,
     onSecondaryContainer = RojoPulgaTecOscuro,
-    tertiary = Color(0xFFFF8A68),
-    onTertiary = Color(0xFF351329),
-    tertiaryContainer = Color(0xFFFFE5DE),
-    onTertiaryContainer = Color(0xFF650038),
+    tertiary = CoralPulgaTecMedio,
+    onTertiary = TextoPrincipal,
+    tertiaryContainer = RojoPulgaTecSuave,
+    onTertiaryContainer = RojoPulgaTecOscuro,
     background = FondoNeutro,
     onBackground = TextoPrincipal,
     surface = GrisTarjeta,

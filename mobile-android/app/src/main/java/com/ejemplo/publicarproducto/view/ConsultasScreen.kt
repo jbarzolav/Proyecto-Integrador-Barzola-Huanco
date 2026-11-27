@@ -39,6 +39,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import coil.compose.AsyncImage
 import com.ejemplo.publicarproducto.model.remote.ConfiguracionServidor
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
+import com.ejemplo.publicarproducto.view.theme.CoralPulgaTecVivo
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
 
@@ -133,7 +134,8 @@ fun ConsultasScreen(
     esVendedor: Boolean,
     modifier: Modifier = Modifier,
     onVerProducto: (Long) -> Unit = {},
-    conversacionInicial: Long? = null
+    conversacionInicial: Long? = null,
+    onConversacionActivaCambiada: (Long?) -> Unit = {}
 ) {
     val model = consultasModel()
     var pendienteInicial by remember { mutableStateOf(conversacionInicial) }
@@ -152,6 +154,9 @@ fun ConsultasScreen(
         onStopOrDispose { model.detenerSondeo() }
     }
     val abierta = model.conversaciones.find { it.idConversacion == model.conversacionSeleccionada }
+    LaunchedEffect(abierta?.idConversacion) {
+        onConversacionActivaCambiada(abierta?.idConversacion)
+    }
     BackHandler(enabled = abierta != null) { if (!model.enviando) model.seleccionarConversacion(null) }
     val filtros = listOf("Todas", "Con mensajes", "Sin mensajes", "No disponible")
     val conversacionesVisibles = model.conversaciones.filter { conversacion ->
@@ -198,7 +203,7 @@ fun ConsultasScreen(
                 ) {
                     Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Surface(shape = RoundedCornerShape(22.dp), color = RojoPulgaTec, modifier = Modifier.size(58.dp)) {
+                        Surface(shape = RoundedCornerShape(22.dp), color = CoralPulgaTecVivo, modifier = Modifier.size(58.dp)) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(Icons.Default.ChatBubbleOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(29.dp))
                             }

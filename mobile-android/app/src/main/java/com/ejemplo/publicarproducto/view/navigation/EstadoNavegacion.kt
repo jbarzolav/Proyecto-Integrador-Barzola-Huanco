@@ -3,125 +3,241 @@ package com.ejemplo.publicarproducto.view.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+
+/** Snapshot mínimo para volver exactamente al destino anterior. */
+data class DestinoNavegacion(
+    val pestana: Int,
+    val productoId: Long? = null,
+    val edicionId: Long? = null,
+    val publicando: Boolean = false,
+    val confirmandoCompra: Boolean = false,
+    val pedidoId: Long? = null,
+    val conversacionPendienteId: Long? = null,
+    val conversacionActivaId: Long? = null
+) {
+    fun serializar(): List<Long> = listOf(
+        pestana.toLong(), productoId ?: -1L, edicionId ?: -1L,
+        if (publicando) 1L else 0L, if (confirmandoCompra) 1L else 0L,
+        pedidoId ?: -1L, conversacionPendienteId ?: -1L, conversacionActivaId ?: -1L
+    )
+
+    val clave: String get() = when {
+        conversacionActivaId != null -> "conversacion:$conversacionActivaId"
+        conversacionPendienteId != null -> "conversacion-pendiente:$conversacionPendienteId"
+        productoId != null -> "producto:$productoId"
+        edicionId != null -> "edicion:$edicionId"
+        publicando -> "publicar:$pestana"
+        confirmandoCompra -> "confirmar:$pestana"
+        pedidoId != null -> "pedido:$pedidoId"
+        else -> "pestana:$pestana"
+    }
+
+    companion object {
+        fun restaurar(valores: List<Long>, inicio: Int): DestinoNavegacion? {
+            if (inicio + 8 > valores.size) return null
+            fun id(indice: Int) = valores[inicio + indice].takeIf { it >= 0L }
+            return DestinoNavegacion(
+                pestana = valores[inicio].toInt(),
+                productoId = id(1),
+                edicionId = id(2),
+                publicando = valores[inicio + 3] == 1L,
+                confirmandoCompra = valores[inicio + 4] == 1L,
+                pedidoId = id(5),
+                conversacionPendienteId = id(6),
+                conversacionActivaId = id(7)
+            )
+        }
+    }
+}
 
 /**
  * Estado de navegación de la aplicación.
- *
- * Contiene la pestaña activa y las subpantallas abiertas (detalle de
- * producto, edición, publicación, confirmación de compra, detalle de pedido y
- * conversación consultada). Solo guarda estado de presentación: no consulta
- * datos ni toma decisiones de negocio.
+ * Conserva una pila corta de destinos para que Atrás regrese a la pantalla
+ * que abrió la actual, además de conservar los destinos al recrear la Activity.
  */
 @Stable
 class EstadoNavegacion {
-
-    /** Pestaña activa de la barra inferior o de los accesos superiores. */
     var pestana by mutableStateOf(IndicesNavegacion.INICIO)
         private set
-
-    /** HU 07 - producto abierto en la pantalla de detalle. */
     var productoDetalleId by mutableStateOf<Long?>(null)
         private set
-
-    /** HU 03 - producto abierto en la pantalla de edición. */
     var productoEnEdicionId by mutableStateOf<Long?>(null)
         private set
-
-    /** HU 01/02 - pantalla de publicación abierta. */
     var publicando by mutableStateOf(false)
         private set
-
-    /** HU 15 - pantalla de confirmación de compra abierta. */
     var confirmandoCompra by mutableStateOf(false)
         private set
-
-    /** HU 50 - pedido propio abierto en su pantalla de detalle. */
     var pedidoDetalleId by mutableStateOf<Long?>(null)
         private set
-
-    /** HU 39/HU 53 - conversación a la que se debe saltar. */
     var conversacionPendienteId by mutableStateOf<Long?>(null)
         private set
-
-    /** HU 39 - conversación activa en pantalla de consultas. */
     var conversacionActivaId by mutableStateOf<Long?>(null)
         private set
 
-    /** Las subpantallas ocultan la barra superior y la barra inferior. */
-    val enPantallaPrincipal: Boolean
-        get() = productoDetalleId == null &&
-            productoEnEdicionId == null &&
-            !publicando &&
-            !confirmandoCompra &&
-            pedidoDetalleId == null &&
-            conversacionActivaId == null
+    private val anteriores = mutableStateListOf<DestinoNavegacion>()
+    val hayDestinoAnterior: Boolean get() = anteriores.isNotEmpty()
 
-    fun abrirConversacionActiva(id: Long?) {
-        conversacionActivaId = id
+    val enPantallaPrincipal: Boolean
+        get() = productoDetalleId == null && productoEnEdicionId == null && !publicando &&
+            !confirmandoCompra && pedidoDetalleId == null && conversacionActivaId == null
+
+    val puedeVolver: Boolean
+        get() = hayDestinoAnterior || productoDetalleId != null || productoEnEdicionId != null ||
+            publicando || confirmandoCompra || pedidoDetalleId != null || conversacionActivaId != null ||
+            conversacionPendienteId != null || pestana != IndicesNavegacion.INICIO
+
+    /** Snapshot estable: la pantalla saliente conserva sus datos durante la transición. */
+    val destinoActual: DestinoNavegacion get() = actual()
+    fun claveDestino(): String = destinoActual.clave
+
+    /** Selección directa de la barra inferior: cambia de pestaña y limpia rutas contextuales. */
+    fun irA(indice: Int) {
+        anteriores.clear()
+        limpiarSubpantallas()
+        pestana = indice
     }
 
-    fun irA(indice: Int) {
+    /** Navegación desde una acción contextual, que sí debe volver a su origen. */
+    fun abrirDestino(indice: Int) {
+        if (indice == pestana && productoDetalleId == null && productoEnEdicionId == null &&
+            !publicando && !confirmandoCompra && pedidoDetalleId == null
+        ) return
+        guardarActual()
+        limpiarSubpantallas()
         pestana = indice
     }
 
     fun abrirProducto(id: Long) {
+        if (productoDetalleId == id) return
+        guardarActual()
+        limpiarSubpantallas()
         productoDetalleId = id
     }
 
-    fun cerrarProducto() {
-        productoDetalleId = null
-    }
+    fun cerrarProducto() { if (!volverAtras()) productoDetalleId = null }
 
     fun abrirEdicion(id: Long) {
+        guardarActual()
+        limpiarSubpantallas()
         productoEnEdicionId = id
     }
 
-    fun cerrarEdicion() {
-        productoEnEdicionId = null
-    }
+    fun cerrarEdicion() { if (!volverAtras()) productoEnEdicionId = null }
 
     fun abrirPublicacion() {
+        guardarActual()
+        limpiarSubpantallas()
         publicando = true
     }
 
-    fun cerrarPublicacion() {
-        publicando = false
-    }
+    fun cerrarPublicacion() { if (!volverAtras()) publicando = false }
 
     fun abrirConfirmacionCompra() {
+        guardarActual()
+        limpiarSubpantallas()
         confirmandoCompra = true
     }
 
-    fun cerrarConfirmacionCompra() {
-        confirmandoCompra = false
-    }
+    fun cerrarConfirmacionCompra() { if (!volverAtras()) confirmandoCompra = false }
 
     fun abrirPedido(id: Long) {
+        guardarActual()
+        limpiarSubpantallas()
         pedidoDetalleId = id
     }
 
-    fun cerrarPedido() {
-        pedidoDetalleId = null
-    }
+    fun cerrarPedido() { if (!volverAtras()) pedidoDetalleId = null }
 
     fun abrirConversacion(id: Long) {
         conversacionPendienteId = id
     }
 
-    fun limpiarConversacion() {
+    fun abrirConversacionActiva(id: Long?) {
+        conversacionActivaId = id
+        if (id != null && conversacionPendienteId == id) conversacionPendienteId = null
+    }
+
+    fun limpiarConversacion() { conversacionPendienteId = null }
+
+    /** Devuelve al origen o, si no hay pila, aplica el retroceso estándar de Android. */
+    fun volverAtras(): Boolean {
+        if (anteriores.isNotEmpty()) {
+            aplicar(anteriores.removeAt(anteriores.lastIndex))
+            return true
+        }
+        when {
+            productoDetalleId != null -> productoDetalleId = null
+            productoEnEdicionId != null -> productoEnEdicionId = null
+            publicando -> publicando = false
+            confirmandoCompra -> confirmandoCompra = false
+            pedidoDetalleId != null -> pedidoDetalleId = null
+            conversacionActivaId != null -> conversacionActivaId = null
+            conversacionPendienteId != null -> conversacionPendienteId = null
+            pestana != IndicesNavegacion.INICIO -> pestana = IndicesNavegacion.INICIO
+            else -> return false
+        }
+        return true
+    }
+
+    private fun guardarActual() { anteriores.add(actual()) }
+
+    private fun actual() = DestinoNavegacion(
+        pestana, productoDetalleId, productoEnEdicionId, publicando, confirmandoCompra,
+        pedidoDetalleId, conversacionPendienteId, conversacionActivaId
+    )
+
+    private fun aplicar(destino: DestinoNavegacion) {
+        pestana = destino.pestana
+        productoDetalleId = destino.productoId
+        productoEnEdicionId = destino.edicionId
+        publicando = destino.publicando
+        confirmandoCompra = destino.confirmandoCompra
+        pedidoDetalleId = destino.pedidoId
+        conversacionPendienteId = destino.conversacionPendienteId
+        conversacionActivaId = destino.conversacionActivaId
+    }
+
+    private fun limpiarSubpantallas() {
+        productoDetalleId = null
+        productoEnEdicionId = null
+        publicando = false
+        confirmandoCompra = false
+        pedidoDetalleId = null
         conversacionPendienteId = null
+        conversacionActivaId = null
+    }
+
+    private fun serializar(): List<Long> = buildList {
+        add(anteriores.size.toLong())
+        addAll(actual().serializar())
+        anteriores.forEach { addAll(it.serializar()) }
+    }
+
+    companion object {
+        val Saver = listSaver<EstadoNavegacion, Long>(
+            save = { it.serializar() },
+            restore = { valores ->
+                val estado = EstadoNavegacion()
+                if (valores.size >= 9) {
+                    val cantidad = valores[0].toInt().coerceAtLeast(0)
+                    DestinoNavegacion.restaurar(valores, 1)?.let(estado::aplicar)
+                    var inicio = 9
+                    repeat(cantidad) {
+                        DestinoNavegacion.restaurar(valores, inicio)?.let(estado.anteriores::add)
+                        inicio += 8
+                    }
+                }
+                estado
+            }
+        )
     }
 }
 
-/**
- * Crea el estado de navegación recordándolo por [clave].
- *
- * La clave (identidad y rol del usuario) reinicia el estado cuando cambia la
- * sesión, igual que antes de extraer la navegación.
- */
 @Composable
 fun rememberEstadoNavegacion(clave: Any?): EstadoNavegacion =
-    remember(clave) { EstadoNavegacion() }
+    rememberSaveable(clave, saver = EstadoNavegacion.Saver) { EstadoNavegacion() }

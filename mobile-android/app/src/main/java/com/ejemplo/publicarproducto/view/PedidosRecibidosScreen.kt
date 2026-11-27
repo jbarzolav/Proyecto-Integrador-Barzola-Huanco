@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ejemplo.publicarproducto.model.PedidoVendedorResponse
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
+import com.ejemplo.publicarproducto.view.theme.CoralPulgaTecVivo
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
 
@@ -104,16 +105,16 @@ fun PedidosRecibidosScreen(
             ) { Text(if (mostrarFiltros) "Cerrar" else "Filtrar") }
         }
         Card(
-            shape = RoundedCornerShape(26.dp),
+            shape = RoundedCornerShape(22.dp),
             colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = RojoPulgaTecOscuro),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
-                Modifier.fillMaxWidth().padding(18.dp),
+                Modifier.fillMaxWidth().padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Surface(shape = RoundedCornerShape(18.dp), color = RojoPulgaTec, modifier = Modifier.size(54.dp)) {
+                Surface(shape = RoundedCornerShape(18.dp), color = CoralPulgaTecVivo, modifier = Modifier.size(44.dp)) {
                     Box(contentAlignment = Alignment.Center) {
                         androidx.compose.material3.Icon(Icons.Default.Inventory2, contentDescription = null, tint = Color.White)
                     }

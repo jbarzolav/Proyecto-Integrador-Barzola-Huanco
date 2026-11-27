@@ -44,7 +44,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.rememberAsyncImagePainter
-import com.ejemplo.publicarproducto.view.theme.VerdePrecio
+import com.ejemplo.publicarproducto.view.theme.VerdeExito
 
 private val ESTADOS = listOf(
     "DISPONIBLE",
@@ -269,7 +269,7 @@ fun PublicarProductoScreen(
             is PublicarUiState.Success -> {
                 Text(
                     text = state.mensaje,
-                    color = VerdePrecio,
+                    color = VerdeExito,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .fillMaxWidth()

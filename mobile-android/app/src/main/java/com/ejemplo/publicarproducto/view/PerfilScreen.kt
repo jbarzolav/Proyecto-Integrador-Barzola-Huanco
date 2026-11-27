@@ -6,6 +6,13 @@ import com.ejemplo.publicarproducto.viewmodel.*
 import com.ejemplo.publicarproducto.view.navigation.IndicesNavegacion
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +45,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,11 +79,13 @@ import com.ejemplo.publicarproducto.viewmodel.YapeVendedorViewModel
  */
 @Composable
 fun PerfilScreen(
-    onVolver: () -> Unit,
     modifier: Modifier = Modifier,
     onNavegarA: (Int) -> Unit = {},
-    onCerrarSesion: () -> Unit = {}
+    onCerrarSesion: () -> Unit = {},
+    onAbrirGuia: () -> Unit = {}
 ) {
+    var mostrarInfoVendedor by rememberSaveable { mutableStateOf(false) }
+    var mostrarNumeroYape by rememberSaveable { mutableStateOf(false) }
     val viewModel = androidx.lifecycle.viewmodel.compose.viewModel<PerfilViewModel>()
     val selectorFoto = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) {
         viewModel.seleccionarFoto(it)
@@ -83,6 +96,7 @@ fun PerfilScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            .animateContentSize(animationSpec = tween(200))
             .padding(16.dp)
     ) {
         Text(
@@ -157,6 +171,12 @@ fun PerfilScreen(
                             detalle = "Beneficios y mejoras para tu cuenta",
                             onClick = { onNavegarA(IndicesNavegacion.PREMIUM) }
                         )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        OpcionFila(
+                            titulo = "Guía rápida",
+                            detalle = "Vuelve a ver cómo usar PulgaTec",
+                            onClick = onAbrirGuia
+                        )
                     }
                 }
 
@@ -177,10 +197,33 @@ fun PerfilScreen(
                             OpcionFila("Umbrales de stock", "Gestiona tus alertas") { onNavegarA(IndicesNavegacion.UMBRALES) }
                         }
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    SeccionVendedor(viewModel)
-                    Spacer(modifier = Modifier.height(16.dp))
-                    SeccionNumeroYape(estado.perfil.id)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { mostrarInfoVendedor = !mostrarInfoVendedor },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (mostrarInfoVendedor) "Ocultar información comercial" else "Información comercial")
+                    }
+                    AnimatedVisibility(
+                        visible = mostrarInfoVendedor || viewModel.editandoVendedor,
+                        enter = expandVertically(tween(190)) + fadeIn(tween(150)),
+                        exit = shrinkVertically(tween(160)) + fadeOut(tween(110))
+                    ) {
+                        Column(Modifier.padding(top = 8.dp)) { SeccionVendedor(viewModel) }
+                    }
+                    OutlinedButton(
+                        onClick = { mostrarNumeroYape = !mostrarNumeroYape },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (mostrarNumeroYape) "Ocultar configuración de Yape" else "Configurar número de Yape")
+                    }
+                    AnimatedVisibility(
+                        visible = mostrarNumeroYape,
+                        enter = expandVertically(tween(190)) + fadeIn(tween(150)),
+                        exit = shrinkVertically(tween(160)) + fadeOut(tween(110))
+                    ) {
+                        Column(Modifier.padding(top = 8.dp)) { SeccionNumeroYape(estado.perfil.id) }
+                    }
                 }
 
             }
@@ -205,14 +248,6 @@ fun PerfilScreen(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
-
-        TextButton(
-            onClick = onVolver,
-            enabled = !viewModel.editando,
-            colors = ButtonDefaults.outlinedButtonColors()
-        ) {
-            Text("Volver")
-        }
 
         // Rediseño: cerrar sesión vive al final de "Mi perfil" (antes era
         // una fila en la barra superior de PantallaRaiz).

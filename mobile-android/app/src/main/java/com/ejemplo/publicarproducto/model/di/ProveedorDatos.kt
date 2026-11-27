@@ -147,7 +147,7 @@ object ProveedorDatos {
         val bd = PulgaTecDatabase.obtener(app)
         val cola = ColaOperacionesRepositorio(bd.operacionPendienteDao())
         val metadatos = bd.metadatoSincronizacionDao()
-        val notificaciones = NotificacionesRepositorio(bd, api, cola)
+        val notificaciones = NotificacionesRepositorio(bd, api, cola, app)
         val pedidos = PedidosRepositorio(bd, api, cola)
         val metricas = MetricasRepositorio(bd, api)
         val umbrales = UmbralStockRepositorio(bd, api, cola, notificaciones)

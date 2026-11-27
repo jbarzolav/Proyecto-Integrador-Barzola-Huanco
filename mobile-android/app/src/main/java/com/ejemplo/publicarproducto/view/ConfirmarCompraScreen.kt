@@ -51,7 +51,6 @@ import com.ejemplo.publicarproducto.model.remote.ConfiguracionServidor
 import com.ejemplo.publicarproducto.view.theme.RojoErrorFondo
 import com.ejemplo.publicarproducto.view.theme.RojoTextoOscuro
 import com.ejemplo.publicarproducto.view.theme.VerdeExitoFondo
-import com.ejemplo.publicarproducto.view.theme.VerdePrecio
 import com.ejemplo.publicarproducto.view.theme.FondoNeutro
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
@@ -218,7 +217,7 @@ private fun ComprobantePedido(
                 )
             }
 
-            HorizontalDivider(color = VerdePrecio.copy(alpha = 0.25f))
+            HorizontalDivider(color = RojoPulgaTecSuave)
 
             pedido.detalles.orEmpty().forEach { detalle ->
                 Row(
@@ -245,7 +244,7 @@ private fun ComprobantePedido(
                 }
             }
 
-            HorizontalDivider(color = VerdePrecio.copy(alpha = 0.25f))
+            HorizontalDivider(color = RojoPulgaTecSuave)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

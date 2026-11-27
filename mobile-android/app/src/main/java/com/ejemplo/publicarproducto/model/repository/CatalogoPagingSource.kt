@@ -24,7 +24,7 @@ class CatalogoPagingSource(
         return try {
             when (val respuesta = repositorio.listarCatalogoPagina(
                 page = page,
-                size = 20,
+                size = params.loadSize.coerceIn(1, 20),
                 sort = filtros.sort,
                 categoria = filtros.categoria,
                 precioMin = filtros.precioMin,

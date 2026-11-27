@@ -22,6 +22,12 @@ class ProgramacionSincronizacionRepositorio(
 
     fun cancelar(usuarioId: Long) {
         ProgramadorSincronizacion.cancelar(contextoAplicacion, usuarioId)
+        ProgramadorSincronizacion.cancelarAvisos(contextoAplicacion, usuarioId)
+    }
+
+    /** Mantiene activa la entrega del sistema mientras exista una sesión válida. */
+    fun programarAvisos(usuarioId: Long) {
+        ProgramadorSincronizacion.programarAvisos(contextoAplicacion, usuarioId)
     }
 
     /** Programa el trabajo de inicio de sesión solo si la cola del usuario no está vacía. */

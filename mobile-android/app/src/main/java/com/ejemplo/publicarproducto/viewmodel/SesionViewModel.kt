@@ -95,7 +95,10 @@ class SesionViewModel(application: Application) : AndroidViewModel(application) 
     private fun programarSincronizacionPendiente(usuarioId: Long) {
         viewModelScope.launch {
             try {
-                ProveedorDatos.actual.programacionSincronizacion.programarSiHayPendientes(usuarioId)
+                ProveedorDatos.actual.programacionSincronizacion.apply {
+                    programarSiHayPendientes(usuarioId)
+                    programarAvisos(usuarioId)
+                }
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { }
         }

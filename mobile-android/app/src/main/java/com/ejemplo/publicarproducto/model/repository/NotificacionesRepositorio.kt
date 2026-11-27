@@ -1,6 +1,7 @@
 package com.ejemplo.publicarproducto.model.repository
 
 import androidx.room.withTransaction
+import android.content.Context
 import com.ejemplo.publicarproducto.model.local.CLAVE_FILTRO_GLOBAL
 import com.ejemplo.publicarproducto.model.local.EntidadBandeja
 import com.ejemplo.publicarproducto.model.local.EntidadNotificacion
@@ -15,6 +16,7 @@ import com.ejemplo.publicarproducto.model.mapper.Mapeadores
 import com.ejemplo.publicarproducto.model.remote.ProductoApi
 import com.ejemplo.publicarproducto.model.remote.ResultadoApi
 import com.ejemplo.publicarproducto.model.remote.ejecutarPeticion
+import com.ejemplo.publicarproducto.model.NotificacionesSistema
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -33,7 +35,8 @@ import kotlinx.coroutines.flow.map
 class NotificacionesRepositorio(
     private val bd: PulgaTecDatabase,
     private val api: ProductoApi,
-    private val cola: ColaOperacionesRepositorio
+    private val cola: ColaOperacionesRepositorio,
+    private val contexto: Context? = null
 ) {
 
     /**
@@ -112,6 +115,7 @@ class NotificacionesRepositorio(
         val resultado = ejecutarPeticion { api.listarBandeja(tipo, estado, desde, hasta, pagina) }
         if (resultado is ResultadoApi.Exito) {
             val respuesta = resultado.valor
+            contexto?.let { NotificacionesSistema.publicarNuevas(it, usuarioId, respuesta.notificaciones) }
             val ahora = System.currentTimeMillis()
             bd.withTransaction {
                 val existentes = bd.notificacionDao().listarTodas(usuarioId)

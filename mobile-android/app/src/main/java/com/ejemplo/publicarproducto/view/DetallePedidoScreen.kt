@@ -1,27 +1,33 @@
 package com.ejemplo.publicarproducto.view
 
-import com.ejemplo.publicarproducto.domain.*
-import com.ejemplo.publicarproducto.view.components.*
-import com.ejemplo.publicarproducto.viewmodel.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,18 +39,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.ejemplo.publicarproducto.view.theme.VerdePrecio
+import com.ejemplo.publicarproducto.model.DetallePedidoResponse
+import com.ejemplo.publicarproducto.model.PedidoDetalleResponse
+import com.ejemplo.publicarproducto.view.components.EstadoPedidoBadge
+import com.ejemplo.publicarproducto.view.components.IndicadorOffline
+import com.ejemplo.publicarproducto.view.components.fechaHoraPedidoVisible
+import com.ejemplo.publicarproducto.viewmodel.DetallePedidoViewModel
+import java.math.BigDecimal
+import java.math.RoundingMode
 
-/**
- * HU 50 - Detalle del pedido: productos, cantidades, precios, subtotales,
- * estado y total. Permite volver al historial de compras.
- * Diseño: Tarjeta flotante blanca, contenedor de resumen en color destacado.
- */
+/** Detalle de compra para clientes, con estado, productos y total en ese orden. */
 @Composable
 fun DetallePedidoScreen(
     idPedido: Long,
@@ -55,15 +62,18 @@ fun DetallePedidoScreen(
     LaunchedEffect(idPedido) { viewModel.cargar(idPedido) }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") }
-            Text("Detalle del pedido", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            IconButton(onClick = onVolver) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver a pedidos")
+            }
+            Column {
+                Text("Tu compra", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Detalle y seguimiento", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
 
         IndicadorOffline(
@@ -74,111 +84,52 @@ fun DetallePedidoScreen(
         )
 
         when {
-            viewModel.cargando -> CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
-            viewModel.error != null -> {
+            viewModel.cargando && viewModel.pedido == null ->
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+
+            viewModel.error != null && viewModel.pedido == null -> {
                 Text(viewModel.error.orEmpty(), color = MaterialTheme.colorScheme.error)
-                Button(onClick = { viewModel.cargar(idPedido) }, modifier = Modifier.fillMaxWidth()) { Text("Reintentar") }
+                Button(onClick = { viewModel.cargar(idPedido) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Intentar de nuevo")
+                }
             }
-            viewModel.pedido == null -> Text("No hay información del pedido.")
+
+            viewModel.pedido == null -> Text("No encontramos los datos de esta compra.")
+
             else -> {
                 val pedido = viewModel.pedido!!
+                ResumenEstadoCompra(pedido)
+                ProductosDeCompra(pedido)
 
-                // Resumen del pedido en un contenedor destacado en distinto color
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "Compra #${pedido.idPedido ?: "-"}",
-                                fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            EstadoPedidoBadge(pedido.estado)
-                        }
-                        Text("Fecha: ${fechaHoraPedidoVisible(pedido.fecha)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Text("Última actualización: ${fechaHoraPedidoVisible(pedido.fechaActualizacion ?: pedido.fecha)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    }
-                }
-
-                // Lista de productos y totales en tarjeta flotante de color blanco
-                Surface(
-                    color = Color.White,
-                    shape = RoundedCornerShape(12.dp),
-                    shadowElevation = 4.dp,
-                    tonalElevation = 2.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text("Productos comprados", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        HorizontalDivider()
-
-                        pedido.detalles.orEmpty().forEach { detalle ->
-                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("${detalle.nombreProducto.orEmpty()} × ${detalle.cantidad ?: 0}", fontWeight = FontWeight.SemiBold)
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("Precio unitario: S/ ${detalle.precioUnitario?.setScale(2)?.toPlainString() ?: "0.00"}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text("Subtotal: S/ ${detalle.subtotal?.setScale(2)?.toPlainString() ?: "0.00"}", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                }
-                            }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("Total pagado", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Text(
-                                "S/ ${pedido.total?.setScale(2)?.toPlainString() ?: "0.00"}",
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 18.sp,
-                                color = VerdePrecio
-                            )
-                        }
-                    }
-                }
-
-                // Chat y coordinación de entrega en tarjeta propia
+                // Pago y coordinación están separados del comprobante de productos.
                 CoordinarEntrega(idPedido, vendedor = false)
 
                 viewModel.mensajeCancelacion?.let { mensaje ->
                     Text(
                         mensaje,
                         color = if (viewModel.errorCancelacion) MaterialTheme.colorScheme.error
-                        else MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
 
                 if (pedido.estado == "REGISTRADO") {
                     var confirmandoCancelacion by remember(pedido.idPedido) { mutableStateOf(false) }
-                    Button(
+                    OutlinedButton(
                         onClick = { confirmandoCancelacion = true },
                         enabled = !viewModel.cancelando,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
                     ) {
-                        Text(if (viewModel.cancelando) "Cancelando..." else "Cancelar pedido")
+                        Text(if (viewModel.cancelando) "Cancelando compra…" else "Cancelar compra")
                     }
                     if (confirmandoCancelacion) {
                         AlertDialog(
                             onDismissRequest = { confirmandoCancelacion = false },
-                            title = { Text("Cancelar pedido") },
-                            text = { Text("¿Seguro que quieres cancelar la compra N.º ${pedido.idPedido}? Esta acción no se puede deshacer.") },
+                            title = { Text("¿Cancelar esta compra?") },
+                            text = { Text("La compra N.º ${pedido.idPedido} se cancelará y no podrás deshacerlo.") },
                             confirmButton = {
                                 TextButton(onClick = {
                                     confirmandoCancelacion = false
@@ -186,13 +137,123 @@ fun DetallePedidoScreen(
                                 }) { Text("Sí, cancelar") }
                             },
                             dismissButton = {
-                                TextButton(onClick = { confirmandoCancelacion = false }) { Text("No, volver") }
+                                TextButton(onClick = { confirmandoCancelacion = false }) { Text("Conservar compra") }
                             }
                         )
                     }
                 }
-                Button(onClick = onVolver, modifier = Modifier.fillMaxWidth()) { Text("Volver a mis pedidos") }
+                Spacer(Modifier.size(6.dp))
             }
         }
     }
 }
+
+@Composable
+private fun ResumenEstadoCompra(pedido: PedidoDetalleResponse) {
+    val (titulo, mensaje) = when (pedido.estado) {
+        "EN_PROCESO" -> "En preparación" to "El vendedor está preparando tu compra."
+        "ENTREGADO" -> "Compra entregada" to "Esta compra figura como entregada."
+        "CANCELADO" -> "Compra cancelada" to "Esta compra fue cancelada."
+        else -> "Pedido recibido" to "Tu compra se registró correctamente."
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Compra #${pedido.idPedido ?: "—"}", style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text("Realizada ${fechaHoraPedidoVisible(pedido.fecha)}", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f))
+                }
+                EstadoPedidoBadge(pedido.estado)
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.14f))
+            Text(titulo, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text(mensaje, style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f))
+        }
+    }
+}
+
+@Composable
+private fun ProductosDeCompra(pedido: PedidoDetalleResponse) {
+    val productos = pedido.detalles.orEmpty()
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Lo que compraste", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (productos.size == 1) "1 producto" else "${productos.size} productos",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            if (productos.isEmpty()) {
+                Text("No hay productos en el detalle de esta compra.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                productos.forEachIndexed { indice, producto ->
+                    ProductoComprado(producto)
+                    if (indice < productos.lastIndex) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    }
+                }
+            }
+
+            HorizontalDivider()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Total de la compra", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Importe registrado para este pedido", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(
+                    formatoSoles(pedido.total),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProductoComprado(producto: DetallePedidoResponse) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(shape = RoundedCornerShape(15.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.Inventory2, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(producto.nombreProducto?.takeIf(String::isNotBlank) ?: "Producto",
+                style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            Text(
+                "${producto.cantidad ?: 0} un. × ${formatoSoles(producto.precioUnitario)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Text(formatoSoles(producto.subtotal), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+    }
+}
+
+private fun formatoSoles(monto: BigDecimal?): String =
+    "S/ ${monto?.setScale(2, RoundingMode.HALF_UP)?.toPlainString() ?: "0.00"}"

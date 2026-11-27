@@ -32,12 +32,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ejemplo.publicarproducto.view.components.MascotaBienvenida
+import com.ejemplo.publicarproducto.view.theme.CiruelaSuperficie
+import com.ejemplo.publicarproducto.view.theme.CoralPulgaTecVivo
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
+import com.ejemplo.publicarproducto.view.theme.TextoSobreCiruela
 
-private val FondoAutenticacion = Color(0xFF650038)
-private val SuperficieAutenticacion = Color(0xFF7A174D)
-private val TextoAutenticacion = Color(0xFFFFF5F2)
+private val FondoAutenticacion = RojoPulgaTecOscuro
+private val SuperficieAutenticacion = CiruelaSuperficie
+private val TextoAutenticacion = TextoSobreCiruela
 
 @Composable
 internal fun PantallaAutenticacion(
@@ -66,7 +70,7 @@ internal fun PantallaAutenticacion(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text("PULGATEC", color = RojoPulgaTec,
+                Text("PULGATEC", color = CoralPulgaTecVivo,
                     style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(6.dp))
                 Text(titulo, color = TextoAutenticacion,
@@ -100,13 +104,13 @@ internal fun PantallaAutenticacion(
 internal fun coloresCamposAutenticacion() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = TextoAutenticacion,
     unfocusedTextColor = TextoAutenticacion,
-    focusedBorderColor = RojoPulgaTec,
+    focusedBorderColor = CoralPulgaTecVivo,
     unfocusedBorderColor = TextoAutenticacion.copy(alpha = 0.48f),
     focusedLabelColor = RojoPulgaTecSuave,
     unfocusedLabelColor = TextoAutenticacion.copy(alpha = 0.78f),
     focusedPlaceholderColor = TextoAutenticacion.copy(alpha = 0.56f),
     unfocusedPlaceholderColor = TextoAutenticacion.copy(alpha = 0.56f),
-    cursorColor = RojoPulgaTec,
+    cursorColor = CoralPulgaTecVivo,
     focusedContainerColor = Color.Transparent,
     unfocusedContainerColor = Color.Transparent
 )

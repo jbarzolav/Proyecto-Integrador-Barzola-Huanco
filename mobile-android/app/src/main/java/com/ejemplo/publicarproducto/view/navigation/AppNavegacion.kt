@@ -1,6 +1,13 @@
 package com.ejemplo.publicarproducto.view.navigation
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ModalBottomSheet
@@ -24,14 +30,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -46,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -88,25 +93,20 @@ fun AppNavegacion(
     usuario: UsuarioRolResponse,
     sesionViewModel: SesionViewModel,
     avisosConversacionViewModel: AvisosConversacionViewModel,
-    onCerrarSesion: () -> Unit = {}
+    onCerrarSesion: () -> Unit = {},
+    abrirNotificaciones: Boolean = false,
+    onNotificacionesAbiertas: () -> Unit = {}
 ) {
     val estado = rememberEstadoNavegacion(usuario.id to usuario.rol)
-    val puedeVolverAtras = estado.productoDetalleId != null ||
-        estado.productoEnEdicionId != null ||
-        estado.publicando ||
-        estado.confirmandoCompra ||
-        estado.pedidoDetalleId != null ||
-        estado.pestana != IndicesNavegacion.INICIO
-
-    BackHandler(enabled = puedeVolverAtras) {
-        when {
-            estado.productoDetalleId != null -> estado.cerrarProducto()
-            estado.productoEnEdicionId != null -> estado.cerrarEdicion()
-            estado.publicando -> estado.cerrarPublicacion()
-            estado.confirmandoCompra -> estado.cerrarConfirmacionCompra()
-            estado.pedidoDetalleId != null -> estado.cerrarPedido()
-            estado.pestana != IndicesNavegacion.INICIO -> estado.irA(IndicesNavegacion.INICIO)
+    val estadosPantalla = rememberSaveableStateHolder()
+    LaunchedEffect(abrirNotificaciones) {
+        if (abrirNotificaciones) {
+            estado.abrirDestino(IndicesNavegacion.NOTIFICACIONES)
+            onNotificacionesAbiertas()
         }
+    }
+    BackHandler(enabled = estado.puedeVolver) {
+        estado.volverAtras()
     }
 
     val pestanasPermitidas = remember(usuario.id, usuario.rol) { pestanasPermitidas(usuario) }
@@ -265,38 +265,40 @@ fun AppNavegacion(
         },
         floatingActionButton = {
             if (estado.enPantallaPrincipal) {
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-
-                    // HU 01 - publicar desde "Mis productos" sin ocupar una pestaña
-                    if (puedePublicar && estado.pestana == IndicesNavegacion.PRODUCTOS) {
+                when {
+                    puedePublicar && estado.pestana == IndicesNavegacion.PRODUCTOS ->
                         FloatingActionButton(
                             onClick = { estado.abrirPublicacion() },
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = "Publicar producto"
-                            )
+                            Icon(Icons.Default.Add, contentDescription = "Publicar producto")
                         }
-                    }
-                    FloatingActionButton(
-                        onClick = { mostrarAccesos = true },
-                        containerColor = MaterialTheme.colorScheme.tertiary,
-                        contentColor = MaterialTheme.colorScheme.onTertiary,
-                        shape = CircleShape
-                    ) {
-                        Icon(Icons.Default.Menu, contentDescription = "Abrir accesos y guía")
-                    }
+                    puedeUsarAsistente && estado.pestana == IndicesNavegacion.INICIO ->
+                        FloatingActionButton(
+                            onClick = { estado.abrirDestino(IndicesNavegacion.CHATBOT) },
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ) {
+                            Icon(Icons.Default.SmartToy, contentDescription = "Abrir asistente")
+                        }
                 }
             }
         }
     ) { padding ->
-        val detalleId = estado.productoDetalleId
-        val edicionId = estado.productoEnEdicionId
+        AnimatedContent(
+            targetState = estado.destinoActual,
+            contentKey = { it.clave },
+            modifier = Modifier.fillMaxSize(),
+            transitionSpec = {
+                (fadeIn(tween(170)) + scaleIn(initialScale = 0.99f, animationSpec = tween(200))) togetherWith
+                    (fadeOut(tween(120)) + scaleOut(targetScale = 1.005f, animationSpec = tween(160)))
+            },
+            label = "cambio suave de pantalla"
+        ) { destino ->
+        estadosPantalla.SaveableStateProvider(destino.clave) {
+        val detalleId = destino.productoId
+        val edicionId = destino.edicionId
 
         when {
             // HU 07 - pantalla dedicada de detalle
@@ -306,8 +308,7 @@ fun AppNavegacion(
                     puedeComprar = puedeComprar,
                     onVolver = { estado.cerrarProducto() },
                     onIrACarrito = {
-                        estado.cerrarProducto()
-                        estado.irA(IndicesNavegacion.CARRITO)
+                        estado.abrirDestino(IndicesNavegacion.CARRITO)
                     },
                     modifier = Modifier.padding(padding)
                 )
@@ -323,7 +324,7 @@ fun AppNavegacion(
             }
 
             // HU 01/02 - publicar como sub-pantalla
-            estado.publicando -> {
+            destino.publicando -> {
                 PublicarProductoScreen(
                     onVolver = { estado.cerrarPublicacion() },
                     modifier = Modifier.padding(padding)
@@ -331,7 +332,7 @@ fun AppNavegacion(
             }
 
             // HU 15 - confirmar la compra como sub-pantalla del carrito
-            estado.confirmandoCompra -> {
+            destino.confirmandoCompra -> {
                 ConfirmarCompraScreen(
                     onVolver = { estado.cerrarConfirmacionCompra() },
                     modifier = Modifier.padding(padding)
@@ -339,19 +340,20 @@ fun AppNavegacion(
             }
 
             // HU 50 - detalle del pedido propio (productos, precios y total)
-            estado.pedidoDetalleId != null -> {
+            destino.pedidoId != null -> {
                 DetallePedidoScreen(
-                    idPedido = estado.pedidoDetalleId!!,
+                    idPedido = destino.pedidoId!!,
                     onVolver = { estado.cerrarPedido() },
                     modifier = Modifier.padding(padding)
                 )
             }
 
-            else -> when (indicePantallaPrincipalSeguro(estado.pestana)) {
+            else -> when (indicePantallaPrincipalSeguro(destino.pestana)) {
                 IndicesNavegacion.CONSULTAS -> key(usuario.id, sesionViewModel.token()) {
                     ConsultasScreen(
                         esVendedor = usuario.rol == "VENDEDOR",
-                        conversacionInicial = estado.conversacionPendienteId,
+                        conversacionInicial = destino.conversacionPendienteId ?: destino.conversacionActivaId,
+                        onConversacionActivaCambiada = estado::abrirConversacionActiva,
                         modifier = Modifier.padding(padding),
                         onVerProducto = { estado.abrirProducto(it) }
                     )
@@ -360,10 +362,10 @@ fun AppNavegacion(
                 // HU 53/54 - bandeja unificada con filtros y lectura de avisos
                 IndicesNavegacion.NOTIFICACIONES -> BandejaNotificacionesScreen(
                     onVerPedido = { id -> estado.abrirPedido(id) },
-                    onVerVentas = { estado.irA(IndicesNavegacion.VENTAS) },
+                    onVerVentas = { estado.abrirDestino(IndicesNavegacion.VENTAS) },
                     onVerConversacion = { id ->
+                        estado.abrirDestino(IndicesNavegacion.CONSULTAS)
                         estado.abrirConversacion(id)
-                        estado.irA(IndicesNavegacion.CONSULTAS)
                     },
                     // HU 58 - El aviso de stock bajo abre la publicación.
                     onVerPublicacion = { id ->
@@ -377,7 +379,7 @@ fun AppNavegacion(
                     modifier = Modifier.padding(padding),
                     puedeGuardarFavoritos = puedeComprar,
                     onSeleccionarProducto = { id -> estado.abrirProducto(id) },
-                    onAbrirNotificaciones = { estado.irA(IndicesNavegacion.NOTIFICACIONES) }
+                    onAbrirNotificaciones = { estado.abrirDestino(IndicesNavegacion.NOTIFICACIONES) }
                 )
 
                 // HU 05 + HU 19 - gestión del vendedor
@@ -401,7 +403,7 @@ fun AppNavegacion(
                 IndicesNavegacion.CHATBOT -> if (puedeUsarAsistente) {
                     ChatbotScreen(
                         onSeleccionarProducto = { id -> estado.abrirProducto(id) },
-                        onVolver = { estado.irA(IndicesNavegacion.INICIO) },
+                        onVolver = { estado.volverAtras() },
                         modifier = Modifier.padding(padding)
                     )
                 } else {
@@ -409,7 +411,7 @@ fun AppNavegacion(
                         modifier = Modifier.padding(padding),
                         puedeGuardarFavoritos = puedeComprar,
                         onSeleccionarProducto = { id -> estado.abrirProducto(id) },
-                    onAbrirNotificaciones = { estado.irA(IndicesNavegacion.NOTIFICACIONES) }
+                    onAbrirNotificaciones = { estado.abrirDestino(IndicesNavegacion.NOTIFICACIONES) }
                     )
                 }
 
@@ -425,15 +427,15 @@ fun AppNavegacion(
                 // HU 27 - Mi perfil (con los accesos a Premium y a la zona
                 // del vendedor que antes estaban en la barra inferior).
                 IndicesNavegacion.PERFIL -> PerfilScreen(
-                    onVolver = { estado.irA(IndicesNavegacion.INICIO) },
-                    onNavegarA = { estado.irA(it) },
+                    onNavegarA = { estado.abrirDestino(it) },
                     onCerrarSesion = onCerrarSesion,
+                    onAbrirGuia = { mostrarAccesos = true },
                     modifier = Modifier.padding(padding)
                 )
 
                 // HU 46 - pedidos propios y detalle con edición de reseñas.
                 IndicesNavegacion.PEDIDOS -> MisPedidosScreen(
-                    onVolver = { estado.irA(IndicesNavegacion.INICIO) },
+                    onVolver = { if (!estado.volverAtras()) estado.irA(IndicesNavegacion.INICIO) },
                     onVerDetalle = { id -> estado.abrirPedido(id) },
                     modifier = Modifier.padding(padding)
                 )
@@ -462,25 +464,13 @@ fun AppNavegacion(
                     modifier = Modifier.padding(padding),
                     puedeGuardarFavoritos = puedeComprar,
                     onSeleccionarProducto = { id -> estado.abrirProducto(id) },
-                    onAbrirNotificaciones = { estado.irA(IndicesNavegacion.NOTIFICACIONES) }
+                    onAbrirNotificaciones = { estado.abrirDestino(IndicesNavegacion.NOTIFICACIONES) }
                 )
             }
         }
-        if (puedeUsarAsistente && estado.enPantallaPrincipal && estado.pestana != IndicesNavegacion.CHATBOT) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.CenterEnd) {
-                Surface(
-                    shape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shadowElevation = 2.dp
-                ) {
-                    IconButton(onClick = { estado.irA(IndicesNavegacion.CHATBOT) }, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Default.SmartToy, contentDescription = "Abrir asistente")
-                    }
-                }
-            }
+        }
         }
     }
-
     if (mostrarAccesos) {
         ModalBottomSheet(onDismissRequest = { cerrarOnboarding() }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
@@ -492,7 +482,7 @@ fun AppNavegacion(
                     items(pestanasPermitidas) { item ->
                         Card(
                             onClick = {
-                                estado.irA(item.indice)
+                                estado.abrirDestino(item.indice)
                                 cerrarOnboarding()
                             },
                             modifier = Modifier.width(190.dp).height(132.dp),

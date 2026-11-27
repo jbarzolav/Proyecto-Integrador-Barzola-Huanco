@@ -1,11 +1,15 @@
 package com.ejemplo.publicarproducto
 
 import android.content.Intent
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.activity.viewModels
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowCompat
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -13,7 +17,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import com.ejemplo.publicarproducto.view.navigation.PantallaRaiz
@@ -25,18 +28,36 @@ class MainActivity : ComponentActivity() {
 
     private val sesionViewModel: SesionViewModel by viewModels()
     private val avisosConversacionViewModel: AvisosConversacionViewModel by viewModels()
+    private val permisoNotificaciones = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
 
     private var tokenRecuperacion by mutableStateOf<String?>(null)
     private var recuperando by mutableStateOf(false)
 
     private var registrando by mutableStateOf(false)
+    private var abrirNotificaciones by mutableStateOf(false)
 
     private fun recibirEnlace(intent: Intent?) {
+        if (intent?.getBooleanExtra("abrir_notificaciones", false) == true) {
+            abrirNotificaciones = true
+        }
         val uri = intent?.data ?: return
         if (intent.action == Intent.ACTION_VIEW && uri.scheme == "pulgatec" && uri.host == "restablecer") {
             tokenRecuperacion = uri.getQueryParameter("token") ?: ""
             recuperando = true
         }
+    }
+
+    /** El permiso se solicita al terminar las preferencias, no al abrir la app. */
+    private fun solicitarPermisoNotificacionesDespuesDelOnboarding() {
+        if (Build.VERSION.SDK_INT < 33 ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        ) return
+        val preferencias = getSharedPreferences("pulgatec_notificaciones_sistema", MODE_PRIVATE)
+        if (preferencias.getBoolean("permiso_solicitado_post_onboarding", false)) return
+        preferencias.edit().putBoolean("permiso_solicitado_post_onboarding", true).apply()
+        permisoNotificaciones.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -71,7 +92,10 @@ class MainActivity : ComponentActivity() {
                             tokenRecuperacion = token
                             recuperando = activa
                         },
-                        onEstadoRegistro = { activa -> registrando = activa }
+                        onEstadoRegistro = { activa -> registrando = activa },
+                        abrirNotificaciones = abrirNotificaciones,
+                        onNotificacionesAbiertas = { abrirNotificaciones = false },
+                        onPreferenciasCompletadas = ::solicitarPermisoNotificacionesDespuesDelOnboarding
                     )
                 }
             }

@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -104,8 +105,8 @@ fun MascotaBienvenida(modifier: Modifier = Modifier, alto: Dp = 164.dp) {
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(x(7f)))
         drawCircle(Color.White, radius = x(4f), center = androidx.compose.ui.geometry.Offset(x(59f), y(48f)))
         drawCircle(Color.White, radius = x(4f), center = androidx.compose.ui.geometry.Offset(x(81f), y(48f)))
-        drawCircle(Color(0xFF650038), radius = x(1.8f), center = androidx.compose.ui.geometry.Offset(x(60f), y(48f)))
-        drawCircle(Color(0xFF650038), radius = x(1.8f), center = androidx.compose.ui.geometry.Offset(x(82f), y(48f)))
+        drawCircle(RojoPulgaTecOscuro, radius = x(1.8f), center = androidx.compose.ui.geometry.Offset(x(60f), y(48f)))
+        drawCircle(RojoPulgaTecOscuro, radius = x(1.8f), center = androidx.compose.ui.geometry.Offset(x(82f), y(48f)))
         drawArc(
             color = Color.White,
             startAngle = 20f,

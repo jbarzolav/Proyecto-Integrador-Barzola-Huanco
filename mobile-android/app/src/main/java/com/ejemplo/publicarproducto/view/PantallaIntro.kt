@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
+import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
@@ -52,7 +53,7 @@ fun PantallaIntro(onFinalizar: () -> Unit) {
 
     Box(
         modifier = Modifier.fillMaxSize().background(
-            Color(0xFF650038)
+            RojoPulgaTecOscuro
         ),
         contentAlignment = Alignment.Center
     ) {

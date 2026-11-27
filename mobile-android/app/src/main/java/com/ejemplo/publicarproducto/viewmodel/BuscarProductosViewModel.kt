@@ -69,7 +69,7 @@ class BuscarProductosViewModel : ViewModel() {
     val catalogoPaginado: Flow<PagingData<ProductoResponse>> = filtrosCatalogo
         .flatMapLatest { filtros ->
             Pager(
-                config = PagingConfig(pageSize = 20, initialLoadSize = 20, prefetchDistance = 5),
+                config = PagingConfig(pageSize = 12, initialLoadSize = 12, prefetchDistance = 4),
                 pagingSourceFactory = { CatalogoPagingSource(repositorio, filtros) }
             ).flow
         }

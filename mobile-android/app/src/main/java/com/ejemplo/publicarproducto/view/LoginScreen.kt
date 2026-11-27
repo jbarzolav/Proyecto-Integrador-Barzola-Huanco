@@ -1,9 +1,12 @@
 package com.ejemplo.publicarproducto.view
 
 import com.ejemplo.publicarproducto.view.components.MascotaBienvenida
+import com.ejemplo.publicarproducto.view.theme.CiruelaSuperficie
+import com.ejemplo.publicarproducto.view.theme.CoralPulgaTecVivo
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
+import com.ejemplo.publicarproducto.view.theme.TextoSobreCiruela
 import com.ejemplo.publicarproducto.viewmodel.LoginUiState
 import com.ejemplo.publicarproducto.viewmodel.LoginViewModel
 import androidx.compose.animation.core.Animatable
@@ -46,9 +49,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-private val FondoLogin = Color(0xFF650038)
-private val SuperficieLogin = Color(0xFF7A174D)
-private val TextoLogin = Color(0xFFFFF5F2)
+private val FondoLogin = RojoPulgaTecOscuro
+private val SuperficieLogin = CiruelaSuperficie
+private val TextoLogin = TextoSobreCiruela
 
 /** Login ciruela/coral con entrada animada y mascota que permanece al costado. */
 @Composable
@@ -142,7 +145,7 @@ private fun BienvenidaConMascota(modifier: Modifier = Modifier, horizontal: Bool
                 "PULGATEC",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.ExtraBold,
-                color = RojoPulgaTec
+                color = CoralPulgaTecVivo
             )
             Spacer(modifier = Modifier.height(7.dp))
             Text(
@@ -229,9 +232,10 @@ private fun FormularioLogin(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.large,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = RojoPulgaTec,
-                    contentColor = Color.White,
-                    disabledContainerColor = RojoPulgaTec.copy(alpha = 0.55f)
+                    containerColor = RojoPulgaTecSuave,
+                    contentColor = RojoPulgaTecOscuro,
+                    disabledContainerColor = RojoPulgaTecSuave.copy(alpha = 0.55f),
+                    disabledContentColor = RojoPulgaTecOscuro.copy(alpha = 0.65f)
                 )
             ) {
                 Text(if (cargando) "Iniciando sesión..." else "Iniciar sesión")
@@ -255,11 +259,11 @@ private fun FormularioLogin(
 private fun coloresCampoLogin() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = TextoLogin,
     unfocusedTextColor = TextoLogin,
-    focusedBorderColor = RojoPulgaTec,
+    focusedBorderColor = CoralPulgaTecVivo,
     unfocusedBorderColor = TextoLogin.copy(alpha = 0.48f),
     focusedLabelColor = RojoPulgaTecSuave,
     unfocusedLabelColor = TextoLogin.copy(alpha = 0.78f),
-    cursorColor = RojoPulgaTec,
+    cursorColor = CoralPulgaTecVivo,
     focusedContainerColor = Color.Transparent,
     unfocusedContainerColor = Color.Transparent
 )

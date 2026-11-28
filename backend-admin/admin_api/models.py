@@ -23,6 +23,8 @@ class RegistroAuditoriaCompartido(models.Model):
     accion = models.CharField(max_length=48)
     usuario = models.CharField(max_length=255)
     usuario_afectado_id = models.BigIntegerField(null=True, blank=True)
+    valor_anterior = models.CharField(max_length=48, null=True, blank=True)
+    valor_nuevo = models.CharField(max_length=48, null=True, blank=True)
     fecha = models.DateTimeField()
 
     class Meta:

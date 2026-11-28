@@ -54,6 +54,16 @@ class AuditoriaLogoutControllerTest {
     }
 
     @Test
+    void cambioDeRolConservaValoresAnteriorYNuevo() {
+        auditoria.registrar(admin, AccionAuditoria.CAMBIO_ROL, 22L, "CLIENTE", "VENDEDOR");
+
+        var registro = registros.findAll().getFirst();
+        assertEquals(22L, registro.getUsuarioAfectadoId());
+        assertEquals("CLIENTE", registro.getValorAnterior());
+        assertEquals("VENDEDOR", registro.getValorNuevo());
+    }
+
+    @Test
     void loginRegistraSoloAccionEIdentidad() throws Exception {
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(Map.of("correo", admin.getCorreo(), "password", "PruebaSegura123*"))))

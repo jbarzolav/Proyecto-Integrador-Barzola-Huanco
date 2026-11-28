@@ -27,6 +27,12 @@ public class RegistroAuditoria {
     @Column(name = "usuario_afectado_id")
     private Long usuarioAfectadoId;
 
+    @Column(name = "valor_anterior", length = 48)
+    private String valorAnterior;
+
+    @Column(name = "valor_nuevo", length = 48)
+    private String valorNuevo;
+
     @Column(nullable = false)
     private Instant fecha;
 
@@ -37,15 +43,24 @@ public class RegistroAuditoria {
     }
 
     public RegistroAuditoria(AccionAuditoria accion, String usuario, Instant fecha, Long usuarioAfectadoId) {
+        this(accion, usuario, fecha, usuarioAfectadoId, null, null);
+    }
+
+    public RegistroAuditoria(AccionAuditoria accion, String usuario, Instant fecha,
+            Long usuarioAfectadoId, String valorAnterior, String valorNuevo) {
         this.accion = accion;
         this.usuario = usuario;
         this.fecha = fecha;
         this.usuarioAfectadoId = usuarioAfectadoId;
+        this.valorAnterior = valorAnterior;
+        this.valorNuevo = valorNuevo;
     }
 
     public Long getId() { return id; }
     public AccionAuditoria getAccion() { return accion; }
     public String getUsuario() { return usuario; }
     public Long getUsuarioAfectadoId() { return usuarioAfectadoId; }
+    public String getValorAnterior() { return valorAnterior; }
+    public String getValorNuevo() { return valorNuevo; }
     public Instant getFecha() { return fecha; }
 }

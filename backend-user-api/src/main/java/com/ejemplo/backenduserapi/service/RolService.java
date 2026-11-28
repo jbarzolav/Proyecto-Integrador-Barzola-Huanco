@@ -43,9 +43,11 @@ public class RolService {
             throw new AutorizacionException(HttpStatus.CONFLICT, "No se puede cambiar el rol de una cuenta desactivada.");
         if (usuario.getRol() == Rol.ADMINISTRADOR && rol != Rol.ADMINISTRADOR)
             exigirOtroAdministradorActivo(usuario);
+        String rolAnterior = usuario.getRol().name();
         usuario.setRol(rol);
         UsuarioRolResponse respuesta = UsuarioRolResponse.de(usuarios.save(usuario));
-        auditoria.registrar(administrador, AccionAuditoria.CAMBIO_ROL, usuario.getId());
+        auditoria.registrar(administrador, AccionAuditoria.CAMBIO_ROL, usuario.getId(),
+                rolAnterior, rol.name());
         return respuesta;
     }
 
@@ -76,7 +78,8 @@ public class RolService {
         usuario.setActivo(false);
         Usuario guardado = usuarios.save(usuario);
         tokens.invalidarSesionesUsuario(usuario.getId());
-        auditoria.registrar(correoAdministrador, AccionAuditoria.DESACTIVAR_CUENTA, usuario.getId());
+        auditoria.registrar(correoAdministrador, AccionAuditoria.DESACTIVAR_CUENTA,
+                usuario.getId(), "ACTIVA", "INACTIVA");
         return guardado;
     }
 
@@ -101,7 +104,8 @@ public class RolService {
 
         usuario.setActivo(true);
         Usuario guardado = usuarios.save(usuario);
-        auditoria.registrar(correoAdministrador, AccionAuditoria.REACTIVAR_CUENTA, usuario.getId());
+        auditoria.registrar(correoAdministrador, AccionAuditoria.REACTIVAR_CUENTA,
+                usuario.getId(), "INACTIVA", "ACTIVA");
         return guardado;
     }
 

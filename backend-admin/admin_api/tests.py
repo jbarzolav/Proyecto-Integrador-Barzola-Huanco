@@ -163,7 +163,7 @@ class MySqlSharedReadTests(TransactionTestCase):
         )
         RegistroAuditoriaCompartido.objects.create(
             id=102, accion="CAMBIO_ROL", usuario="safe@example.test",
-            usuario_afectado_id=51,
+            usuario_afectado_id=51, valor_anterior="CLIENTE", valor_nuevo="VENDEDOR",
             fecha=datetime(2026, 10, 16, 10, 0, tzinfo=timezone.utc),
         )
 
@@ -188,6 +188,8 @@ class MySqlSharedReadTests(TransactionTestCase):
         self.assertEqual(code, 200)
         self.assertEqual(result["contenido"][0]["accion"], "CAMBIO_ROL")
         self.assertEqual(result["contenido"][0]["usuarioAfectadoId"], 51)
+        self.assertEqual(result["contenido"][0]["valorAnterior"], "CLIENTE")
+        self.assertEqual(result["contenido"][0]["valorNuevo"], "VENDEDOR")
         self.assertEqual(result["totalElementos"], 2)
         self.assertNotIn("passwordHash", str(result))
 
@@ -210,6 +212,9 @@ class MySqlSharedReadTests(TransactionTestCase):
         users_url = reverse("admin:admin_api_usuariocompartido_changelist")
         users = self.client.get(users_url, {"q": "safe@", "rol": "ADMINISTRADOR"})
         self.assertContains(users, "safe@example.test")
+        self.assertContains(users, "Acciones")
+        self.assertContains(users, "Cambiar rol")
+        self.assertContains(users, "Desactivar")
         audit_url = reverse("admin:admin_api_registroauditoriacompartido_changelist")
         audit = self.client.get(audit_url, {"accion": "CAMBIO_ROL"})
         self.assertEqual(audit.context["cl"].result_count, 1)
@@ -220,6 +225,7 @@ class MySqlSharedReadTests(TransactionTestCase):
         self.assertContains(detalle_auditoria, "safe@example.test")
         self.assertContains(detalle_auditoria, "Cuenta afectada:")
         self.assertContains(detalle_auditoria, "afectado@example.test")
+        self.assertContains(detalle_auditoria, "CLIENTE → VENDEDOR")
 
         request_spring.side_effect = [
             (200, b'{"token":"sesion-temporal"}'),
@@ -247,6 +253,22 @@ class MySqlSharedReadTests(TransactionTestCase):
             call("/api/auth/me", authorization="Bearer sesion-temporal"),
             call("/api/auth/logout", method="POST", authorization="Bearer sesion-temporal"),
         ])
+
+    def test_usuarios_tienen_busqueda_filtros_y_paginacion(self):
+        self.client.force_login(get_user_model().objects.create_superuser("operador"))
+        UsuarioCompartido.objects.bulk_create([
+            UsuarioCompartido(id=100 + index, correo=f"cliente{index}@example.test", rol="CLIENTE")
+            for index in range(26)
+        ])
+
+        url = reverse("admin:admin_api_usuariocompartido_changelist")
+        primera_pagina = self.client.get(url, {"q": "cliente", "rol": "CLIENTE", "p": "1"})
+        self.assertEqual(primera_pagina.status_code, 200)
+        self.assertContains(primera_pagina, "26 usuarios de PulgaTec")
+        self.assertContains(primera_pagina, 'href="?p=2')
+        segunda_pagina = self.client.get(url, {"q": "cliente", "rol": "CLIENTE", "p": "2"})
+        self.assertEqual(segunda_pagina.status_code, 200)
+        self.assertContains(segunda_pagina, "cliente25@example.test")
 
     def test_cambio_de_rol_mismo_valor_no_llama_a_spring(self):
         self.client.force_login(get_user_model().objects.create_superuser("operador"))
@@ -282,6 +304,17 @@ class MySqlSharedReadTests(TransactionTestCase):
 
 
 class ListaRevisionAdminTests(TestCase):
+    def test_lista_muestra_acciones_por_fila_sin_selector_confuso(self):
+        self.client.force_login(get_user_model().objects.create_superuser("operador"))
+        ListaRevision.objects.create(nombre="Revisión de pedidos")
+
+        response = self.client.get(reverse("admin:admin_api_listarevision_changelist"))
+
+        self.assertContains(response, "Acciones")
+        self.assertContains(response, "Editar")
+        self.assertContains(response, "Eliminar")
+        self.assertNotContains(response, "Eliminar listas de revisión seleccionadas")
+
     def test_alta_guarda_el_item_en_el_formulario_de_lista(self):
         self.client.force_login(get_user_model().objects.create_superuser("operador"))
         response = self.client.post(reverse("admin:admin_api_listarevision_add"), {

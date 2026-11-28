@@ -11,7 +11,7 @@ from django.db.models import OuterRef, Q, Subquery
 from django.http import Http404
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 from django.utils.formats import date_format
 from django.utils.timezone import localtime
 
@@ -186,27 +186,33 @@ class EstadoCuentaForm(forms.Form):
 
 @admin.register(UsuarioCompartido)
 class UsuarioCompartidoAdmin(ConsultaCompartidaAdmin):
-    list_display = ("correo", "rol", "estado", "cambio_rol", "cambio_estado")
+    list_display = ("correo", "rol", "estado", "acciones")
     search_fields = ("correo",)
     list_filter = ("rol", "activo")
     ordering = ("id",)
+    list_per_page = 25
 
     @admin.display(description="Estado", boolean=True, ordering="activo")
     def estado(self, usuario):
         return usuario.activo
 
-    @admin.display(description="Acción")
-    def cambio_rol(self, usuario):
-        if not usuario.activo:
-            return "Cuenta inactiva"
-        url = reverse("admin:pulgatec_cambiar_rol", args=[usuario.pk])
-        return format_html('<a href="{}">Cambiar rol</a>', url)
-
-    @admin.display(description="Acceso")
-    def cambio_estado(self, usuario):
+    @admin.display(description="Acciones")
+    def acciones(self, usuario):
+        enlaces = []
+        if usuario.activo:
+            enlaces.append(format_html(
+                '<a class="admin-table-action" href="{}">Cambiar rol</a>',
+                reverse("admin:pulgatec_cambiar_rol", args=[usuario.pk]),
+            ))
         accion = "Desactivar" if usuario.activo else "Reactivar"
-        url = reverse("admin:pulgatec_estado_usuario", args=[usuario.pk])
-        return format_html('<a href="{}">{}</a>', url, accion)
+        enlaces.append(format_html(
+            '<a class="admin-table-action admin-table-action--secondary" href="{}">{}</a>',
+            reverse("admin:pulgatec_estado_usuario", args=[usuario.pk]), accion,
+        ))
+        return format_html(
+            '<div class="admin-table-actions">{}</div>',
+            format_html_join("", "{}", ((enlace,) for enlace in enlaces)),
+        )
 
     def get_urls(self):
         return [
@@ -320,8 +326,8 @@ class AccionAuditoriaFilter(admin.SimpleListFilter):
 
 @admin.register(RegistroAuditoriaCompartido)
 class RegistroAuditoriaAdmin(ConsultaCompartidaAdmin):
-    list_display = ("accion_visible", "realizado_por", "usuario_afectado", "fecha_local")
-    fields = ("accion_visible", "realizado_por", "usuario_afectado", "fecha_local")
+    list_display = ("accion_visible", "realizado_por", "usuario_afectado", "cambio", "fecha_local")
+    fields = ("accion_visible", "realizado_por", "usuario_afectado", "cambio", "fecha_local")
     readonly_fields = fields
     search_fields = ("usuario",)
     list_filter = (AccionAuditoriaFilter, "fecha")
@@ -351,6 +357,17 @@ class RegistroAuditoriaAdmin(ConsultaCompartidaAdmin):
             return f"ID {registro.usuario_afectado_id}"
         return "—"
 
+    @admin.display(description="Cambio")
+    def cambio(self, registro):
+        anterior = registro.valor_anterior
+        nuevo = registro.valor_nuevo
+        if anterior is None and nuevo is None:
+            return "—"
+        etiquetas = {"ACTIVA": "Activa", "INACTIVA": "Inactiva"}
+        anterior = etiquetas.get(anterior, anterior or "—")
+        nuevo = etiquetas.get(nuevo, nuevo or "—")
+        return f"{anterior} → {nuevo}"
+
     @admin.display(description="Fecha", ordering="fecha")
     def fecha_local(self, registro):
         return date_format(localtime(registro.fecha), "j M Y, g:i a")
@@ -364,6 +381,33 @@ class ItemRevisionInline(admin.TabularInline):
 @admin.register(ListaRevision)
 class ListaRevisionAdmin(admin.ModelAdmin):
     list_display = ("nombre", "fecha")
+    actions = None
     search_fields = ("nombre",)
     list_filter = ("fecha",)
+
+    def get_list_display(self, request):
+        puede_editar = self.has_change_permission(request)
+        puede_eliminar = self.has_delete_permission(request)
+        if not (puede_editar or puede_eliminar):
+            return self.list_display
+
+        def acciones(lista):
+            enlaces = []
+            if puede_editar:
+                enlaces.append(format_html(
+                    '<a class="admin-table-action" href="{}">Editar</a>',
+                    reverse("admin:admin_api_listarevision_change", args=[lista.pk]),
+                ))
+            if puede_eliminar:
+                enlaces.append(format_html(
+                    '<a class="admin-table-action admin-table-action--danger" href="{}">Eliminar</a>',
+                    reverse("admin:admin_api_listarevision_delete", args=[lista.pk]),
+                ))
+            return format_html(
+                '<div class="admin-table-actions">{}</div>',
+                format_html_join("", "{}", ((enlace,) for enlace in enlaces)),
+            )
+
+        acciones.short_description = "Acciones"
+        return (*self.list_display, acciones)
     inlines = (ItemRevisionInline,)

@@ -1,6 +1,7 @@
 package com.ejemplo.backenduserapi.service;
 
 import com.ejemplo.backenduserapi.entity.Rol;
+import com.ejemplo.backenduserapi.entity.AccionAuditoria;
 import com.ejemplo.backenduserapi.entity.Usuario;
 import com.ejemplo.backenduserapi.exception.AutorizacionException;
 import com.ejemplo.backenduserapi.repository.UsuarioRepository;
@@ -43,6 +44,8 @@ class RolServiceTest {
         assertTrue(respuesta.permisos().contains("GESTIONAR_PRODUCTOS"));
         assertEquals("hash-cliente", cliente.getPasswordHash());
         assertEquals("cliente@prueba.com", respuesta.correo());
+        verify(auditoria).registrar(administrador, AccionAuditoria.CAMBIO_ROL, 2L,
+                "CLIENTE", "VENDEDOR");
     }
 
     @Test
@@ -70,6 +73,23 @@ class RolServiceTest {
                 () -> servicio.asignar(administrador, 99L, "CLIENTE"));
         assertEquals(HttpStatus.NOT_FOUND, error.getEstado());
         verify(usuarios, never()).save(any());
+    }
+
+    @Test
+    void auditoriaConservaElCambioDeEstadoDeLaCuenta() {
+        when(usuarios.findById(2L)).thenReturn(Optional.of(cliente));
+        when(usuarios.save(cliente)).thenReturn(cliente);
+
+        servicio.desactivar(administrador, 2L);
+        assertFalse(cliente.isActivo());
+        verify(auditoria).registrar("admin@prueba.com", AccionAuditoria.DESACTIVAR_CUENTA,
+                2L, "ACTIVA", "INACTIVA");
+
+        cliente.setActivo(false);
+        servicio.reactivar(administrador, 2L);
+        assertTrue(cliente.isActivo());
+        verify(auditoria).registrar("admin@prueba.com", AccionAuditoria.REACTIVAR_CUENTA,
+                2L, "INACTIVA", "ACTIVA");
     }
 
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { obtenerMetricasVentas } from '../api/metricasVendedor.js'
+import { obtenerProducto, urlImagen } from '../api/productos.js'
 
 /**
  * HU 57 - Panel de métricas de ventas del vendedor.
@@ -61,29 +62,16 @@ function rangoVisible(desde, hasta) {
   return formatoFecha.formatRange(new Date(desde + 'T00:00:00'), new Date(hasta + 'T00:00:00'))
 }
 
-function Metrica({ titulo, valor, anterior, comparativa }) {
-  const variacion = comparativa?.variacionPorcentual
-  const tendencia = variacion == null ? 'neutra' : {
-    AUMENTO: 'aumento', DISMINUCION: 'disminucion',
-  }[comparativa.tendencia] || 'neutra'
-
+function Metrica({ titulo, valor }) {
   return <article className="metrica">
     <h3>{titulo}</h3>
     <p className="metrica-valor">{valor}</p>
-    {comparativa && <p className={`metrica-tendencia ${tendencia}`}>
-      {variacion == null
-        ? 'Variación porcentual no disponible'
-        : new Intl.NumberFormat('es-PE', { signDisplay: 'exceptZero', maximumFractionDigits: 2 })
-          .format(variacion) + ' % respecto al período anterior'}
-    </p>}
-    {anterior != null && <p className="metrica-valor-anterior">Anterior · {anterior}</p>}
   </article>
 }
 
 export default function MetricasVentas() {
   const [preset, setPreset] = useState('30')
   const [personalizado, setPersonalizado] = useState({ desde: '', hasta: '' })
-  const [comparar, setComparar] = useState(true)
   const [criterios, setCriterios] = useState(() => rangoDelPeriodo('30'))
   const [metricas, setMetricas] = useState(null)
   const [cargando, setCargando] = useState(true)
@@ -99,9 +87,20 @@ export default function MetricasVentas() {
     obtenerMetricasVentas({
       desde: criterios.desde || undefined,
       hasta: criterios.hasta || undefined,
-      compararPeriodoAnterior: comparar,
     })
-      .then((data) => { if (vigente) setMetricas(data) })
+      .then(async (data) => {
+        if (!vigente) return
+        const productosConImagen = await Promise.all((data.productosMasVendidos || []).map(async producto => {
+          if (producto.imagenUrl) return producto
+          try {
+            const detalle = await obtenerProducto(producto.idProducto)
+            return { ...producto, imagenUrl: detalle.imagenUrl }
+          } catch {
+            return producto
+          }
+        }))
+        if (vigente) setMetricas({ ...data, productosMasVendidos: productosConImagen })
+      })
       .catch((e) => {
         if (!vigente) return
         const estado = e?.response?.status
@@ -122,7 +121,7 @@ export default function MetricasVentas() {
       })
       .finally(() => { if (vigente) setCargando(false) })
     return () => { vigente = false }
-  }, [criterios, comparar])
+  }, [criterios])
 
   function cambiarPreset(evento) {
     const valor = evento.target.value
@@ -148,9 +147,6 @@ export default function MetricasVentas() {
   }
 
   const periodo = metricas?.periodoActual
-  const anterior = comparar ? metricas?.periodoAnterior : null
-  const sinVentasAnteriores = anterior != null && Number(anterior.cantidadPedidos) === 0
-  const mostrarVariacion = anterior != null && !sinVentasAnteriores
   const hayVentas = useMemo(
     () => !!periodo && Number(periodo.cantidadPedidos) > 0,
     [periodo],
@@ -182,11 +178,6 @@ export default function MetricasVentas() {
         </label>
         <button className="btn-primario" type="submit">Aplicar</button>
       </>}
-      <label className="campo metricas-comparar">
-        <input type="checkbox" checked={comparar}
-          onChange={(e) => setComparar(e.target.checked)} />
-        Comparar con el periodo anterior
-      </label>
     </form>
 
     {error && <div className="alerta error" role="alert">{error}</div>}
@@ -194,9 +185,6 @@ export default function MetricasVentas() {
     {!error && metricas && <>
       <div className="metricas-periodo">
         <strong>{rangoVisible(metricas.desde, metricas.hasta)}</strong>
-        {comparar && metricas.desdeAnterior && metricas.hastaAnterior &&
-          <span>Comparado con {rangoVisible(metricas.desdeAnterior, metricas.hastaAnterior)}</span>}
-        {sinVentasAnteriores && <span>Sin ventas confirmadas en el período anterior.</span>}
       </div>
 
       {!hayVentas && <div className="alerta" role="status">
@@ -204,15 +192,9 @@ export default function MetricasVentas() {
       </div>}
 
       <div className="metricas-tarjetas">
-        <Metrica titulo="Ingresos confirmados" valor={moneda(periodo?.ingresosConfirmados)}
-          comparativa={mostrarVariacion && metricas.comparativaIngresos}
-          anterior={mostrarVariacion ? moneda(anterior.ingresosConfirmados) : null} />
-        <Metrica titulo="Pedidos" valor={entero(periodo?.cantidadPedidos)}
-          comparativa={mostrarVariacion && metricas.comparativaPedidos}
-          anterior={mostrarVariacion ? entero(anterior.cantidadPedidos) : null} />
-        <Metrica titulo="Promedio por pedido" valor={moneda(periodo?.promedioPorPedido)}
-          comparativa={mostrarVariacion && metricas.comparativaPromedio}
-          anterior={mostrarVariacion ? moneda(anterior.promedioPorPedido) : null} />
+        <Metrica titulo="Ingresos confirmados" valor={moneda(periodo?.ingresosConfirmados)} />
+        <Metrica titulo="Pedidos" valor={entero(periodo?.cantidadPedidos)} />
+        <Metrica titulo="Promedio por pedido" valor={moneda(periodo?.promedioPorPedido)} />
       </div>
 
       <section className="metricas-productos" aria-labelledby="metricas-productos-titulo">
@@ -223,7 +205,10 @@ export default function MetricasVentas() {
           </thead>
           <tbody>
             {metricas.productosMasVendidos.map(producto => <tr key={producto.idProducto}>
-              <td><Link className="pedido-enlace-producto" to={`/producto/${producto.idProducto}`}>{producto.nombre}</Link></td>
+              <td><Link className="pedido-enlace-producto metrica-producto-enlace" to={`/producto/${producto.idProducto}`}>
+                {producto.imagenUrl ? <img className="metrica-producto-imagen" src={urlImagen(producto.imagenUrl)} alt="" loading="lazy" /> : <span className="metrica-producto-sin-imagen" aria-hidden="true" />}
+                <span>{producto.nombre}</span>
+              </Link></td>
               <td>{entero(producto.unidadesVendidas)}</td>
               <td>{moneda(producto.importeAtribuido)}</td>
             </tr>)}

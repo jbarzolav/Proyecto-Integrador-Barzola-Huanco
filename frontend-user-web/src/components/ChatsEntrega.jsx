@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listarChatsEntrega } from '../api/pagos.js'
 import { leerSesion } from '../api/sesion.js'
-import { estadoPedidoVisible, fechaHoraPedidoVisible, numeroPedidoVisible } from '../utils/formatoPedidos.js'
+import { estadoPedidoVisible, numeroPedidoVisible } from '../utils/formatoPedidos.js'
 import { mensajeErrorApi } from '../utils/erroresApi.js'
 
 function fechaChat(valor) {
@@ -69,7 +69,7 @@ export default function ChatsEntrega() {
     </header>
 
     <label className="campo coordinaciones-busqueda">Buscar por pedido, persona o producto
-      <input type="search" value={busqueda} onChange={evento => setBusqueda(evento.target.value)} placeholder="Ej. 000012, Veliz, cargador" />
+      <input type="search" value={busqueda} onChange={evento => setBusqueda(evento.target.value)} />
     </label>
 
     {error && <div className="alerta error" role="alert">{error}<button className="btn-secundario" type="button" onClick={() => cargar()}>Reintentar</button></div>}

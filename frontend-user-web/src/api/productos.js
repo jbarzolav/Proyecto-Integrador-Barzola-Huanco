@@ -57,13 +57,6 @@ const apiFavoritos = configurarSesion(axios.create({
 // HU 23 - Autenticación en publicaciones, imágenes, carrito y pedidos.
 for (const servicio of [api, apiArchivos, apiCarrito, apiPedidos, apiResenasPropias]) configurarSesion(servicio)
 const apiVendedor = configurarSesion(axios.create({ baseURL: `${API_URL}/api/vendedores`, timeout: 10000 }))
-const apiPlanes = configurarSesion(axios.create({ baseURL: `${API_URL}/api/planes`, timeout: 10000 }))
-
-export async function consultarEstadoPremium() {
-  const { data } = await apiPlanes.get('/premium/estado')
-  return data === true
-}
-
 const apiCalificacionesPublicas = axios.create({ baseURL: `${API_URL}/api/vendedores`, timeout: 10000 })
 const apiResenasPublicas = axios.create({ baseURL: `${API_URL}/api/productos`, timeout: 10000 })
 
@@ -276,26 +269,6 @@ export async function consultarChatbot(consulta) {
 // Responde preguntas técnicas sobre componentes electrónicos.
 export async function consultarChatbotTecnico(consulta) {
   const { data } = await apiChatbot.post('/consultas-tecnicas', { consulta })
-  return data
-}
-
-// HU 18 - GET /api/planes/premium
-export async function consultarPlanPremium() {
-  const { data } = await axios.get(
-    `${API_URL}/api/planes/premium`,
-    { timeout: 10000 }
-  )
-  return data
-}
-
-// HU 19 - PATCH /api/productos/{id}/destacado (solo vendedores con plan Premium)
-// 200 con el producto actualizado; 403 si el vendedor no tiene el beneficio.
-//   destacado = true  -> activar · false -> desactivar · null -> alternar
-export async function gestionarDestacado(idProducto, vendedorId = usuarioActualId(), destacado = null) {
-  const cuerpo = destacado === null ? null : { destacado }
-  const { data } = await api.patch(`/${idProducto}/destacado`, cuerpo, {
-    params: { vendedorId },
-  })
   return data
 }
 

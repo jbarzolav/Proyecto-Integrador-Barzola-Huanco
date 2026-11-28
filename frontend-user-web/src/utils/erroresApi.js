@@ -4,7 +4,8 @@ export function mensajeErrorApi(error, fallback = 'No se pudo completar la solic
   }
 
   const mensajes = error.response.data?.messages
-  const mensajeBackend = Array.isArray(mensajes) ? mensajes[0] : error.response.data?.message
+  const mensajeBackend = Array.isArray(mensajes) ? mensajes[0]
+    : error.response.data?.message || error.response.data?.detail || error.response.data?.error
   if (mensajeBackend) return mensajeBackend
 
   if (error.response.status === 401) return 'La sesión venció. Inicia sesión nuevamente.'

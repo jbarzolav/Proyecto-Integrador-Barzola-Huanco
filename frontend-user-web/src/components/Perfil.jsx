@@ -9,6 +9,7 @@ import {
   obtenerNumeroYape,
   actualizarNumeroYape,
 } from '../api/auth.js'
+import { mensajeErrorApi } from '../utils/erroresApi.js'
 
 /**
  * HU 27 - Visualizar perfil del usuario.
@@ -269,7 +270,7 @@ export default function Perfil() {
       setNumeroYapeBorrador(actualizado.numero)
       setAviso({ tipo: 'exito', texto: 'Número Yape actualizado. Se usará en tus próximos pedidos.' })
     } catch (err) {
-      setAviso({ tipo: 'error', texto: err?.response?.data?.messages?.[0] || 'No se pudo actualizar el número Yape.' })
+      setAviso({ tipo: 'error', texto: mensajeErrorApi(err, 'No se pudo actualizar el número Yape.') })
     } finally {
       setGuardandoYape(false)
     }

@@ -10,6 +10,8 @@ export default function Inicio({ actualizar }) {
     const [sort, setSort] = useState('')
     const [categoria, setCategoria] = useState('')
     const [categorias, setCategorias] = useState([])
+    const [vendedor, setVendedor] = useState('')
+    const [vendedores, setVendedores] = useState([])
 
     return (
         <section className="inicio">
@@ -20,7 +22,7 @@ export default function Inicio({ actualizar }) {
                     <p>Productos que siguen circulando entre estudiantes y profesionales Tecsup.</p>
                 </div>
                 <div className="catalogo-hero-imagen" aria-hidden="true">
-                    <img src="/hero-pulgatec.png" alt="" />
+                    <img src="/hero-pulgatec-azul.png" alt="" />
                 </div>
             </section>
             <div className="barra-catalogo barra-catalogo-categorias">
@@ -38,6 +40,12 @@ export default function Inicio({ actualizar }) {
                     {categorias.map((opcion) => <option key={opcion} value={opcion}>{opcion}</option>)}
                 </select>
 
+                <select value={vendedor} onChange={(evento) => setVendedor(evento.target.value)}
+                    aria-label="Filtrar por vendedor">
+                    <option value="">Todos los vendedores</option>
+                    {vendedores.map(({ id, nombre }) => <option key={id} value={id}>{nombre}</option>)}
+                </select>
+
                 <select
                     value={sort}
                     onChange={(evento) => setSort(evento.target.value)}
@@ -52,7 +60,7 @@ export default function Inicio({ actualizar }) {
             </div>
 
             <Catalogo nombre={nombre} sort={sort} actualizar={actualizar} categoria={categoria}
-                alCargarCategorias={setCategorias} />
+                vendedor={vendedor} alCargarCategorias={setCategorias} alCargarVendedores={setVendedores} />
         </section>
     )
 }

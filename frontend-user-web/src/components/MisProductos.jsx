@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { consultarEstadoPremium, obtenerMisProductos, gestionarDestacado, urlImagen } from '../api/productos.js'
+import { obtenerMisProductos, urlImagen } from '../api/productos.js'
 
 import { listarUmbralesStock } from '../api/umbralesStock.js'
 
@@ -21,11 +21,9 @@ export default function MisProductos({ actualizar, onEditar, onActualizado }) {
     const [productos, setProductos] = useState([])
     const [cargando, setCargando] = useState(true)
     const [error, setError] = useState('')
-    const [aviso, setAviso] = useState('')
     const [busqueda, setBusqueda] = useState('')
     const [filtro, setFiltro] = useState('')
     const [stockBajo, setStockBajo] = useState(new Set())
-    const [premiumActivo, setPremiumActivo] = useState(null)
     const { hash, key } = useLocation()
 
     useEffect(() => {
@@ -58,9 +56,6 @@ export default function MisProductos({ actualizar, onEditar, onActualizado }) {
     useEffect(() => {
         let vigente = true
         cargarProductos()
-        consultarEstadoPremium()
-            .then(activo => { if (vigente) setPremiumActivo(activo) })
-            .catch(() => { if (vigente) setPremiumActivo(null) })
         return () => { vigente = false }
     }, [actualizar])
 
@@ -74,23 +69,6 @@ export default function MisProductos({ actualizar, onEditar, onActualizado }) {
             setError('No se pudieron cargar los productos.')
         } finally {
             setCargando(false)
-        }
-    }
-
-    // HU 19 - Activar o desactivar el destacado (plan Premium activo).
-    async function alternarDestacado(producto, activar) {
-        try {
-            setAviso('')
-            await gestionarDestacado(producto.id, producto.vendedorId, activar)
-            // Avisa al padre para refrescar "Mis productos" y el Catálogo.
-            if (onActualizado) {
-                onActualizado()
-            } else {
-                await cargarProductos()
-            }
-        } catch (e) {
-            const mensaje = e?.response?.data?.messages?.[0]
-            setAviso(mensaje || 'No se pudo actualizar el destacado.')
         }
     }
 
@@ -119,9 +97,6 @@ export default function MisProductos({ actualizar, onEditar, onActualizado }) {
 
             {error && <div className="alerta error">{error}</div>}
 
-            {/* HU 19 - aviso cuando el vendedor no tiene el beneficio Premium */}
-            {aviso && <div className="alerta error">{aviso}</div>}
-
             {!cargando && !error && productos.length === 0 && (
                 <p>Todavía no tienes productos publicados.</p>
             )}
@@ -148,12 +123,6 @@ export default function MisProductos({ actualizar, onEditar, onActualizado }) {
 
                         <div className="producto-info">
                             <h3>{producto.nombre}</h3>
-                            {/* HU 19 - distintivo de publicación destacada */}
-                            {producto.esDestacado && (
-                                <span className="badge badge-destacado">
-                                    Destacado
-                                </span>
-                            )}
                             <p>Precio: S/ {Number(producto.precio).toFixed(2)}</p>
                             <p><strong>Stock: {producto.stock}</strong></p>
                             <div className="publicaciones-estados">
@@ -175,17 +144,6 @@ export default function MisProductos({ actualizar, onEditar, onActualizado }) {
                         >
                             Editar publicación
                         </button>
-                        {premiumActivo === true && <button
-                            type="button"
-                            className="btn-secundario"
-                            onClick={() =>
-                                alternarDestacado(producto, !producto.esDestacado)
-                            }
-                        >
-                            {producto.esDestacado
-                                ? 'Quitar destacado'
-                                : 'Destacar'}
-                        </button>}
                         <Link
                             to={`/producto/${producto.id}`}
                             className="btn-secundario"

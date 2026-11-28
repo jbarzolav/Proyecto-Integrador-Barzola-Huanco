@@ -48,7 +48,7 @@ export function useSesion() {
 export function tienePermiso(sesion, permiso) { return !!sesion?.permisos.includes(permiso) }
 export function usuarioActualId() { return leerSesion()?.id }
 
-// HU 23 - Token y avisos centralizados, sin alterar errores de negocio como Premium.
+// HU 23 - Token y avisos centralizados, sin alterar errores de negocio del servidor.
 export function configurarSesion(api) {
   api.interceptors.request.use((config) => {
     const token = leerSesion()?.token

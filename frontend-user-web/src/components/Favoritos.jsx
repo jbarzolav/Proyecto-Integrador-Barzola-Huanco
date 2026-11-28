@@ -67,7 +67,7 @@ export default function Favoritos() {
 
     if (!sesion) return <section className="tarjeta"><p>Debes iniciar sesión para ver tus favoritos.</p><Link to="/login">Iniciar sesión</Link></section>
 
-    return <section className="tarjeta catalogo">
+    return <section className="tarjeta catalogo favoritos-vista">
         <h2>Favoritos</h2>
         <p className="catalogo-ayuda">Productos guardados en tu cuenta.</p>
         {cargando && <p>Cargando favoritos...</p>}

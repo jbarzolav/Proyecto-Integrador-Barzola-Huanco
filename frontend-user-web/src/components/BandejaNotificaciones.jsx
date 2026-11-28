@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { listarBandeja, marcarNotificacionLeida, marcarTodasComoLeidas } from '../api/notificaciones.js'
+import { listarConversaciones } from '../api/conversaciones.js'
+import { obtenerProducto, urlImagen } from '../api/productos.js'
+import { obtenerResumenEntregaPedido } from '../api/pagos.js'
 import { fechaHoraPedidoVisible, resumenNotificacionVisible } from '../utils/formatoPedidos.js'
 
 /** HU 53 - Bandeja unificada de avisos con filtros combinables y paginación. */
@@ -51,6 +54,7 @@ export default function BandejaNotificaciones() {
   const [fecha, setFecha] = useState('')
   const [pagina, setPagina] = useState(0)
   const [version, setVersion] = useState(0)
+  const [productosAvisos, setProductosAvisos] = useState({})
   const [bandeja, setBandeja] = useState({
     notificaciones: [], pagina: 0, tamano: 20, totalElementos: 0,
     totalPaginas: 0, tieneSiguiente: false, pendientes: 0,
@@ -64,7 +68,53 @@ export default function BandejaNotificaciones() {
     setCargando(true)
     setError('')
     listarBandeja({ tipo, estado, ...rangoFechas(fecha), page: pagina })
-      .then((data) => { if (vigente) setBandeja(data) })
+      .then(async (data) => {
+        if (!vigente) return
+        setBandeja(data)
+        const avisos = data.notificaciones || []
+        const conversacionesNecesarias = avisos.some(aviso => aviso.tipo === 'NUEVO_MENSAJE' && !aviso.productoId)
+        let conversaciones = []
+        if (conversacionesNecesarias) {
+          try { conversaciones = await listarConversaciones() } catch { /* Las notificaciones siguen disponibles sin miniaturas. */ }
+        }
+        const resumenesPedido = new Map()
+        const detallesProducto = new Map()
+        const productos = await Promise.all(avisos.map(async aviso => {
+          let producto = null
+          let productoId = aviso.productoId
+          if (aviso.tipo === 'NUEVO_MENSAJE') {
+            const conversacion = conversaciones.find(item => String(item.idConversacion) === String(aviso.idConversacion))
+            if (conversacion) {
+              productoId ||= conversacion.productoId
+              producto = {
+                nombre: conversacion.productoNombre,
+                imagen: urlImagen(conversacion.productoImagenUrl),
+              }
+            }
+          }
+          if (!productoId && aviso.idPedido) {
+            if (!resumenesPedido.has(aviso.idPedido)) {
+              resumenesPedido.set(aviso.idPedido, obtenerResumenEntregaPedido(aviso.idPedido).catch(() => null))
+            }
+            const resumen = await resumenesPedido.get(aviso.idPedido)
+            productoId = resumen?.lineas?.[0]?.productoId
+          }
+          if (!productoId) return [aviso.idNotificacion, null]
+          if (!producto || !producto.imagen) {
+            if (!detallesProducto.has(productoId)) {
+              detallesProducto.set(productoId, obtenerProducto(productoId).catch(() => null))
+            }
+            const detalle = await detallesProducto.get(productoId)
+            if (!detalle) return [aviso.idNotificacion, null]
+            producto = {
+              nombre: producto?.nombre || detalle.nombre,
+              imagen: producto?.imagen || urlImagen(detalle.imagenUrl),
+            }
+          }
+          return [aviso.idNotificacion, { ...producto, productoId }]
+        }))
+        if (vigente) setProductosAvisos(Object.fromEntries(productos))
+      })
       .catch((err) => { if (vigente) setError(err?.response?.data?.messages?.[0] || 'No se pudieron cargar las notificaciones.') })
       .finally(() => { if (vigente) setCargando(false) })
     return () => { vigente = false }
@@ -90,12 +140,12 @@ export default function BandejaNotificaciones() {
     }
   }
 
-  function abrirDetalle(evento, aviso) {
+  function abrirDetalle(evento, aviso, destino = aviso.enlace) {
     if (evento.defaultPrevented || evento.button !== 0 || evento.metaKey || evento.ctrlKey
       || evento.shiftKey || evento.altKey || aviso.estado !== 'PENDIENTE') return
 
     evento.preventDefault()
-    marcarLeida(aviso, aviso.enlace)
+    marcarLeida(aviso, destino)
   }
 
   async function marcarTodas() {
@@ -161,6 +211,13 @@ export default function BandejaNotificaciones() {
     {!cargando && notificaciones.length > 0 && <div className="bandeja-lista">
       {notificaciones.map((aviso) => <article className="bandeja-aviso"
         data-pendiente={aviso.estado === 'PENDIENTE'} key={aviso.idNotificacion}>
+        {productosAvisos[aviso.idNotificacion]?.imagen && <Link className="bandeja-producto-imagen-link"
+          to={`/producto/${productosAvisos[aviso.idNotificacion].productoId}`}
+          aria-label={`Ver ${productosAvisos[aviso.idNotificacion].nombre || 'producto'}`}
+          onClick={evento => abrirDetalle(evento, aviso, `/producto/${productosAvisos[aviso.idNotificacion].productoId}`)}>
+          <img className="bandeja-producto-imagen" src={productosAvisos[aviso.idNotificacion].imagen}
+            alt={productosAvisos[aviso.idNotificacion].nombre || 'Imagen del producto'} loading="lazy" />
+        </Link>}
         <div className="bandeja-aviso-texto">
           <p>{resumenNotificacionVisible(aviso)}</p>
           <div className="bandeja-aviso-meta">

@@ -4,6 +4,7 @@ import { iniciarCheckout } from '../api/pagos.js'
 import { obtenerCarrito, obtenerResumenCalificacionesVendedor } from '../api/productos.js'
 import { leerSesion } from '../api/sesion.js'
 import PagoPedido from './PagoPedido.jsx'
+import ImagenCarrito from './ImagenCarrito.jsx'
 import { mensajeErrorApi } from '../utils/erroresApi.js'
 
 const CLAVE_CHECKOUT = 'pulgatec_checkout_por_vendedor'
@@ -76,14 +77,19 @@ export default function CheckoutPorVendedor({ onCarritoActualizado }) {
     if (enviandoId || checkouts[grupo.key] || vendedorId === 'sin-vendedor') return
     setEnviandoId(vendedorId)
     setError('')
-    setErroresPorVendedor(actual => ({ ...actual, [vendedorId]: '' }))
+    setErroresPorVendedor(actual => ({ ...actual, [grupo.key]: '' }))
     try {
       const checkout = await iniciarCheckout(Number(vendedorId), grupo.items.map(item => item.id), metodos[vendedorId] || 'YAPE')
       const siguiente = { ...checkouts, [grupo.key]: { estado: 'creado', idPedido: checkout.idPedido, checkout } }
       actualizarCheckouts(siguiente)
       onCarritoActualizado?.()
     } catch (err) {
-      const mensaje = mensajeErrorApi(err, 'No se pudo iniciar el pedido.')
+      const mensajeApi = mensajeErrorApi(err, 'No se pudo iniciar el pedido.')
+      const mensaje = /yape/i.test(mensajeApi) && /n[uú]mero|configur/i.test(mensajeApi)
+        ? `${mensajeApi} El vendedor debe registrar su número de Yape en Mi perfil, o puedes elegir efectivo al entregar.`
+        : err?.response?.status === 409 && (metodos[vendedorId] || 'YAPE') === 'YAPE'
+          ? 'No se pudo reservar este pedido. Verifica que el vendedor tenga registrado su número Yape y que el producto siga disponible. También puedes elegir efectivo al entregar.'
+        : mensajeApi
       const incierto = !err?.response || err.response.status >= 500
       const siguiente = { ...checkouts }
       if (incierto) siguiente[grupo.key] = { estado: 'incierto', mensaje }
@@ -120,7 +126,10 @@ export default function CheckoutPorVendedor({ onCarritoActualizado }) {
               <strong className="checkout-vendedor-total">S/ {totalGrupo(grupo.items).toFixed(2)}</strong>
             </header>
             <ul className="checkout-vendedor-items">{grupo.items.map(item => <li key={item.id}>
-              <span>{item.nombreProducto} <small>× {item.cantidad}</small></span>
+              <Link className="checkout-vendedor-producto checkout-vendedor-producto-enlace" to={`/producto/${item.productoId}`}>
+                <ImagenCarrito productoId={item.productoId} nombre={item.nombreProducto} />
+                <span><strong>{item.nombreProducto}</strong><small>× {item.cantidad}</small></span>
+              </Link>
               <strong>S/ {Number(item.subtotal ?? Number(item.cantidad) * Number(item.precioUnitario)).toFixed(2)}</strong>
             </li>)}</ul>
             {estado?.estado === 'creado' ? <>

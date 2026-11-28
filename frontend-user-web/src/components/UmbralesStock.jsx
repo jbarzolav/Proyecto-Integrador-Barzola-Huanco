@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { guardarUmbralStock, listarAvisosStockBajo, listarUmbralesStock } from '../api/umbralesStock.js'
-import { obtenerMisProductos } from '../api/productos.js'
+import { obtenerMisProductos, urlImagen } from '../api/productos.js'
 import { fechaHoraPedidoVisible } from '../utils/formatoPedidos.js'
 
 /**
@@ -32,13 +32,23 @@ export default function UmbralesStock({ onEditar, actualizar }) {
     setCargando(true)
     setError('')
     Promise.all([listarUmbralesStock(), listarAvisosStockBajo()])
-      .then(([lista, listaAvisos]) => {
+      .then(async ([lista, listaAvisos]) => {
         if (!vigente) return
-        setPublicaciones(lista || [])
+        let imagenes = new Map()
+        try {
+          const productos = await obtenerMisProductos()
+          imagenes = new Map((productos || []).map(producto => [producto.id, producto.imagenUrl]))
+        } catch { /* Las alertas siguen disponibles aunque falle la carga opcional de miniaturas. */ }
+        if (!vigente) return
+        const publicacionesConImagen = (lista || []).map(item => ({
+          ...item,
+          imagenUrl: item.imagenUrl || imagenes.get(item.idProducto),
+        }))
+        setPublicaciones(publicacionesConImagen)
         setAvisos(listaAvisos || [])
         // Precarga el valor actual del umbral en cada campo editable.
         const valores = {}
-        for (const publicacion of lista || []) {
+        for (const publicacion of publicacionesConImagen) {
           valores[publicacion.idProducto] = publicacion.umbral === null || publicacion.umbral === undefined
             ? ''
             : String(publicacion.umbral)
@@ -167,7 +177,12 @@ export default function UmbralesStock({ onEditar, actualizar }) {
             const editando = editandoId === id
             return <Fragment key={id}>
               <tr id={`producto-${id}`}>
-                <th scope="row"><Link className="pedido-enlace-producto" to={`/producto/${id}`}>{publicacion.nombre}</Link></th>
+                <th scope="row"><Link className="pedido-enlace-producto umbrales-producto" to={`/producto/${id}`}>
+                  {publicacion.imagenUrl
+                    ? <img src={urlImagen(publicacion.imagenUrl)} alt="" loading="lazy" />
+                    : <span className="umbrales-producto-sin-imagen" aria-hidden="true" />}
+                  <span>{publicacion.nombre}</span>
+                </Link></th>
                 <td>{publicacion.stock === 0
                   ? <span className="badge badge-stock-bajo">0 · Agotado</span>
                   : <>{publicacion.stock}{publicacion.stockBajo && <span className="badge badge-stock-bajo">Stock bajo</span>}</>}</td>

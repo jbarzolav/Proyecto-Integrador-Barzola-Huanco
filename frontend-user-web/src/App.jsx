@@ -10,10 +10,10 @@ import ConfirmarCompra from './components/ConfirmarCompra.jsx'
 import CheckoutPorVendedor from './components/CheckoutPorVendedor.jsx'
 import ChatEntrega from './components/ChatEntrega.jsx'
 import ChatsEntrega from './components/ChatsEntrega.jsx'
-import PlanPremium from './components/PlanPremium.jsx'
 import ProductoModal from './components/ProductoModal.jsx'
 import CarritoDrawer from './components/CarritoDrawer.jsx'
 import ChatbotFab from './components/ChatbotFab.jsx'
+import ManijaRedimension from './components/ManijaRedimension.jsx'
 import Login from './components/Login.jsx'
 import Registro from './components/Registro.jsx'
 import RecuperarAcceso from './components/RecuperarAcceso.jsx'
@@ -87,7 +87,7 @@ function DesplazarAlAncla() {
 
 /**
  * Rediseño UI/UX - PulgaTec.
- * Header con 3 accesos (Inicio · Mis Publicaciones · Plan Premium),
+ * Header con los accesos principales del marketplace,
  * carrito como panel lateral, publicar/editar en modal y chatbot flotante.
  */
 export default function App() {
@@ -97,6 +97,20 @@ export default function App() {
     const [avisoSesion, setAvisoSesion] = useState('')
     const [cerrandoSesion, setCerrandoSesion] = useState(false)
     const [menuMovilAbierto, setMenuMovilAbierto] = useState(false)
+    const [anchoNavegacion, setAnchoNavegacion] = useState(() => {
+        try {
+            const guardado = Number(window.localStorage.getItem('pulgatec-ancho-navegacion'))
+            return guardado >= 190 && guardado <= 360 ? guardado : 224
+        } catch {
+            return 224
+        }
+    })
+
+    function redimensionarNavegacion(ancho) {
+        const siguiente = Math.min(360, Math.max(190, ancho))
+        setAnchoNavegacion(siguiente)
+        try { window.localStorage.setItem('pulgatec-ancho-navegacion', String(siguiente)) } catch { /* Preferencia solo local. */ }
+    }
 
     const puedeConsultar = ['CLIENTE', 'VENDEDOR'].includes(sesion?.rol)
     const tokenNotificaciones = sesion?.token
@@ -284,16 +298,17 @@ export default function App() {
     return (
         <HashRouter>
             <DesplazarAlAncla />
-            <main className="contenedor">
+            <main className="contenedor" style={{ '--ancho-navegacion': `${anchoNavegacion}px` }}>
                 {/* ===== Header: 3 accesos principales + acciones ===== */}
                 <header className="app-header">
-                    <img className="app-marca" src={`${import.meta.env.BASE_URL}logo-pulgatec.png`} alt="PulgaTec" width="88" height="88" />
+                    <Link className="app-marca" to="/" aria-label="PulgaTec, inicio">
+                        <span className="app-marca-pulga">Pulga<span>Tec</span></span>
+                    </Link>
 
                     <nav id="navegacion-principal" className={`nav-principal${menuMovilAbierto ? ' menu-movil-abierto' : ''}`} aria-label="Navegación principal"
                         onClick={evento => { if (evento.target.closest('a')) setMenuMovilAbierto(false) }}>
                         <NavLink to="/" end>Inicio</NavLink>
                         {puedePublicar && <NavLink to="/mis-publicaciones">Mis Publicaciones</NavLink>}
-                        {sesion?.rol === 'VENDEDOR' && <NavLink to="/premium">Plan Premium</NavLink>}
                         {!sesion && <NavLink to="/login">Iniciar sesión</NavLink>}
                         {sesion && <NavLink to="/perfil">Mi perfil</NavLink>}
                         {puedeConsultar && <NavLink to="/consultas">
@@ -348,6 +363,14 @@ export default function App() {
                         <span aria-hidden="true">{menuMovilAbierto ? '×' : '☰'}</span>
                         <span>{menuMovilAbierto ? 'Cerrar menú' : 'Menú'}</span>
                     </button>
+                    <ManijaRedimension
+                        lado="derecho"
+                        ancho={anchoNavegacion}
+                        minimo={190}
+                        maximo={360}
+                        etiqueta="Cambiar ancho del menú lateral"
+                        onRedimensionar={redimensionarNavegacion}
+                    />
                 </header>
 
                 {avisoSesion && <div className="alerta error" role="alert">{avisoSesion}
@@ -357,14 +380,13 @@ export default function App() {
                     <Route path="/consultas" element={<AccesoAutenticado><Conversaciones key={sesion?.token} avisosPendientes={pendientesConsulta} /></AccesoAutenticado>} />
                     {/* HU 53/HU 54 - Bandeja unificada con filtros y lectura de avisos. */}
                     <Route path="/notificaciones" element={<AccesoAutenticado><BandejaNotificaciones key={sesion?.token} /></AccesoAutenticado>} />
-                    {/* Inicio: catálogo con búsqueda (HU 06) y orden (HU 09)
-                        + insignias Destacado/Agotado (HU 07/HU 19) */}
+                    {/* Inicio: catálogo con búsqueda (HU 06) y orden (HU 09). */}
                     <Route
                         path="/"
                         element={<Inicio actualizar={actualizarMisProductos} />}
                     />
 
-                    {/* HU 05 + HU 19 - gestión del vendedor (ver, editar, destacar) */}
+                    {/* HU 05 - gestión del vendedor (ver y editar publicaciones). */}
                     <Route
                         path="/mis-publicaciones"
                         element={
@@ -397,9 +419,6 @@ export default function App() {
                     <Route path="/checkout-por-vendedor" element={
                         <AccesoProtegido permiso="COMPRAR"><CheckoutPorVendedor onCarritoActualizado={recargarCarrito} /></AccesoProtegido>
                     } />
-
-                    {/* HU 18 - Beneficios Premium */}
-                    <Route path="/premium" element={<AccesoVendedor><PlanPremium /></AccesoVendedor>} />
 
                     {/* HU 21 - Inicio de sesión (no bloquea el resto de rutas) */}
                     <Route path="/login" element={<Login />} />

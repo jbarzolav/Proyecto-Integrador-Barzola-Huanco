@@ -7,6 +7,7 @@ import {
     obtenerCatalogo,
     obtenerRecomendaciones,
     quitarFavorito,
+    obtenerResumenCalificacionesVendedor,
     urlImagen
 } from '../api/productos.js'
 import { tienePermiso, useSesion } from '../api/sesion.js'
@@ -37,7 +38,6 @@ export function tarjetaProducto(producto, { puedeGuardar, esFavorito, guardando,
                 )}
                 <div className="catalogo-datos">
                     <div className="catalogo-insignias">
-                        {producto.esDestacado && <span className="badge badge-destacado">★ Destacado</span>}
                         {agotado && producto.estado === 'DISPONIBLE' ? (
                             <span className="badge badge-agotado">Agotado</span>
                         ) : (
@@ -48,6 +48,7 @@ export function tarjetaProducto(producto, { puedeGuardar, esFavorito, guardando,
                     </div>
                     <h3>{producto.nombre}</h3>
                     <p className="catalogo-precio">S/ {Number(producto.precio).toFixed(2)}</p>
+                    <p className="catalogo-vendedor">Vendido por {producto.vendedorNombre || 'un vendedor de PulgaTec'}</p>
                 </div>
             </Link>
             {puedeGuardar && (
@@ -83,8 +84,8 @@ function categoriaProducto(producto) {
 }
 
 // Rediseño UI/UX: recibe la búsqueda (HU 06) y el orden (HU 09) desde Inicio
-// y muestra insignias visuales de Destacado (HU 19) y Agotado.
-export default function Catalogo({ nombre = '', sort = '', actualizar, categoria = '', alCargarCategorias }) {
+// y muestra el estado real de disponibilidad.
+export default function Catalogo({ nombre = '', sort = '', actualizar, categoria = '', vendedor = '', alCargarCategorias, alCargarVendedores }) {
     const sesion = useSesion()
     const puedeGuardar = tienePermiso(sesion, 'COMPRAR')
     const [productos, setProductos] = useState([])
@@ -106,6 +107,25 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
     // Último término realmente solicitado: descarta respuestas desactualizadas
     const ultimoTermino = useRef('')
     const solicitudCatalogo = useRef(0)
+    const nombresVendedorCache = useRef(new Map())
+
+    async function incluirNombresVendedor(lista) {
+        const ids = [...new Set(lista.map(producto => producto.vendedorId).filter(id => id != null))]
+        const faltantes = ids.filter(id => !nombresVendedorCache.current.has(String(id)))
+        const nuevosNombres = await Promise.all(faltantes.map(async id => {
+            try {
+                const resumen = await obtenerResumenCalificacionesVendedor(id)
+                return [String(id), resumen.nombreComercial?.trim() || resumen.nombre?.trim() || 'Vendedor de PulgaTec']
+            } catch {
+                return [String(id), 'Vendedor de PulgaTec']
+            }
+        }))
+        for (const [id, nombre] of nuevosNombres) nombresVendedorCache.current.set(id, nombre)
+        const vendedores = ids.map(id => ({ id, nombre: nombresVendedorCache.current.get(String(id)) }))
+            .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+        alCargarVendedores?.(vendedores)
+        return lista.map(producto => ({ ...producto, vendedorNombre: nombresVendedorCache.current.get(String(producto.vendedorId)) || 'Vendedor de PulgaTec' }))
+    }
 
     useEffect(() => {
         if (!puedeGuardar) {
@@ -189,7 +209,7 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
                 cargarRecomendaciones(criterio)
 
                 // HU 06 + HU 09 - búsqueda por nombre con orden del backend
-                data = await buscarProductosPorNombre(criterio, sort)
+                data = ordenarLocal(await buscarProductosPorNombre(criterio, sort), sort)
 
                 if (data.length === 0) {
                     setMensaje('No se encontraron productos disponibles.')
@@ -198,7 +218,7 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
                 // Sin término no hay recomendaciones que mostrar (HU 20)
                 limpiarRecomendaciones()
 
-                // Sin texto: catálogo completo (destacados primero) + orden local
+                // Sin texto: catálogo completo + orden local
                 const catalogo = await obtenerCatalogo()
                 if (!sigueVigente()) return
                 alCargarCategorias?.([...new Set(catalogo.map(categoriaProducto).filter(Boolean))]
@@ -206,6 +226,8 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
                 data = ordenarLocal(catalogo, sort)
             }
 
+            if (!sigueVigente()) return
+            data = await incluirNombresVendedor(data)
             if (!sigueVigente()) return
             setProductos(data)
         } catch {
@@ -260,7 +282,11 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
             case 'nombre_desc':
                 return copia.sort((a, b) => b.nombre.localeCompare(a.nombre))
             default:
-                return copia
+                return copia.sort((a, b) => {
+                    const stockA = a.estado === 'DISPONIBLE' && Number(a.stock) > 0
+                    const stockB = b.estado === 'DISPONIBLE' && Number(b.stock) > 0
+                    return Number(stockB) - Number(stockA) || Number(b.id) - Number(a.id)
+                })
         }
     }
 
@@ -268,7 +294,8 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
     const termino = nombre.trim()
     // Evita duplicados entre los resultados de búsqueda y las recomendaciones
     const coincideCategoria = (producto) => !categoria || categoriaProducto(producto) === categoria
-    const productosVisibles = productos.filter(coincideCategoria)
+    const coincideVendedor = (producto) => !vendedor || String(producto.vendedorId) === String(vendedor)
+    const productosVisibles = productos.filter(producto => coincideCategoria(producto) && coincideVendedor(producto))
     const idsEnResultados = new Set(productosVisibles.map((producto) => producto.id))
     const recomendacionesVisibles = recomendaciones.filter(
         (producto) => coincideCategoria(producto) && !idsEnResultados.has(producto.id)

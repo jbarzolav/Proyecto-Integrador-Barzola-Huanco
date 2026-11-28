@@ -9,6 +9,7 @@ import {
 } from '../api/pagos.js'
 import { numeroPedidoVisible } from '../utils/formatoPedidos.js'
 import { mensajeErrorApi } from '../utils/erroresApi.js'
+import { obtenerProducto, urlImagen } from '../api/productos.js'
 import ProgresoPedido from './ProgresoPedido.jsx'
 
 const ESTADOS_PAGO = {
@@ -23,6 +24,7 @@ export default function DetallePedidoRecibido() {
   const { idPedido } = useParams()
   const [pedido, setPedido] = useState(null)
   const [pago, setPago] = useState(null)
+  const [productosPedido, setProductosPedido] = useState([])
   const [cargando, setCargando] = useState(true)
   const [accion, setAccion] = useState('')
   const [motivo, setMotivo] = useState('')
@@ -35,6 +37,15 @@ export default function DetallePedidoRecibido() {
     ])
     setPedido(resumen)
     setPago(estadoPago)
+    const productos = await Promise.all((estadoPago.lineas || []).map(async linea => {
+      try {
+        const producto = await obtenerProducto(linea.productoId)
+        return { ...linea, nombre: producto.nombre, imagen: urlImagen(producto.imagenUrl) }
+      } catch {
+        return { ...linea, nombre: 'Producto del pedido', imagen: null }
+      }
+    }))
+    setProductosPedido(productos)
   }, [idPedido])
 
   useEffect(() => {
@@ -93,9 +104,14 @@ export default function DetallePedidoRecibido() {
         {pago.comentarioPago && <span>Comentario del comprador <strong>{pago.comentarioPago}</strong></span>}
         {pago.estadoReembolso && <span>Devolución <strong>{pago.estadoReembolso.replaceAll('_', ' ')}</strong></span>}
       </div>
-      {pago.lineas?.length > 0 && <ul className="checkout-vendedor-items detalle-pago-lineas">
-        {pago.lineas.map((linea, indice) => <li key={`${linea.productoId}-${indice}`}>
-          <span>Producto #{linea.productoId} <small>× {linea.cantidad}</small></span>
+      {productosPedido.length > 0 && <ul className="checkout-vendedor-items detalle-pago-lineas">
+        {productosPedido.map((linea, indice) => <li key={`${linea.productoId}-${indice}`}>
+          <Link className="checkout-vendedor-producto checkout-vendedor-producto-enlace" to={`/producto/${linea.productoId}`}>
+            {linea.imagen
+              ? <img className="carrito-miniatura" src={linea.imagen} alt={linea.nombre} />
+              : <span className="carrito-miniatura carrito-sin-imagen" aria-hidden="true">Sin imagen</span>}
+            <span><strong>{linea.nombre}</strong><small>× {linea.cantidad}</small></span>
+          </Link>
           <strong>S/ {(Number(linea.precioUnitario) * Number(linea.cantidad)).toFixed(2)}</strong>
         </li>)}
       </ul>}

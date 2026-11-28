@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { abrirEntregaPedido, enviarMensajeEntrega, listarMensajesEntrega } from '../api/pagos.js'
+import { abrirEntregaPedido, enviarMensajeEntrega, listarMensajesEntrega, obtenerResumenEntregaPedido } from '../api/pagos.js'
+import { obtenerProducto, urlImagen } from '../api/productos.js'
 import { leerSesion } from '../api/sesion.js'
 import { numeroPedidoVisible } from '../utils/formatoPedidos.js'
 import { mensajeErrorApi } from '../utils/erroresApi.js'
@@ -17,6 +18,7 @@ export default function ChatEntrega() {
   const { idPedido } = useParams()
   const sesion = leerSesion()
   const [hilo, setHilo] = useState(null)
+  const [productosPedido, setProductosPedido] = useState([])
   const [mensajes, setMensajes] = useState([])
   const [texto, setTexto] = useState('')
   const [cargando, setCargando] = useState(true)
@@ -29,7 +31,20 @@ export default function ChatEntrega() {
       if (inicial) {
         setCargando(true)
         setError('')
-        setHilo(await abrirEntregaPedido(idPedido))
+        const [conversacion, resumen] = await Promise.all([
+          abrirEntregaPedido(idPedido),
+          obtenerResumenEntregaPedido(idPedido),
+        ])
+        setHilo(conversacion)
+        const productos = await Promise.all((resumen.lineas || []).map(async linea => {
+          try {
+            const producto = await obtenerProducto(linea.productoId)
+            return { ...linea, nombre: producto.nombre, imagen: urlImagen(producto.imagenUrl) }
+          } catch {
+            return { ...linea, nombre: 'Producto del pedido', imagen: null }
+          }
+        }))
+        setProductosPedido(productos)
       }
       const lista = await listarMensajesEntrega(idPedido)
       const recibidos = Array.isArray(lista) ? lista : []
@@ -99,6 +114,17 @@ export default function ChatEntrega() {
     </header>
     <p className="chat-entrega-aviso">Este chat está asociado a este pedido y solo está disponible para el comprador y el vendedor.</p>
     {error && <div className="alerta error" role="alert">{error}</div>}
+    {productosPedido.length > 0 && <section className="chat-entrega-productos" aria-label="Productos de este pedido">
+      <h3>Productos del pedido</h3>
+      <ul>{productosPedido.map((producto, indice) => <li key={`${producto.productoId}-${indice}`}>
+        <Link className="chat-entrega-producto-enlace" to={`/producto/${producto.productoId}`}>
+          {producto.imagen
+            ? <img src={producto.imagen} alt={producto.nombre} />
+            : <span className="chat-entrega-producto-sin-imagen" aria-hidden="true">Sin imagen</span>}
+          <span className="chat-entrega-producto-datos"><strong>{producto.nombre}</strong><small>Cantidad: {producto.cantidad}</small></span>
+        </Link>
+      </li>)}</ul>
+    </section>}
     <div className="chat-entrega-mensajes" ref={historial} aria-live="polite" aria-label="Mensajes de coordinación">
       {mensajes.length === 0 ? <p className="chat-entrega-vacio">Aún no hay mensajes. Coordinen aquí los detalles de la entrega.</p> : mensajes.map((mensaje, indice) => {
         const propio = String(mensaje.autorId) === String(sesion?.id)

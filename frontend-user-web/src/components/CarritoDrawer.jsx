@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import ImagenCarrito from './ImagenCarrito.jsx'
+import ManijaRedimension from './ManijaRedimension.jsx'
 import {
     actualizarCantidadItem,
     eliminarItemCarrito,
     obtenerCarrito,
-    obtenerTotalCarrito
+    obtenerTotalCarrito,
+    obtenerResumenCalificacionesVendedor
 } from '../api/productos.js'
 
 /**
@@ -20,7 +22,22 @@ export default function CarritoDrawer({ abierto, cantidad, onCerrar, onCarritoAc
     const [cargando, setCargando] = useState(false)
     const [error, setError] = useState('')
     const [actualizandoId, setActualizandoId] = useState(null)
+    const [nombresVendedores, setNombresVendedores] = useState({})
+    const [anchoDrawer, setAnchoDrawer] = useState(() => {
+        try {
+            const guardado = Number(window.localStorage.getItem('pulgatec-ancho-carrito'))
+            return guardado >= 320 && guardado <= 620 ? guardado : 380
+        } catch {
+            return 380
+        }
+    })
     const navegar = useNavigate()
+
+    function redimensionarDrawer(ancho) {
+        const siguiente = Math.min(620, Math.max(320, ancho))
+        setAnchoDrawer(siguiente)
+        try { window.localStorage.setItem('pulgatec-ancho-carrito', String(siguiente)) } catch { /* Preferencia solo local. */ }
+    }
 
     // Recarga el carrito cada vez que se abre el panel
     useEffect(() => {
@@ -29,6 +46,20 @@ export default function CarritoDrawer({ abierto, cantidad, onCerrar, onCarritoAc
         }
         return undefined
     }, [abierto])
+
+    useEffect(() => {
+        let vigente = true
+        const vendedores = [...new Set(items.map(item => item.vendedorId).filter(id => id != null))]
+        Promise.all(vendedores.map(async id => {
+            try {
+                const resumen = await obtenerResumenCalificacionesVendedor(id)
+                return [String(id), resumen.nombreComercial?.trim() || resumen.nombre?.trim() || 'Vendedor de PulgaTec']
+            } catch {
+                return [String(id), 'Vendedor de PulgaTec']
+            }
+        })).then(pares => { if (vigente) setNombresVendedores(Object.fromEntries(pares)) })
+        return () => { vigente = false }
+    }, [items])
 
     // La tecla Escape cierra el panel
     useEffect(() => {
@@ -67,6 +98,16 @@ export default function CarritoDrawer({ abierto, cantidad, onCerrar, onCarritoAc
         const resultado = await obtenerTotalCarrito()
         setTotal(Number(resultado.total))
     }
+
+    const grupos = useMemo(() => {
+        const agrupados = new Map()
+        for (const item of items) {
+            const vendedorId = item.vendedorId == null ? 'sin-vendedor' : String(item.vendedorId)
+            if (!agrupados.has(vendedorId)) agrupados.set(vendedorId, [])
+            agrupados.get(vendedorId).push(item)
+        }
+        return [...agrupados.entries()]
+    }, [items])
 
     // HU 12 - Modificar cantidad
     async function cambiarCantidad(item, delta) {
@@ -128,7 +169,15 @@ export default function CarritoDrawer({ abierto, cantidad, onCerrar, onCarritoAc
         <>
             <div className="drawer-overlay" onClick={onCerrar} />
 
-            <aside className="drawer-panel" aria-label="Carrito de compras">
+            <aside className="drawer-panel" aria-label="Carrito de compras" style={{ '--ancho-drawer': `${anchoDrawer}px` }}>
+                <ManijaRedimension
+                    lado="izquierdo"
+                    ancho={anchoDrawer}
+                    minimo={320}
+                    maximo={620}
+                    etiqueta="Cambiar ancho del carrito"
+                    onRedimensionar={redimensionarDrawer}
+                />
                 <div className="drawer-cabecera">
                     <div>
                         <h2>Mi carrito</h2>
@@ -155,10 +204,14 @@ export default function CarritoDrawer({ abierto, cantidad, onCerrar, onCarritoAc
                         <p className="carrito-vacio">Tu carrito está vacío.</p>
                     )}
 
+                    {grupos.map(([vendedorId, productos]) => <section className="carrito-grupo-vendedor" key={vendedorId}>
+                    <h3><span>{vendedorId === 'sin-vendedor' ? 'Vendedor' : nombresVendedores[vendedorId] || 'Vendedor de PulgaTec'}</span>
+                        <small>Subtotal: S/ {productos.reduce((suma, item) => suma + Number(item.subtotal ?? Number(item.cantidad) * Number(item.precioUnitario)), 0).toFixed(2)}</small>
+                    </h3>
                     <ul className="carrito-lista">
-                        {items.map((item) => (
+                        {productos.map((item) => (
                             <li key={item.id} className="carrito-item">
-                                <div className="carrito-producto">
+                                <Link className="carrito-producto carrito-producto-enlace" to={`/producto/${item.productoId}`} onClick={onCerrar}>
                                     <ImagenCarrito productoId={item.productoId} nombre={item.nombreProducto} />
                                 <div className="carrito-item-datos">
                                     <strong>{item.nombreProducto}</strong>
@@ -166,7 +219,7 @@ export default function CarritoDrawer({ abierto, cantidad, onCerrar, onCarritoAc
                                         S/ {Number(item.precioUnitario).toFixed(2)} c/u
                                     </span>
                                 </div>
-                                </div>
+                                </Link>
 
                                 <div className="drawer-item-pie">
                                     <div className="carrito-controles">
@@ -212,6 +265,7 @@ export default function CarritoDrawer({ abierto, cantidad, onCerrar, onCarritoAc
                             </li>
                         ))}
                     </ul>
+                    </section>)}
                 </div>
 
                 <div className="drawer-pie">

@@ -1,6 +1,7 @@
 package com.ejemplo.publicarproducto.model.repository
 
 import com.ejemplo.publicarproducto.model.ActualizarPerfilRequest
+import com.ejemplo.publicarproducto.model.ActivarVendedorRequest
 import com.ejemplo.publicarproducto.model.AuthMessageResponse
 import com.ejemplo.publicarproducto.model.CodigoRecuperacionRequest
 import com.ejemplo.publicarproducto.model.LoginRequest
@@ -187,6 +188,26 @@ class AuthRepositorio(
             fallo = "Ocurrió un error inesperado. Inténtalo de nuevo.",
             porCodigo = { "No se pudo actualizar el perfil (HTTP $it)." }
         ) { api.actualizarPerfil(request) }
+
+    /** Activa ventas en la cuenta actual y actualiza rol/permisos sin perder el token. */
+    suspend fun activarVendedor(request: ActivarVendedorRequest): ResultadoApi<UsuarioRolResponse> {
+        val resultado = ejecutarPeticion(
+            sinRed = "No hay conexión con el servidor.",
+            fallo = "No se pudo activar el perfil de vendedor. Inténtalo de nuevo.",
+            porCodigo = { codigo ->
+                when (codigo) {
+                    400 -> "Revisa los datos ingresados y la confirmación de Yape."
+                    401 -> "Tu sesión ha vencido. Inicia sesión nuevamente."
+                    409 -> "Esta cuenta ya tiene activadas las funciones de vendedor."
+                    404 -> "El backend conectado no reconoce la activación de ventas. Reinicia backend-user-api con la versión actualizada."
+                    else -> "No se pudo activar el perfil de vendedor (HTTP $codigo)."
+                }
+            },
+            leerMensajes = { it == 400 || it == 409 }
+        ) { api.activarVendedor(request) }
+        if (resultado is ResultadoApi.Exito) actualizarSesion(resultado.valor)
+        return resultado
+    }
 
     // ---------------------------------------------------------------- HU 30
     /**

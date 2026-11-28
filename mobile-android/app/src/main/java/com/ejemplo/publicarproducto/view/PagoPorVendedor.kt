@@ -20,8 +20,8 @@ import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
 import java.math.BigDecimal
 
 private val GrafitoPago = Color(0xFF292B30)
-private val CremaPago = Color(0xFFFFF8DE)
-private val BordePago = Color(0xFFE7E0CE)
+private val CremaPago = Color(0xFFE4F5F8)
+private val BordePago = Color(0xFFE5E5E5)
 
 @Composable
 fun PagoPorVendedor(

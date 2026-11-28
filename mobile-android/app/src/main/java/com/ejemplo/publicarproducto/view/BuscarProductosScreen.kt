@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.DevicesOther
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -276,7 +277,7 @@ fun BuscarProductosScreen(
                                 Text("${viewModel.favoritos.size} productos guardados", style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.76f))
                             }
-                            Icon(Icons.Default.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Default.Favorite, contentDescription = null, tint = Color(0xFFE53935))
                         }
                     }
 
@@ -315,7 +316,7 @@ fun BuscarProductosScreen(
                                 mostrarFavoritos = true
                                 viewModel.cargarFavoritos()
                             }, modifier = Modifier.size(42.dp)) {
-                                Icon(Icons.Default.FavoriteBorder, contentDescription = "Ver favoritos", tint = MaterialTheme.colorScheme.onSecondary)
+                                Icon(Icons.Default.FavoriteBorder, contentDescription = "Ver favoritos", tint = Color(0xFFE53935))
                             }
                         }
                     }
@@ -529,32 +530,84 @@ fun BuscarProductosScreen(
         val max = precioMaxFiltro.trim().takeIf(String::isNotEmpty)?.toBigDecimalOrNull()
         val errorPrecio = (precioMinFiltro.isNotBlank() && min == null) ||
             (precioMaxFiltro.isNotBlank() && max == null) || (min != null && max != null && min > max)
-        ModalBottomSheet(onDismissRequest = { mostrarFiltros = false }) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Filtrar catálogo", style = MaterialTheme.typography.headlineSmall)
+        ModalBottomSheet(
+            onDismissRequest = { mostrarFiltros = false },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+        ) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp).padding(bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Filtrar catálogo", modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                        color = Color(0xFF292B30))
+                    IconButton(onClick = { mostrarFiltros = false }) {
+                        Icon(Icons.Default.Close, contentDescription = "Cerrar filtros", tint = Color(0xFF292B30))
+                    }
+                }
                 OutlinedTextField(
                     value = categoriaFiltro,
                     onValueChange = { categoriaFiltro = it },
                     label = { Text("Categoría (opcional)") }, singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                        focusedBorderColor = Color.White, unfocusedBorderColor = Color(0xFFD8D8D8),
+                        focusedLabelColor = Color.White, cursorColor = Color.White,
+                        focusedContainerColor = Color.White, unfocusedContainerColor = Color.White
+                    )
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
                         value = precioMinFiltro, onValueChange = { precioMinFiltro = it },
                         label = { Text("Precio mínimo") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                            focusedBorderColor = Color.White, unfocusedBorderColor = Color(0xFFD8D8D8),
+                            focusedLabelColor = Color.White, cursorColor = Color.White,
+                            focusedContainerColor = Color.White, unfocusedContainerColor = Color.White
+                        )
                     )
                     OutlinedTextField(
                         value = precioMaxFiltro, onValueChange = { precioMaxFiltro = it },
                         label = { Text("Precio máximo") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                            focusedBorderColor = Color.White, unfocusedBorderColor = Color(0xFFD8D8D8),
+                            focusedLabelColor = Color.White, cursorColor = Color.White,
+                            focusedContainerColor = Color.White, unfocusedContainerColor = Color.White
+                        )
                     )
                 }
-                Text("Ordenar por", style = MaterialTheme.typography.titleSmall)
-                listOf("" to "Destacados", "precio_asc" to "Menor precio", "precio_desc" to "Mayor precio", "nombre_asc" to "Nombre A-Z").forEach { (valor, etiqueta) ->
-                    FilterChip(selected = ordenFiltro == valor, onClick = { ordenFiltro = valor }, label = { Text(etiqueta) })
+                Text("Ordenar por", style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold, color = Color(0xFF292B30))
+                val opcionesOrden = listOf("" to "Destacados", "precio_asc" to "Menor precio", "precio_desc" to "Mayor precio", "nombre_asc" to "Nombre A-Z")
+                opcionesOrden.chunked(2).forEach { fila ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        fila.forEach { (valor, etiqueta) ->
+                            FilterChip(
+                                selected = ordenFiltro == valor,
+                                onClick = { ordenFiltro = valor },
+                                label = { Text(etiqueta, maxLines = 1) },
+                                shape = RoundedCornerShape(6.dp),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = Color(0xFF07558A), selectedLabelColor = Color.White,
+                                    containerColor = Color.White, labelColor = Color(0xFF515151)
+                                ),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true, selected = ordenFiltro == valor,
+                                    borderColor = Color(0xFFD8D8D8), selectedBorderColor = Color(0xFF07558A)
+                                )
+                            )
+                        }
+                    }
                 }
                 if (errorPrecio) Text("Revisa los precios: deben ser números y el mínimo no puede superar al máximo.", color = MaterialTheme.colorScheme.error)
                 Button(
@@ -569,13 +622,19 @@ fun BuscarProductosScreen(
                         mostrarFiltros = false
                     },
                     enabled = !errorPrecio,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF07558A), contentColor = Color.White,
+                        disabledContainerColor = Color(0xFFE8E8E8), disabledContentColor = Color(0xFF777777)
+                    )
                 ) { Text("Aplicar filtros") }
                 TextButton(onClick = {
                     categoriaFiltro = ""; precioMinFiltro = ""; precioMaxFiltro = ""; ordenFiltro = ""
                     viewModel.aplicarFiltrosCatalogo(FiltrosCatalogo())
                     mostrarFiltros = false
-                }, modifier = Modifier.fillMaxWidth()) { Text("Limpiar filtros") }
+                }, modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF292B30))) { Text("Limpiar filtros") }
             }
         }
     }
@@ -741,7 +800,7 @@ private fun FilaFavorito(
                     }
                     Spacer(Modifier.weight(1f))
                     Icon(Icons.Default.Favorite, contentDescription = "Guardado en favoritos",
-                        tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                        tint = Color(0xFFE53935), modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -847,7 +906,7 @@ private fun ImagenTarjetaProducto(
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.96f), CircleShape)
             ) {
                 val colorCorazon by animateColorAsState(
-                    targetValue = if (esFavorito) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    targetValue = Color(0xFFE53935),
                     animationSpec = tween(140),
                     label = "color de favorito"
                 )

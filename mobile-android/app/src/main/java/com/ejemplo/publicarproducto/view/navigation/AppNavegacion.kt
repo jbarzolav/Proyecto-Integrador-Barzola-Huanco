@@ -44,6 +44,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -276,9 +277,9 @@ fun AppNavegacion(
                         NavigationBarItem(
                             selected = seleccionado,
                             colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
-                                selectedIconColor = Color(0xFF292B30),
-                                selectedTextColor = Color(0xFF292B30),
-                                indicatorColor = Color(0xFFFFF1B8),
+                                selectedIconColor = Color.White,
+                                selectedTextColor = Color.White,
+                                indicatorColor = Color(0xFFE4F5F8),
                                 unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                             ),
@@ -325,14 +326,14 @@ fun AppNavegacion(
         floatingActionButton = {
             if (estado.enPantallaPrincipal && !tecladoAbierto) {
                 when {
-                    puedePublicar && estado.pestana == IndicesNavegacion.PRODUCTOS ->
-                        FloatingActionButton(
+                    puedePublicar && estado.pestana in setOf(IndicesNavegacion.INICIO, IndicesNavegacion.PRODUCTOS) ->
+                        ExtendedFloatingActionButton(
                             onClick = { estado.abrirPublicacion() },
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        ) {
-                            Icon(Icons.Default.Add, contentDescription = "Publicar producto")
-                        }
+                            icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                            text = { Text("Publicar") },
+                            containerColor = Color(0xFF07558A),
+                            contentColor = Color.White
+                        )
                     puedeUsarAsistente && estado.pestana == IndicesNavegacion.INICIO ->
                         PulgaAsistenteFab(onClick = { estado.abrirDestino(IndicesNavegacion.CHATBOT) })
                 }
@@ -483,6 +484,8 @@ fun AppNavegacion(
                     onNavegarA = { estado.abrirDestino(it) },
                     onCerrarSesion = onCerrarSesion,
                     onAbrirGuia = { mostrarAccesos = true },
+                    onPublicar = { estado.abrirPublicacion() },
+                    onVendedorActivado = sesionViewModel::recargarYValidar,
                     modifier = Modifier.padding(padding)
                 )
 

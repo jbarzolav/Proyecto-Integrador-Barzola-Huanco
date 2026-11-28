@@ -11,15 +11,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Sistema visual PulgaTec basado en superficies claras, azul de acción y amarillo de marca. */
+/** Sistema visual PulgaTec con azul profundo, turquesa y superficies claras. */
 private val EsquemaPulgaTec = lightColorScheme(
     primary = RojoPulgaTec,
     onPrimary = Color.White,
     primaryContainer = RojoPulgaTecSuave,
-    onPrimaryContainer = Color(0xFF174EA6),
+    onPrimaryContainer = AzulNocheTecsup,
     secondary = CoralPulgaTecVivo,
-    onSecondary = TextoPrincipal,
-    secondaryContainer = Color(0xFFFFF6CC),
+    onSecondary = AzulNocheTecsup,
+    secondaryContainer = FondoTurquesaSuave,
     onSecondaryContainer = TextoPrincipal,
     tertiary = CoralPulgaTecMedio,
     onTertiary = Color.White,

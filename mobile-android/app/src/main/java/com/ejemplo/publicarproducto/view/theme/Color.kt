@@ -2,17 +2,24 @@ package com.ejemplo.publicarproducto.view.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Paleta inspirada en Mercado Libre, adaptada a la marca PulgaTec.
-val RojoPulgaTec = Color(0xFF3483FA)             // azul de acciones y enlaces
-val CoralPulgaTecVivo = Color(0xFFFFE600)         // amarillo de encabezados
+// Paleta PulgaTec inspirada en el azul profundo y turquesa institucional.
+val AzulNocheTecsup = Color(0xFF062D53)
+val AzulProfundoTecsup = Color(0xFF07558A)
+val TurquesaTecsup = Color(0xFF08B5D2)
+val MoradoTecsup = Color(0xFF813DCD)
+val RojoCorazon = Color(0xFFE53935)
+val FondoTurquesaSuave = Color(0xFFE4F5F8)
+
+val RojoPulgaTec = AzulProfundoTecsup             // acciones y enlaces
+val CoralPulgaTecVivo = TurquesaTecsup            // acento de marca
 val RojoPulgaTecOscuro = Color(0xFF333333)        // texto principal
-val RojoPulgaTecSuave = Color(0xFFE8F0FE)         // selección azul clara
+val RojoPulgaTecSuave = FondoTurquesaSuave        // selección suave
 val CiruelaSuperficie = Color(0xFFFFFFFF)
 val TextoSobreCiruela = Color(0xFF333333)
 val RosaCiruelaSuave = Color(0xFFF5F5F5)
 
 // Superficies y texto de lectura.
-val FondoNeutro = Color(0xFFF5F5F5)
+val FondoNeutro = Color(0xFFF3F5F6)
 val GrisTexto = Color(0xFF666666)
 val GrisBorde = Color(0xFFE5E5E5)
 val GrisBordeInteractivo = Color(0xFFBDBDBD)

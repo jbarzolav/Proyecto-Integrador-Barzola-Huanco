@@ -32,6 +32,9 @@ class RegistroViewModel : ViewModel() {
     var nombre by mutableStateOf("")
         private set
 
+    var telefono by mutableStateOf("")
+        private set
+
     var correo by mutableStateOf("")
         private set
 
@@ -45,6 +48,9 @@ class RegistroViewModel : ViewModel() {
         private set
 
     var errorNombre by mutableStateOf<String?>(null)
+        private set
+
+    var errorTelefono by mutableStateOf<String?>(null)
         private set
 
     var errorPassword by mutableStateOf<String?>(null)
@@ -71,6 +77,12 @@ class RegistroViewModel : ViewModel() {
         limpiarErrorGeneral()
     }
 
+    fun cambiarTelefono(valor: String) {
+        telefono = valor.filter(Char::isDigit).take(9)
+        errorTelefono = null
+        limpiarErrorGeneral()
+    }
+
     fun cambiarPassword(valor: String) {
         password = valor
         errorPassword = null
@@ -91,10 +103,12 @@ class RegistroViewModel : ViewModel() {
 
     fun reiniciar() {
         nombre = ""
+        telefono = ""
         correo = ""
         password = ""
         confirmacion = ""
         errorNombre = null
+        errorTelefono = null
         errorCorreo = null
         errorPassword = null
         errorConfirmacion = null
@@ -107,6 +121,11 @@ class RegistroViewModel : ViewModel() {
         errorNombre = when {
             nombre.isBlank() -> "El nombre es obligatorio"
             nombre.trim().length > 100 -> "El nombre no puede superar 100 caracteres"
+            else -> null
+        }
+        errorTelefono = when {
+            telefono.isBlank() -> "El teléfono es obligatorio"
+            !TELEFONO_REGEX.matches(telefono) -> "Ingresa 9 dígitos; debe empezar con 9"
             else -> null
         }
         errorCorreo = when {
@@ -128,7 +147,7 @@ class RegistroViewModel : ViewModel() {
             else -> null
         }
 
-        if (errorNombre != null || errorCorreo != null || errorPassword != null || errorConfirmacion != null) return
+        if (errorNombre != null || errorTelefono != null || errorCorreo != null || errorPassword != null || errorConfirmacion != null) return
 
         enviando = true
         uiState = RegistroUiState.Loading
@@ -140,6 +159,7 @@ class RegistroViewModel : ViewModel() {
                 val registro = auth.registrar(
                     RegistroRequest(
                         nombre = nombre.trim(),
+                        telefono = telefono,
                         correo = correo.trim(),
                         password = password,
                         confirmacionPassword = confirmacion
@@ -180,5 +200,6 @@ class RegistroViewModel : ViewModel() {
     companion object {
         // Mismo formato que el frontend web
         private val CORREO_REGEX = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+        private val TELEFONO_REGEX = Regex("9[0-9]{8}")
     }
 }

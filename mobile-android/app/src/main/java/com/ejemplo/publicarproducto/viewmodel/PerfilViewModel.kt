@@ -10,6 +10,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ejemplo.publicarproducto.model.di.ProveedorDatos
 import com.ejemplo.publicarproducto.model.ActualizarPerfilRequest
+import com.ejemplo.publicarproducto.model.ActivarVendedorRequest
 import com.ejemplo.publicarproducto.model.PerfilUsuarioResponse
 import com.ejemplo.publicarproducto.model.PerfilVendedorRequest
 import com.ejemplo.publicarproducto.model.PerfilVendedorResponse
@@ -179,6 +180,114 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
         private set
 
     private var enviandoVendedor = false
+
+    // Activación del perfil comercial desde una cuenta cliente.
+    var telefonoActivacion by mutableStateOf("")
+        private set
+    var numeroYapeActivacion by mutableStateOf("")
+        private set
+    var confirmarYapeActivacion by mutableStateOf(false)
+        private set
+    var errorTelefonoActivacion by mutableStateOf<String?>(null)
+        private set
+    var errorYapeActivacion by mutableStateOf<String?>(null)
+        private set
+    var errorConfirmacionYape by mutableStateOf<String?>(null)
+        private set
+    var activandoVendedor by mutableStateOf(false)
+        private set
+    private var enviandoActivacionVendedor = false
+
+    fun iniciarActivacionVendedor(perfil: PerfilUsuarioResponse) {
+        nombreComercial = perfil.nombre.orEmpty()
+        descripcion = ""
+        telefonoActivacion = perfil.telefono.orEmpty().filter(Char::isDigit).take(9)
+        numeroYapeActivacion = telefonoActivacion
+        confirmarYapeActivacion = false
+        errorNombreComercial = null
+        errorDescripcion = null
+        errorTelefonoActivacion = null
+        errorYapeActivacion = null
+        errorConfirmacionYape = null
+        avisoVendedor = null
+    }
+
+    fun cambiarTelefonoActivacion(valor: String) {
+        telefonoActivacion = valor.filter(Char::isDigit).take(9)
+        errorTelefonoActivacion = null
+        avisoVendedor = null
+    }
+
+    fun cambiarNumeroYapeActivacion(valor: String) {
+        numeroYapeActivacion = valor.filter(Char::isDigit).take(9)
+        errorYapeActivacion = null
+        avisoVendedor = null
+    }
+
+    fun cambiarConfirmacionYape(aceptado: Boolean) {
+        confirmarYapeActivacion = aceptado
+        errorConfirmacionYape = null
+        avisoVendedor = null
+    }
+
+    fun activarVendedor(onActivado: () -> Unit = {}) {
+        if (enviandoActivacionVendedor) return
+        errorNombreComercial = when {
+            nombreComercial.isBlank() -> "Escribe el nombre de tu tienda."
+            nombreComercial.trim().length > 80 -> "El nombre comercial no puede superar 80 caracteres."
+            else -> null
+        }
+        errorDescripcion = when {
+            descripcion.isBlank() -> "Describe brevemente qué venderás."
+            descripcion.trim().length > 500 -> "La descripción no puede superar 500 caracteres."
+            else -> null
+        }
+        errorTelefonoActivacion = if (!TELEFONO_PERU_REGEX.matches(telefonoActivacion.trim()))
+            "Ingresa un celular peruano de 9 dígitos." else null
+        errorYapeActivacion = if (!TELEFONO_PERU_REGEX.matches(numeroYapeActivacion.trim()))
+            "Ingresa un celular peruano de 9 dígitos." else null
+        errorConfirmacionYape = if (!confirmarYapeActivacion)
+            "Confirma que el número puede recibir pagos por Yape." else null
+
+        if (errorNombreComercial != null || errorDescripcion != null || errorTelefonoActivacion != null ||
+            errorYapeActivacion != null || errorConfirmacionYape != null) return
+
+        enviandoActivacionVendedor = true
+        activandoVendedor = true
+        avisoVendedor = null
+        viewModelScope.launch {
+            try {
+                when (val resultado = auth.activarVendedor(
+                    ActivarVendedorRequest(
+                        nombreComercial = nombreComercial.trim(),
+                        descripcion = descripcion.trim(),
+                        telefono = telefonoActivacion.trim(),
+                        numeroYape = numeroYapeActivacion.trim(),
+                        confirmarNumeroYape = confirmarYapeActivacion
+                    )
+                )) {
+                    is ResultadoApi.Exito -> {
+                        avisoEdicion = "¡Listo! Ya puedes comprar y vender con esta misma cuenta."
+                        nombreComercial = ""
+                        descripcion = ""
+                        onActivado()
+                        cargarPerfil()
+                    }
+                    is ResultadoApi.Error -> when (resultado.codigo) {
+                        401 -> sesionExpirada()
+                        else -> avisoVendedor = resultado.mensaje
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                avisoVendedor = "No se pudo activar el perfil de vendedor. Inténtalo de nuevo."
+            } finally {
+                enviandoActivacionVendedor = false
+                activandoVendedor = false
+            }
+        }
+    }
 
     fun cargarPerfil() {
         estado = PerfilUiState.Cargando
@@ -442,6 +551,7 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
         // Mismos formatos que el frontend web y el backend Spring.
         private val CORREO_REGEX = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
         private val TELEFONO_REGEX = Regex("^\\+?[0-9][0-9 \\-]{5,17}[0-9]$")
+        private val TELEFONO_PERU_REGEX = Regex("^9[0-9]{8}$")
     }
 
     /**

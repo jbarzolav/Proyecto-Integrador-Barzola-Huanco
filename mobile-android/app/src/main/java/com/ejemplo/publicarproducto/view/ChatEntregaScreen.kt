@@ -43,7 +43,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private val GrafitoChat = Color(0xFF292B30)
-private val AmarilloChat = Color(0xFFFFF4C7)
+private val AmarilloChat = Color(0xFFE4F5F8)
 private val AmarilloChatBorde = Color(0xFFE6C84F)
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -63,7 +63,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 private val SuperficieLogin = CiruelaSuperficie
 private val TextoLogin = com.ejemplo.publicarproducto.view.theme.TextoPrincipal
-private val AzulLogin = Color(0xFF3483FA)
+private val AzulLogin = Color(0xFF07558A)
 private val FormaPanelLogin = GenericShape { size, _ ->
     val bajada = size.height * 0.065f
     val radioInferior = minOf(size.width, size.height) * 0.075f
@@ -108,9 +108,9 @@ fun LoginScreen(
         val altoPantalla = maxHeight
         val fondoPulga = Brush.verticalGradient(
             colorStops = arrayOf(
-                0f to Color(0xFFFFE500),
-                0.48f to Color(0xFFFFC928),
-                1f to Color(0xFFFF8A35)
+                0f to Color(0xFF062D53),
+                0.48f to Color(0xFF07558A),
+                1f to Color(0xFF08B5D2)
             )
         )
         Box(Modifier.fillMaxSize().background(fondoPulga))
@@ -201,7 +201,7 @@ private fun HeroPulgaTec(
                 Text(
                     "Todo lo que buscas, cerca de ti.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF3D342B)
+                    color = Color(0xFF062D53)
                 )
             }
         }
@@ -341,10 +341,10 @@ private fun coloresCampoLogin() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = TextoLogin,
     unfocusedTextColor = TextoLogin,
     focusedBorderColor = AzulLogin,
-    unfocusedBorderColor = Color(0xFFE2E7EF),
+    unfocusedBorderColor = Color(0xFFD8E0E5),
     focusedLabelColor = AzulLogin,
     unfocusedLabelColor = Color(0xFF68717E),
     cursorColor = AzulLogin,
-    focusedContainerColor = Color(0xFFF7F9FC),
-    unfocusedContainerColor = Color(0xFFF7F9FC)
+    focusedContainerColor = Color(0xFFF3F5F6),
+    unfocusedContainerColor = Color(0xFFF3F5F6)
 )

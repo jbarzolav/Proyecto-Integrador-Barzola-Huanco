@@ -8,5 +8,6 @@ data class RegistroRequest(
     val nombre: String,
     val correo: String,
     val password: String,
-    val confirmacionPassword: String
+    val confirmacionPassword: String,
+    val telefono: String = ""
 )

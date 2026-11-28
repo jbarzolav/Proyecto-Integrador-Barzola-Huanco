@@ -91,7 +91,7 @@ fun ConfirmarCompraScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = androidx.compose.ui.graphics.Color(0xFFFFF4C7),
+                    containerColor = androidx.compose.ui.graphics.Color(0xFFE4F5F8),
                     titleContentColor = RojoPulgaTecOscuro,
                     navigationIconContentColor = RojoPulgaTecOscuro
                 )
@@ -154,7 +154,7 @@ fun ConfirmarCompraScreen(
 
                 ConfirmarCompraUiState.Success -> {
                     if (viewModel.items.isEmpty()) {
-                        Surface(color = androidx.compose.ui.graphics.Color(0xFFFFF8DE), shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
+                        Surface(color = androidx.compose.ui.graphics.Color(0xFFE4F5F8), shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
                             Text("Tu carrito está vacío: agrega productos antes de confirmar la compra.",
                                 color = RojoPulgaTecOscuro, modifier = Modifier.padding(18.dp))
                         }

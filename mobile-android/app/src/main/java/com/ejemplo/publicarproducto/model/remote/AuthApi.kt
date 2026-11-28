@@ -21,6 +21,7 @@ import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.Part
 import com.ejemplo.publicarproducto.model.AuthMessageResponse
+import com.ejemplo.publicarproducto.model.ActivarVendedorRequest
 
 interface AuthApi {
 
@@ -67,6 +68,10 @@ interface AuthApi {
     // 409: correo ya registrado por otra cuenta. La identidad viene del Bearer.
     @PATCH("api/usuarios/me")
     suspend fun actualizarPerfil(@Body request: ActualizarPerfilRequest): Response<PerfilUsuarioResponse>
+
+    // Activa ventas en la cuenta del cliente autenticado, sin cambiar de sesión.
+    @POST("api/usuarios/me/vendedor")
+    suspend fun activarVendedor(@Body request: ActivarVendedorRequest): Response<UsuarioRolResponse>
 
     // HU 30 - Foto JPG/PNG multipart; la identidad viene del Bearer vigente.
     @Multipart

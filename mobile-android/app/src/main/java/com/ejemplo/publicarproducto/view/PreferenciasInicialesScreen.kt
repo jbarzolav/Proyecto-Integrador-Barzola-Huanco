@@ -71,9 +71,9 @@ private val categoriasDisponibles = listOf(
     CategoriaInicio("Otros", Icons.Filled.Category)
 )
 
-private val AmarilloPulga = Color(0xFFFFE500)
-private val NaranjaPulga = Color(0xFFFFA13A)
-private val AzulPulga = Color(0xFF3483FA)
+private val AmarilloPulga = Color(0xFF062D53)
+private val NaranjaPulga = Color(0xFF08B5D2)
+private val AzulPulga = Color(0xFF07558A)
 private val FondoIntereses = Color(0xFFF5F6F8)
 private val TextoIntereses = Color(0xFF242A32)
 
@@ -117,7 +117,7 @@ fun PreferenciasInicialesScreen(
                 }
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = if (conteo > 0) Color(0xFFE7F0FF) else Color.White
+                    color = if (conteo > 0) Color(0xFFE4F5F8) else Color.White
                 ) {
                     Text(
                         "$conteo elegidas",
@@ -192,7 +192,7 @@ fun PreferenciasInicialesScreen(
 private fun EncabezadoIntereses(vendedor: Boolean) {
     Box(
         modifier = Modifier.fillMaxWidth().background(
-            Brush.horizontalGradient(listOf(AmarilloPulga, Color(0xFFFFD13F), NaranjaPulga))
+            Brush.horizontalGradient(listOf(AmarilloPulga, Color(0xFF07558A), NaranjaPulga))
         )
     ) {
         Row(
@@ -203,9 +203,9 @@ private fun EncabezadoIntereses(vendedor: Boolean) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text("PULGATEC", style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.ExtraBold, color = AzulPulga)
-                    Text("·", color = Color(0xFF4D4538))
+                    Text("·", color = Color(0xFF062D53))
                     Text("PARA TI", style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold, color = Color(0xFF4D4538))
+                        fontWeight = FontWeight.Bold, color = Color(0xFF062D53))
                 }
                 Spacer(Modifier.height(7.dp))
                 Text(
@@ -219,7 +219,7 @@ private fun EncabezadoIntereses(vendedor: Boolean) {
                     if (vendedor) "Elige qué quieres ofrecer" else "Elige qué te gustaría descubrir",
                     modifier = Modifier.padding(top = 4.dp),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF4D4538)
+                    color = Color(0xFF062D53)
                 )
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -248,12 +248,12 @@ private fun IconosDecorativosIntereses() {
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(Icons.Filled.Headphones, contentDescription = null,
-                    tint = Color(0xFF4D6E9A), modifier = Modifier.size(18.dp))
+                    tint = Color(0xFF07558A), modifier = Modifier.size(18.dp))
             }
         }
         Surface(
             modifier = Modifier.align(Alignment.BottomStart).size(32.dp),
-            shape = CircleShape, color = Color(0xFFE8F1FF)
+            shape = CircleShape, color = Color(0xFFE4F5F8)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(Icons.Filled.PhoneAndroid, contentDescription = null,
@@ -270,7 +270,7 @@ private fun CategoriaInteresCard(
     onClick: () -> Unit
 ) {
     val fondo by animateColorAsState(
-        targetValue = if (activa) Color(0xFFEAF2FF) else Color.White,
+        targetValue = if (activa) Color(0xFFE4F5F8) else Color.White,
         animationSpec = tween(160), label = "fondo-categoria"
     )
     Card(
@@ -292,7 +292,7 @@ private fun CategoriaInteresCard(
             Surface(
                 modifier = Modifier.size(38.dp),
                 shape = RoundedCornerShape(12.dp),
-                color = if (activa) AzulPulga else Color(0xFFFFF5CC)
+                color = if (activa) AzulPulga else Color(0xFFE4F5F8)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(

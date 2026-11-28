@@ -59,8 +59,8 @@ import com.ejemplo.publicarproducto.view.theme.FondoNeutro
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
 
 private val GrafitoCarrito = Color(0xFF292B30)
-private val CremaCarrito = Color(0xFFFFF4C7)
-private val BordeCarrito = Color(0xFFE7E0CE)
+private val CremaCarrito = Color(0xFFE4F5F8)
+private val BordeCarrito = Color(0xFFE5E5E5)
 
 /**
  * HU 12 - Pantalla del carrito: ítems con controles [-] / [+],

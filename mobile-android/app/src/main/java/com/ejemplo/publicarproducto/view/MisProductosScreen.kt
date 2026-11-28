@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
@@ -82,8 +84,8 @@ import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
 /**
  * HU 05 - Lista de productos del vendedor (gestión).
  * HU 19 - botón de destacar (Premium).
- * Rediseño: tarjeta con imagen redondeada, insignias (★ Destacado / estado),
- * precio en verde jerárquico y acciones alineadas en fila.
+ * Rediseño: catálogo en cuadrícula abierta, sin tarjetas envolventes y con
+ * acciones compactas de esquinas rectas.
  * El "Editar" precarga el producto (sin digitar ID).
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -116,7 +118,7 @@ fun MisProductosScreen(
 
     LazyVerticalStaggeredGrid(
         columns = StaggeredGridCells.Adaptive(170.dp),
-        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        modifier = modifier.fillMaxSize().background(Color.White),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalItemSpacing = 12.dp
@@ -129,20 +131,20 @@ fun MisProductosScreen(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Mis productos", style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
+                        fontWeight = FontWeight.Bold, color = Color(0xFF292B30))
                     Text("Administra tu vitrina y tus publicaciones", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 IconButton(onClick = viewModel::cargarProductos, enabled = viewModel.uiState != MisProductosUiState.Loading,
-                    modifier = Modifier.size(46.dp).background(RojoPulgaTecSuave, CircleShape)) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Actualizar productos", tint = RojoPulgaTecOscuro)
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFE4F5F8))) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Actualizar productos", tint = Color(0xFF292B30))
                 }
             }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ResumenProducto("Publicados", viewModel.productos.size.toString(), Modifier.weight(1f), MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
-                ResumenProducto("Disponibles", disponibles.toString(), Modifier.weight(1f), MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
-                ResumenProducto("Destacados", destacados.toString(), Modifier.weight(1f), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+                ResumenProducto("Publicados", viewModel.productos.size.toString(), Modifier.weight(1f), Color(0xFF292B30))
+                ResumenProducto("Disponibles", disponibles.toString(), Modifier.weight(1f), Color(0xFF16834A))
+                ResumenProducto("Destacados", destacados.toString(), Modifier.weight(1f), Color(0xFF8B7000))
             }
             OutlinedTextField(
                 value = busqueda,
@@ -151,7 +153,7 @@ fun MisProductosScreen(
                 placeholder = { Text("Buscar en mis productos") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = RojoPulgaTecOscuro) },
                 singleLine = true,
-                shape = MaterialTheme.shapes.medium,
+                shape = RoundedCornerShape(8.dp),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { teclado?.hide() })
             )
@@ -162,10 +164,12 @@ fun MisProductosScreen(
                         selected = filtro == valor,
                         onClick = { filtro = valor },
                         label = { Text(valor) },
-                        shape = RoundedCornerShape(50.dp),
+                        shape = RoundedCornerShape(6.dp),
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                            selectedLabelColor = Color.White
+                            selectedContainerColor = Color(0xFF07558A),
+                            selectedLabelColor = Color.White,
+                            containerColor = Color.White,
+                            labelColor = Color(0xFF515151)
                         )
                     )
                 }
@@ -176,21 +180,19 @@ fun MisProductosScreen(
         when (val state = viewModel.uiState) {
             MisProductosUiState.Loading -> item(span = StaggeredGridItemSpan.FullLine) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CircularProgressIndicator(color = RojoPulgaTec)
+                    CircularProgressIndicator(color = Color(0xFF292B30))
                     Text("Cargando publicaciones…", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             MisProductosUiState.Success -> {
                 if (productosVisibles.isEmpty()) {
                     item(span = StaggeredGridItemSpan.FullLine) {
-                        Card(Modifier.fillMaxWidth().padding(vertical = 8.dp), shape = MaterialTheme.shapes.large) {
-                            Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(if (viewModel.productos.isEmpty()) "Aún no publicaste productos" else "No encontramos productos",
-                                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
-                                Text(if (viewModel.productos.isEmpty()) "Toca el botón + para crear tu primera publicación."
-                                    else "Prueba otra búsqueda o cambia el filtro.", modifier = Modifier.padding(top = 6.dp),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
+                        Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(if (viewModel.productos.isEmpty()) "Aún no publicaste productos" else "No encontramos productos",
+                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color(0xFF292B30))
+                            Text(if (viewModel.productos.isEmpty()) "Toca el botón + para crear tu primera publicación."
+                                else "Prueba otra búsqueda o cambia el filtro.", modifier = Modifier.padding(top = 6.dp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 } else {
@@ -209,7 +211,7 @@ fun MisProductosScreen(
             is MisProductosUiState.Error -> item(span = StaggeredGridItemSpan.FullLine) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(state.mensaje, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
-                    Button(onClick = viewModel::cargarProductos, colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)) {
+                    Button(onClick = viewModel::cargarProductos, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF07558A), contentColor = Color.White)) {
                         Text("Reintentar")
                     }
                 }
@@ -219,12 +221,10 @@ fun MisProductosScreen(
 }
 
 @Composable
-private fun ResumenProducto(titulo: String, valor: String, modifier: Modifier, fondo: Color, texto: Color) {
-    Surface(modifier, shape = MaterialTheme.shapes.medium, color = fondo) {
-        Column(Modifier.padding(horizontal = 10.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(valor, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = texto)
-            Text(titulo, style = MaterialTheme.typography.labelSmall, color = texto, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+private fun ResumenProducto(titulo: String, valor: String, modifier: Modifier, acento: Color) {
+    Column(modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(valor, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = acento)
+        Text(titulo, style = MaterialTheme.typography.labelSmall, color = Color(0xFF737373), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 /** Insignia compacta de estado (DISPONIBLE / AGOTADO / RETIRADO / INACTIVO). */
@@ -255,9 +255,9 @@ private fun InsigniaEstado(estado: String) {
 @Composable
 private fun InsigniaDestacado() {
     Surface(
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shape = MaterialTheme.shapes.small
+        color = Color(0xFFE4F5F8),
+        contentColor = Color.White,
+        shape = RoundedCornerShape(4.dp)
     ) {
         Text(
             text = "★ Destacado",
@@ -285,23 +285,12 @@ private fun ProductoItem(
             .distinct()
     }
     val pager = rememberPagerState(pageCount = { fotos.size })
-    val proporcion = when ((producto.id ?: 0L).rem(3).toInt()) {
-        0 -> 0.88f
-        1 -> 1.02f
-        else -> 1.12f
-    }
-
-    Card(
-        modifier = Modifier.fillMaxWidth().clickable(enabled = producto.id != null) { onVerDetalle() },
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().clickable(enabled = producto.id != null) { onVerDetalle() }) {
+        Column(Modifier.fillMaxWidth().padding(4.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Box(
-                Modifier.fillMaxWidth().aspectRatio(proporcion)
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(RojoPulgaTecSuave),
+                Modifier.fillMaxWidth().aspectRatio(1f)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(Color(0xFFF3F3F3)),
                 contentAlignment = Alignment.Center
             ) {
                 if (fotos.isNotEmpty()) {
@@ -315,15 +304,15 @@ private fun ProductoItem(
                     }
                 } else {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Default.Inventory2, contentDescription = null, tint = RojoPulgaTecOscuro, modifier = Modifier.size(30.dp))
-                        Text("Sin foto", color = RojoPulgaTecOscuro, style = MaterialTheme.typography.labelSmall)
+                        Icon(Icons.Default.Inventory2, contentDescription = null, tint = Color(0xFF737373), modifier = Modifier.size(30.dp))
+                        Text("Sin foto", color = Color(0xFF737373), style = MaterialTheme.typography.labelSmall)
                     }
                 }
                 if (!producto.estado.isNullOrBlank()) {
                     Box(Modifier.align(Alignment.TopStart).padding(8.dp)) { InsigniaEstado(producto.estado.orEmpty()) }
                 }
                 if (producto.esDestacado) {
-                    Surface(Modifier.align(Alignment.TopEnd).padding(8.dp), shape = CircleShape, color = RojoPulgaTec) {
+                    Surface(Modifier.align(Alignment.TopEnd).padding(8.dp), shape = RoundedCornerShape(5.dp), color = Color(0xFF07558A)) {
                         Icon(Icons.Default.Star, contentDescription = "Producto destacado", tint = Color.White,
                             modifier = Modifier.padding(7.dp).size(18.dp))
                     }
@@ -332,13 +321,13 @@ private fun ProductoItem(
                     onClick = { opcionesAbiertas = true },
                     enabled = producto.id != null,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
-                        .background(Color.White.copy(alpha = 0.94f), CircleShape)
+                        .clip(RoundedCornerShape(6.dp)).background(Color.White.copy(alpha = 0.96f))
                 ) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "Más opciones de ${producto.nombre.orEmpty()}", tint = RojoPulgaTecOscuro)
+                    Icon(Icons.Default.MoreVert, contentDescription = "Más opciones de ${producto.nombre.orEmpty()}", tint = Color(0xFF292B30))
                 }
                 if (fotos.size > 1) {
-                    Surface(Modifier.align(Alignment.BottomStart).padding(8.dp), shape = RoundedCornerShape(50.dp),
-                        color = RojoPulgaTecOscuro.copy(alpha = 0.82f)) {
+                    Surface(Modifier.align(Alignment.BottomStart).padding(8.dp), shape = RoundedCornerShape(4.dp),
+                        color = Color(0xFF292B30).copy(alpha = 0.82f)) {
                         Text("${pager.currentPage + 1}/${fotos.size}", color = Color.White,
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp))
@@ -347,10 +336,10 @@ private fun ProductoItem(
             }
 
             Text(producto.nombre.orEmpty(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                color = RojoPulgaTecOscuro, maxLines = 2, overflow = TextOverflow.Ellipsis, minLines = 2)
+                color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, minLines = 2)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("S/ ${producto.precio ?: "0.00"}", style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold, color = PrecioPulgaTec, modifier = Modifier.weight(1f))
+                    fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.weight(1f))
                 Text("Stock ${producto.stock ?: 0}", style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -358,36 +347,41 @@ private fun ProductoItem(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 OutlinedButton(onClick = onVerDetalle, enabled = producto.id != null,
                     modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 9.dp),
-                    shape = MaterialTheme.shapes.small) { Text("Ver") }
+                    shape = RoundedCornerShape(6.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF07558A))) { Text("Ver") }
                 Button(onClick = onEditar, enabled = producto.id != null,
                     modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 9.dp),
-                    shape = MaterialTheme.shapes.small, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)) {
+                    shape = RoundedCornerShape(6.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF07558A), contentColor = Color.White)) {
                     Text("Editar", maxLines = 1)
                 }
             }
-            if (guardando) Text("Guardando destacado…", style = MaterialTheme.typography.bodySmall, color = RojoPulgaTecOscuro)
+            if (guardando) Text("Guardando destacado…", style = MaterialTheme.typography.bodySmall, color = Color(0xFF292B30))
             if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
     }
 
     if (opcionesAbiertas) {
-        ModalBottomSheet(onDismissRequest = { opcionesAbiertas = false }) {
+        ModalBottomSheet(
+            onDismissRequest = { opcionesAbiertas = false },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+        ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(producto.nombre.orEmpty(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                    color = RojoPulgaTecOscuro)
+                    color = Color(0xFF292B30))
                 Text("S/ ${producto.precio ?: "0.00"} · Stock: ${producto.stock ?: 0}",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
                 Button(onClick = { opcionesAbiertas = false; onEditar() }, modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)) {
+                    shape = RoundedCornerShape(6.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF07558A), contentColor = Color.White)) {
                     Text("Editar publicación")
                 }
                 OutlinedButton(onClick = { opcionesAbiertas = false; onDestacar(!producto.esDestacado) },
-                    enabled = !guardando, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                    enabled = !guardando, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(6.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF07558A))) {
                     Text(if (producto.esDestacado) "Quitar destacado" else "Destacar con Premium")
                 }
-                if (guardando) LinearProgressIndicator(Modifier.fillMaxWidth(), color = RojoPulgaTec)
+                if (guardando) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Color(0xFF292B30))
                 if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         }

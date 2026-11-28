@@ -102,7 +102,8 @@ class PruebasIntegracionEscrituraBackendReal {
                 nombre = "QA Integración",
                 correo = correo,
                 password = password,
-                confirmacionPassword = password
+                confirmacionPassword = password,
+                telefono = "987654321"
             )
         )
 

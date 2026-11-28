@@ -17,6 +17,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,10 +28,28 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.automirrored.outlined.FactCheck
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.ManageAccounts
+import androidx.compose.material.icons.outlined.WorkspacePremium
+import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
@@ -39,9 +58,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -82,10 +103,13 @@ fun PerfilScreen(
     modifier: Modifier = Modifier,
     onNavegarA: (Int) -> Unit = {},
     onCerrarSesion: () -> Unit = {},
-    onAbrirGuia: () -> Unit = {}
+    onAbrirGuia: () -> Unit = {},
+    onPublicar: () -> Unit = {},
+    onVendedorActivado: () -> Unit = {}
 ) {
     var mostrarInfoVendedor by rememberSaveable { mutableStateOf(false) }
     var mostrarNumeroYape by rememberSaveable { mutableStateOf(false) }
+    var mostrarActivacionVendedor by rememberSaveable { mutableStateOf(false) }
     val viewModel = androidx.lifecycle.viewmodel.compose.viewModel<PerfilViewModel>()
     val selectorFoto = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) {
         viewModel.seleccionarFoto(it)
@@ -95,201 +119,224 @@ fun PerfilScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(Color.White)
             .verticalScroll(rememberScrollState())
             .animateContentSize(animationSpec = tween(200))
-            .padding(16.dp)
     ) {
         when (val estado = viewModel.estado) {
             PerfilUiState.Cargando -> {
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = PerfilGrafito)
                 }
             }
+
             is PerfilUiState.Exito -> {
                 if (viewModel.editando) {
-                    FormularioEdicionPerfil(viewModel)
-                } else {
-                    PerfilContenido(estado.perfil, viewModel.fotoLocalUri)
-                    viewModel.avisoEdicion?.let { mensaje ->
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = mensaje, color = MaterialTheme.colorScheme.primary)
+                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                        FormularioEdicionPerfil(viewModel)
                     }
-                }
+                } else {
+                    PerfilContenido(
+                        perfil = estado.perfil,
+                        fotoLocalUri = viewModel.fotoLocalUri,
+                        onEditar = viewModel::iniciarEdicion
+                    )
 
-                // HU 30 - selección, vista previa y guardado de la foto personal.
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!viewModel.editando) {
-                        OutlinedButton(onClick = { viewModel.iniciarEdicion() }, modifier = Modifier.weight(1f)) {
-                            Text("Editar datos")
+                    viewModel.avisoEdicion?.let { mensaje ->
+                        Text(
+                            mensaje,
+                            color = PerfilGrafito,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(
+                            onClick = { selectorFoto.launch("image/*") },
+                            enabled = !viewModel.subiendoFoto
+                        ) {
+                            Text(if (viewModel.fotoLocalUri == null) "Cambiar foto" else "Elegir otra foto")
                         }
                     }
-                    TextButton(
-                        onClick = { selectorFoto.launch("image/*") },
-                        enabled = !viewModel.subiendoFoto,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(if (viewModel.fotoLocalUri == null) "Elegir foto" else "Cambiar foto")
-                    }
-                }
-                if (viewModel.fotoLocalUri != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Button(onClick = { viewModel.subirFoto() }, enabled = !viewModel.subiendoFoto) {
-                        Text(if (viewModel.subiendoFoto) "Guardando foto..." else "Actualizar foto")
-                    }
-                }
-                if (viewModel.subiendoFoto) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    CircularProgressIndicator()
-                }
-                viewModel.avisoFoto?.let { mensaje ->
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = mensaje,
-                        color = if (mensaje.startsWith("Foto de perfil")) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.error
-                    )
-                }
 
-                // El acceso “Más” organiza la cuenta y las tareas frecuentes por grupo.
-                Spacer(modifier = Modifier.height(16.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        Text("Mi actividad", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        OpcionFila("Mis compras", "Revisa el estado de tus pedidos") {
+                    if (viewModel.fotoLocalUri != null) {
+                        Button(
+                            onClick = { viewModel.subirFoto() },
+                            enabled = !viewModel.subiendoFoto,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = PerfilGrafito)
+                        ) {
+                            Text(if (viewModel.subiendoFoto) "Guardando foto..." else "Actualizar foto")
+                        }
+                    }
+                    if (viewModel.subiendoFoto) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.padding(16.dp),
+                            color = PerfilGrafito
+                        )
+                    }
+                    viewModel.avisoFoto?.let { mensaje ->
+                        Text(
+                            mensaje,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                            color = if (mensaje.startsWith("Foto de perfil")) PerfilGrafito
+                            else MaterialTheme.colorScheme.error
+                        )
+                    }
+
+                    // Atajos equivalentes a Inicio y Ayuda de la referencia.
+                    OpcionFila(Icons.Outlined.Home, "Inicio") {
+                        onNavegarA(IndicesNavegacion.INICIO)
+                    }
+                    OpcionFila(Icons.AutoMirrored.Outlined.HelpOutline, "Ayuda") {
+                        onAbrirGuia()
+                    }
+                    SeparadorPerfil()
+
+                    SeccionPerfil("Mi actividad") {
+                        OpcionFila(Icons.Outlined.ShoppingBag, "Mis compras") {
                             onNavegarA(IndicesNavegacion.PEDIDOS)
                         }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        OpcionFila("Notificaciones", "Novedades de compras, ventas y mensajes") {
+                        OpcionFila(Icons.Outlined.NotificationsNone, "Notificaciones") {
                             onNavegarA(IndicesNavegacion.NOTIFICACIONES)
                         }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        OpcionFila("Consultas", "Habla con compradores y vendedores") {
+                        OpcionFila(Icons.Outlined.ChatBubbleOutline, "Consultas") {
                             onNavegarA(IndicesNavegacion.CONSULTAS)
                         }
                         if (estado.perfil.rol == "VENDEDOR") {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            OpcionFila("Mis productos", "Administra tus publicaciones") {
+                            OpcionFila(Icons.Outlined.Inventory2, "Mis productos") {
                                 onNavegarA(IndicesNavegacion.PRODUCTOS)
                             }
                         }
-                        if (estado.perfil.rol == "ADMINISTRADOR") {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            OpcionFila("Cuentas y roles", "Gestiona los accesos") {
+                    }
+
+                    SeparadorPerfil()
+                    SeccionPerfil("Descubre") {
+                        OpcionFila(Icons.Outlined.WorkspacePremium, "Plan Premium") {
+                            onNavegarA(IndicesNavegacion.PREMIUM)
+                        }
+                        OpcionFila(Icons.AutoMirrored.Outlined.MenuBook, "Guía rápida") {
+                            onAbrirGuia()
+                        }
+                    }
+
+                    if (estado.perfil.rol == "CLIENTE") {
+                        SeparadorPerfil()
+                        SeccionPerfil("Vende en PulgaTec") {
+                            OpcionFila(
+                                Icons.Outlined.Storefront,
+                                if (mostrarActivacionVendedor) "Ocultar formulario" else "Activa tu tienda",
+                                chevron = true
+                            ) {
+                                if (!mostrarActivacionVendedor) {
+                                    viewModel.iniciarActivacionVendedor(estado.perfil)
+                                }
+                                mostrarActivacionVendedor = !mostrarActivacionVendedor
+                            }
+                            AnimatedVisibility(
+                                visible = mostrarActivacionVendedor,
+                                enter = expandVertically(tween(190)) + fadeIn(tween(150)),
+                                exit = shrinkVertically(tween(160)) + fadeOut(tween(110))
+                            ) {
+                                Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                                    FormularioActivacionVendedor(viewModel, onVendedorActivado)
+                                }
+                            }
+                        }
+                    }
+
+                    if (estado.perfil.rol == "VENDEDOR") {
+                        SeparadorPerfil()
+                        SeccionPerfil("Mi negocio") {
+                            OpcionFila(Icons.Filled.Add, "Publicar producto") {
+                                onPublicar()
+                            }
+                            OpcionFila(Icons.Outlined.Storefront, "Ventas") {
+                                onNavegarA(IndicesNavegacion.VENTAS)
+                            }
+                            OpcionFila(Icons.Outlined.BarChart, "Métricas") {
+                                onNavegarA(IndicesNavegacion.METRICAS)
+                            }
+                            OpcionFila(Icons.Outlined.WarningAmber, "Umbrales de stock") {
+                                onNavegarA(IndicesNavegacion.UMBRALES)
+                            }
+                            OpcionFila(
+                                Icons.Outlined.Storefront,
+                                if (mostrarInfoVendedor) "Ocultar información comercial" else "Información comercial",
+                                chevron = true
+                            ) {
+                                mostrarInfoVendedor = !mostrarInfoVendedor
+                            }
+                            AnimatedVisibility(
+                                visible = mostrarInfoVendedor || viewModel.editandoVendedor,
+                                enter = expandVertically(tween(190)) + fadeIn(tween(150)),
+                                exit = shrinkVertically(tween(160)) + fadeOut(tween(110))
+                            ) {
+                                Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                                    SeccionVendedor(viewModel)
+                                }
+                            }
+                            OpcionFila(
+                                Icons.Outlined.AccountBalanceWallet,
+                                if (mostrarNumeroYape) "Ocultar configuración de Yape" else "Configurar número de Yape",
+                                chevron = true
+                            ) {
+                                mostrarNumeroYape = !mostrarNumeroYape
+                            }
+                            AnimatedVisibility(
+                                visible = mostrarNumeroYape,
+                                enter = expandVertically(tween(190)) + fadeIn(tween(150)),
+                                exit = shrinkVertically(tween(160)) + fadeOut(tween(110))
+                            ) {
+                                Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                                    SeccionNumeroYape(estado.perfil.id)
+                                }
+                            }
+                        }
+                    }
+
+                    if (estado.perfil.rol == "ADMINISTRADOR") {
+                        SeparadorPerfil()
+                        SeccionPerfil("Administración") {
+                            OpcionFila(Icons.Outlined.ManageAccounts, "Cuentas y roles") {
                                 onNavegarA(IndicesNavegacion.ROLES)
                             }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            OpcionFila("Auditoría", "Consulta la actividad administrativa") {
+                            OpcionFila(Icons.AutoMirrored.Outlined.FactCheck, "Auditoría") {
                                 onNavegarA(IndicesNavegacion.AUDITORIA)
                             }
                         }
                     }
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        Text(text = "Mi cuenta", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        OpcionFila(
-                            titulo = "Plan Premium",
-                            detalle = "Beneficios y mejoras para tu cuenta",
-                            onClick = { onNavegarA(IndicesNavegacion.PREMIUM) }
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        OpcionFila(
-                            titulo = "Guía rápida",
-                            detalle = "Vuelve a ver cómo usar PulgaTec",
-                            onClick = onAbrirGuia
-                        )
-                    }
-                }
 
-                // HU 29 - la sección del vendedor solo aplica a ese rol.
-                if (estado.perfil.rol == "VENDEDOR") {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text("Mi negocio", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                    ) {
-                        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                            OpcionFila("Ventas", "Pedidos recibidos") { onNavegarA(IndicesNavegacion.VENTAS) }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            OpcionFila("Métricas", "Ingresos y resultados") { onNavegarA(IndicesNavegacion.METRICAS) }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            OpcionFila("Umbrales de stock", "Gestiona tus alertas") { onNavegarA(IndicesNavegacion.UMBRALES) }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = { mostrarInfoVendedor = !mostrarInfoVendedor },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(if (mostrarInfoVendedor) "Ocultar información comercial" else "Información comercial")
-                    }
-                    AnimatedVisibility(
-                        visible = mostrarInfoVendedor || viewModel.editandoVendedor,
-                        enter = expandVertically(tween(190)) + fadeIn(tween(150)),
-                        exit = shrinkVertically(tween(160)) + fadeOut(tween(110))
-                    ) {
-                        Column(Modifier.padding(top = 8.dp)) { SeccionVendedor(viewModel) }
-                    }
-                    OutlinedButton(
-                        onClick = { mostrarNumeroYape = !mostrarNumeroYape },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(if (mostrarNumeroYape) "Ocultar configuración de Yape" else "Configurar número de Yape")
-                    }
-                    AnimatedVisibility(
-                        visible = mostrarNumeroYape,
-                        enter = expandVertically(tween(190)) + fadeIn(tween(150)),
-                        exit = shrinkVertically(tween(160)) + fadeOut(tween(110))
-                    ) {
-                        Column(Modifier.padding(top = 8.dp)) { SeccionNumeroYape(estado.perfil.id) }
-                    }
+                    SeparadorPerfil()
+                    OpcionFila(
+                        Icons.AutoMirrored.Outlined.Logout,
+                        "Cerrar sesión",
+                        labelColor = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(bottom = 12.dp),
+                        onClick = onCerrarSesion
+                    )
                 }
-
             }
+
             is PerfilUiState.Error -> {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF1F1))
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = estado.mensaje,
-                            color = Color(0xFF991B1B),
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Button(onClick = { viewModel.cargarPerfil() }) {
-                            Text("Reintentar")
-                        }
+                Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                    Text(
+                        estado.mensaje,
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Button(
+                        onClick = { viewModel.cargarPerfil() },
+                        colors = ButtonDefaults.buttonColors(containerColor = PerfilGrafito)
+                    ) {
+                        Text("Reintentar")
                     }
                 }
             }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Rediseño: cerrar sesión vive al final de "Mi perfil" (antes era
-        // una fila en la barra superior de PantallaRaiz).
-        Spacer(modifier = Modifier.height(12.dp))
-        OutlinedButton(
-            onClick = onCerrarSesion,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !viewModel.editando,
-            colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = MaterialTheme.colorScheme.error
-            )
-        ) {
-            Text("Cerrar sesión")
         }
     }
 }
@@ -320,63 +367,182 @@ private fun SeccionNumeroYape(usuarioId: Long) {
     }
 }
 
+private val PerfilAmarillo = Color(0xFF07558A)
+private val PerfilGrafito = Color(0xFF292B30)
+private val PerfilGrisSeccion = Color(0xFF777777)
+private val PerfilSeparador = Color(0xFFE2E2E2)
+
 @Composable
-private fun PerfilContenido(perfil: PerfilUsuarioResponse, fotoLocalUri: Uri?) {
+private fun PerfilContenido(
+    perfil: PerfilUsuarioResponse,
+    fotoLocalUri: Uri?,
+    onEditar: () -> Unit
+) {
     val nombre = perfil.nombre?.takeIf { it.isNotBlank() } ?: "Mi cuenta"
     val inicial = nombre.firstOrNull()?.uppercaseChar() ?: 'U'
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.secondary)
+            .padding(horizontal = 24.dp, vertical = 24.dp)
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Box(
-                    modifier = Modifier
-                        .size(78.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.tertiary),
-                    contentAlignment = Alignment.Center
-                ) {
-                    val fotoGuardada = ConfiguracionServidor.urlImagen(perfil.fotoUrl)
-                    val modeloFoto: Any? = fotoLocalUri ?: fotoGuardada
-                    if (modeloFoto != null) {
-                        AsyncImage(
-                            model = modeloFoto,
-                            contentDescription = "Foto de perfil",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize().padding(3.dp).clip(CircleShape)
-                        )
-                    } else {
-                        Text(text = inicial.toString(), color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(
-                        text = nombre,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 21.sp,
-                        color = MaterialTheme.colorScheme.onSecondary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(76.dp)
+                    .clip(CircleShape)
+                    .background(Color.White),
+                contentAlignment = Alignment.Center
+            ) {
+                val fotoGuardada = ConfiguracionServidor.urlImagen(perfil.fotoUrl)
+                val modeloFoto: Any? = fotoLocalUri ?: fotoGuardada
+                if (modeloFoto != null) {
+                    AsyncImage(
+                        model = modeloFoto,
+                        contentDescription = "Foto de perfil",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().padding(2.dp).clip(CircleShape)
                     )
+                } else {
                     Text(
-                        if (perfil.rol == "VENDEDOR") "VENDEDOR" else "CLIENTE",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.tertiary
+                        inicial.toString(),
+                        color = PerfilGrafito,
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(18.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.2f))
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(perfil.correo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondary)
-            Text(
-                perfil.telefono?.takeIf { it.isNotBlank() } ?: "Sin teléfono registrado",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.72f)
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    nombre,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 21.sp,
+                    color = PerfilGrafito,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                TextButton(
+                    onClick = onEditar,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
+                ) {
+                    Text(
+                        "Mi perfil  ›",
+                        color = PerfilGrafito,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Normal
+                    )
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun SeccionPerfil(titulo: String, contenido: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            titulo,
+            modifier = Modifier.padding(start = 22.dp, end = 16.dp, top = 18.dp, bottom = 10.dp),
+            color = PerfilGrisSeccion,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Column(content = contenido)
+    }
+}
+
+@Composable
+private fun SeparadorPerfil() {
+    HorizontalDivider(
+        modifier = Modifier.padding(top = 8.dp),
+        color = PerfilSeparador,
+        thickness = 1.dp
+    )
+}
+
+@Composable
+private fun FormularioActivacionVendedor(
+    viewModel: PerfilViewModel,
+    onVendedorActivado: () -> Unit
+) {
+    val activando = viewModel.activandoVendedor
+    Text(
+        "Completa los datos de tu tienda. Tu cuenta actual también conservará las compras.",
+        color = PerfilGrisSeccion,
+        fontSize = 14.sp
+    )
+    Spacer(Modifier.height(12.dp))
+    OutlinedTextField(
+        value = viewModel.nombreComercial,
+        onValueChange = viewModel::cambiarNombreComercial,
+        label = { Text("Nombre de la tienda") },
+        singleLine = true,
+        enabled = !activando,
+        isError = viewModel.errorNombreComercial != null,
+        modifier = Modifier.fillMaxWidth()
+    )
+    viewModel.errorNombreComercial?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    Spacer(Modifier.height(10.dp))
+    OutlinedTextField(
+        value = viewModel.descripcion,
+        onValueChange = viewModel::cambiarDescripcion,
+        label = { Text("¿Qué venderás?") },
+        minLines = 2,
+        maxLines = 4,
+        enabled = !activando,
+        isError = viewModel.errorDescripcion != null,
+        modifier = Modifier.fillMaxWidth()
+    )
+    viewModel.errorDescripcion?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    Spacer(Modifier.height(10.dp))
+    OutlinedTextField(
+        value = viewModel.telefonoActivacion,
+        onValueChange = viewModel::cambiarTelefonoActivacion,
+        label = { Text("Celular de contacto") },
+        singleLine = true,
+        enabled = !activando,
+        isError = viewModel.errorTelefonoActivacion != null,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+        modifier = Modifier.fillMaxWidth()
+    )
+    viewModel.errorTelefonoActivacion?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    Spacer(Modifier.height(10.dp))
+    OutlinedTextField(
+        value = viewModel.numeroYapeActivacion,
+        onValueChange = viewModel::cambiarNumeroYapeActivacion,
+        label = { Text("Número afiliado a Yape") },
+        singleLine = true,
+        enabled = !activando,
+        isError = viewModel.errorYapeActivacion != null,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+        modifier = Modifier.fillMaxWidth()
+    )
+    viewModel.errorYapeActivacion?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(
+            checked = viewModel.confirmarYapeActivacion,
+            onCheckedChange = viewModel::cambiarConfirmacionYape,
+            enabled = !activando
+        )
+        Text("Confirmo que este número puede recibir pagos por Yape.", fontSize = 13.sp)
+    }
+    viewModel.errorConfirmacionYape?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    viewModel.avisoVendedor?.let { mensaje ->
+        Spacer(Modifier.height(6.dp))
+        Text(mensaje, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+    }
+    Spacer(Modifier.height(8.dp))
+    Button(
+        onClick = { viewModel.activarVendedor(onVendedorActivado) },
+        enabled = !activando,
+        modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.buttonColors(containerColor = PerfilAmarillo, contentColor = Color.White)
+    ) {
+        Text(if (activando) "Activando tienda…" else "Activar ventas", fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -387,10 +553,16 @@ private fun PerfilContenido(perfil: PerfilUsuarioResponse, fotoLocalUri: Uri?) {
 @Composable
 private fun FormularioEdicionPerfil(viewModel: PerfilViewModel) {
     val guardando = viewModel.guardando
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = "Editar datos personales", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Spacer(modifier = Modifier.height(12.dp))
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.White)
+            .padding(vertical = 8.dp)
+    ) {
+            Text(text = "Editar datos personales", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = PerfilGrafito)
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(text = "Mantén tu información actualizada", fontSize = 14.sp, color = PerfilGrisSeccion)
+            Spacer(modifier = Modifier.height(20.dp))
 
             OutlinedTextField(
                 value = viewModel.nombre,
@@ -399,7 +571,12 @@ private fun FormularioEdicionPerfil(viewModel: PerfilViewModel) {
                 singleLine = true,
                 enabled = !guardando,
                 isError = viewModel.errorNombre != null,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = PerfilGrafito,
+                    focusedLabelColor = PerfilGrafito,
+                    cursorColor = PerfilGrafito
+                )
             )
             viewModel.errorNombre?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
@@ -413,7 +590,12 @@ private fun FormularioEdicionPerfil(viewModel: PerfilViewModel) {
                 enabled = !guardando,
                 isError = viewModel.errorCorreo != null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = PerfilGrafito,
+                    focusedLabelColor = PerfilGrafito,
+                    cursorColor = PerfilGrafito
+                )
             )
             viewModel.errorCorreo?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
@@ -427,7 +609,12 @@ private fun FormularioEdicionPerfil(viewModel: PerfilViewModel) {
                 enabled = !guardando,
                 isError = viewModel.errorTelefono != null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = PerfilGrafito,
+                    focusedLabelColor = PerfilGrafito,
+                    cursorColor = PerfilGrafito
+                )
             )
             viewModel.errorTelefono?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
@@ -436,25 +623,30 @@ private fun FormularioEdicionPerfil(viewModel: PerfilViewModel) {
                 Text(text = mensaje, color = MaterialTheme.colorScheme.error)
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-            Row {
+            Spacer(modifier = Modifier.height(24.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(
                     onClick = { viewModel.guardarCambios() },
                     enabled = !guardando,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PerfilAmarillo,
+                        contentColor = Color.White,
+                        disabledContainerColor = PerfilAmarillo.copy(alpha = 0.55f),
+                        disabledContentColor = Color.White.copy(alpha = 0.65f)
+                    )
                 ) {
                     Text(if (guardando) "Guardando..." else "Guardar")
                 }
-                Spacer(modifier = Modifier.size(12.dp))
-                Button(
+                OutlinedButton(
                     onClick = { viewModel.cancelarEdicion() },
                     enabled = !guardando,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
                 ) {
                     Text("Cancelar")
                 }
-            }
-        }
+    }
     }
 }
 
@@ -582,24 +774,44 @@ private fun DatosFila(etiqueta: String, valor: String) {
  * Umbrales). Solo presenta el enlace: quién navega es AppNavegacion.
  */
 @Composable
-private fun OpcionFila(titulo: String, detalle: String, onClick: () -> Unit) {
+private fun OpcionFila(
+    icono: ImageVector,
+    titulo: String,
+    modifier: Modifier = Modifier,
+    chevron: Boolean = false,
+    labelColor: Color = Color(0xFF454545),
+    onClick: () -> Unit
+) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .height(62.dp)
             .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .padding(horizontal = 22.dp),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = titulo, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-            Text(text = detalle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-        }
         Icon(
-            imageVector = Icons.Default.KeyboardArrowRight,
+            imageVector = icono,
             contentDescription = null,
-            tint = Color.Gray
+            tint = labelColor,
+            modifier = Modifier.size(27.dp)
         )
+        Text(
+            titulo,
+            modifier = Modifier.weight(1f),
+            color = labelColor,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (chevron) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = PerfilGrisSeccion
+            )
+        }
     }
 }

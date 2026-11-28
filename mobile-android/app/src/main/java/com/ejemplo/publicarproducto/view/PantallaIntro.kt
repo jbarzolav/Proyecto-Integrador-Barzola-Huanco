@@ -43,7 +43,7 @@ fun PantallaIntro(onFinalizar: () -> Unit) {
     Box(
         modifier = Modifier.fillMaxSize().background(
             Brush.verticalGradient(
-                listOf(Color(0xFFFFE500), Color(0xFFFFC928), Color(0xFFFF963D))
+                listOf(Color(0xFF062D53), Color(0xFF07558A), Color(0xFF08B5D2))
             )
         ),
         contentAlignment = Alignment.Center
@@ -73,7 +73,7 @@ fun PantallaIntro(onFinalizar: () -> Unit) {
             Spacer(Modifier.height(4.dp))
             Text(
                 "Compra y vende sin complicarte",
-                color = Color(0xFF3D342B)
+                color = Color(0xFF062D53)
             )
         }
     }

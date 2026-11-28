@@ -45,6 +45,16 @@ fun RegistroScreen(
             )
             viewModel.errorNombre?.let { TextoErrorAutenticacion(it) }
             OutlinedTextField(
+                value = viewModel.telefono, onValueChange = viewModel::cambiarTelefono,
+                label = { Text("Celular de contacto") }, singleLine = true, enabled = !cargando,
+                isError = viewModel.errorTelefono != null, colors = coloresCamposAutenticacion(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text("9 dígitos; empieza con 9.",
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.76f))
+            viewModel.errorTelefono?.let { TextoErrorAutenticacion(it) }
+            OutlinedTextField(
                 value = viewModel.correo, onValueChange = viewModel::cambiarCorreo,
                 label = { Text("Correo") }, singleLine = true, enabled = !cargando,
                 isError = viewModel.errorCorreo != null, colors = coloresCamposAutenticacion(),

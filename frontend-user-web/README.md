@@ -1,32 +1,32 @@
-# frontend-user-web
+# PulgaTec · Frontend de usuarios
 
-Pantalla de publicación de productos (HU 01) — React + Vite + Axios.
+Aplicación React + Vite para clientes y vendedores. Consume la API Spring del proyecto.
 
-## Requisitos
+## Desarrollo local
 
-- Node.js 18 o superior
-- Backend corriendo en `http://localhost:8080`
+Inicia Spring y la web en terminales separadas:
 
-## Instalar y ejecutar
-
-```bash
-npm install      # instala React, Vite y Axios
-npm run dev      # http://localhost:5173
+```sh
+cd backend-user-api
+mvn spring-boot:run
 ```
 
-## Componente
+La API queda en `http://localhost:9000/`. En otra terminal:
 
-`src/components/PublicarProducto.jsx`
+```sh
+cd frontend-user-web
+npm install
+npm run dev
+```
 
-| Campo        | Validación en el cliente     |
-|--------------|------------------------------|
-| nombre       | requerido                    |
-| descripcion  | requerido                    |
-| precio       | requerido y > 0              |
-| stock        | requerido y >= 0             |
-| categoria    | requerido                    |
-| estado       | select (DISPONIBLE/AGOTADO/INACTIVO) |
+La web queda en `http://localhost:3000/` y canaliza las llamadas a la API local. Para
+usar otra URL de Spring, configura `VITE_API_URL`.
 
-- Botón **Publicar** → `POST http://localhost:8080/api/productos` (Axios)
-- Botón **Cancelar** → limpia el formulario
-- Mensajes de éxito (`Producto registrado correctamente`) y de error (validaciones del backend o fallo de conexión).
+## Compilar
+
+```sh
+npm run build
+```
+
+La base de datos local usa H2 en memoria. Configura claves externas mediante variables de
+entorno; no guardes secretos en este repositorio.

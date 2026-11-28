@@ -1,6 +1,6 @@
 package com.ejemplo.backenduserapi.entity;
 import java.util.Set;
-/** HU 23 - Permisos por rol; Premium sigue siendo un beneficio del vendedor. */
+/** HU 23 - Permisos por rol para compradores y vendedores. */
 public enum Rol {
     CLIENTE(Set.of("COMPRAR")),
     // Una cuenta de vendedor también puede comprar con la misma sesión.

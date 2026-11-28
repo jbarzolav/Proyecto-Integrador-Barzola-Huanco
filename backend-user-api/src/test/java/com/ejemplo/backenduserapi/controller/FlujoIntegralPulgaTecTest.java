@@ -7,8 +7,6 @@ import com.ejemplo.backenduserapi.repository.ItemCarritoRepository;
 import com.ejemplo.backenduserapi.repository.NotificacionRepository;
 import com.ejemplo.backenduserapi.repository.PedidoRepository;
 import com.ejemplo.backenduserapi.repository.ProductoRepository;
-import com.ejemplo.backenduserapi.repository.VendedorPlanRepository;
-import com.ejemplo.backenduserapi.entity.VendedorPlan;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
@@ -40,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *  HU 05 mis productos · HU 06/09 búsqueda y orden · HU 07/08 detalle y catálogo ·
  *  HU 10 disponibilidad · HU 11-14 carrito (agregar, listar, total) ·
  *  HU 15 pedido con descuento de stock · HU 16 chatbot con Gemini simulado ·
- *  HU 17 consultas técnicas · HU 18 beneficios Premium · HU 19 destacados primero.
+ *  HU 17 consultas técnicas.
  *
  * La suite corre 100% offline: el único servicio externo (Gemini) está
  * mockeado con @MockitoBean y la persistencia usa H2 en memoria.
@@ -76,18 +74,15 @@ class FlujoIntegralPulgaTecTest extends SesionControllerTest {
     /** HU 23 - Cliente autenticado distinto del vendedor del recorrido. */
     private static final long CLIENTE = 2L;
 
-    /** Vendedor del recorrido (convención: vendedorId = 1, Premium). */
+    /** Vendedor del recorrido (convención: vendedorId = 1). */
     private static final long VENDEDOR = 1L;
 
     @MockitoBean
     private GeminiClient geminiClient;
 
-    @Autowired
-    private VendedorPlanRepository vendedorPlanRepository;
 
     @BeforeEach
     void preparar() {
-        vendedorPlanRepository.save(new VendedorPlan(1L, true));
         limpiar();
         // Por defecto Gemini no responde -> fallback local de HU 16.
         when(geminiClient.generarContenidoJson(anyString(), anyString()))
@@ -96,7 +91,6 @@ class FlujoIntegralPulgaTecTest extends SesionControllerTest {
 
     @AfterEach
     void finalizar() {
-        vendedorPlanRepository.deleteById(1L);
         limpiar();
     }
 
@@ -129,7 +123,6 @@ class FlujoIntegralPulgaTecTest extends SesionControllerTest {
                                 + "\"vendedorId\":1}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.nombre").value("Arduino Uno R4"))
-                .andExpect(jsonPath("$.esDestacado").value(false))
                 .andReturn().getResponse().getContentAsString();
 
         JsonNode producto = objectMapper.readTree(cuerpoRegistro);
@@ -258,29 +251,6 @@ class FlujoIntegralPulgaTecTest extends SesionControllerTest {
                 .andExpect(jsonPath("$.mensaje").isNotEmpty())
                 .andExpect(jsonPath("$.productos.length()").value(0));
 
-        // ============================================================
-        // HU 18 - Beneficios del plan Premium
-        // ============================================================
-        mockMvc.perform(get("/api/planes/premium"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.nombre").value("Plan Premium"))
-                .andExpect(jsonPath("$.beneficios.length()").value(3));
-
-        // ============================================================
-        // HU 19 - Destacar con el vendedor Premium y priorizar en catálogo
-        // ============================================================
-        mockMvc.perform(patch("/api/productos/" + idProducto + "/destacado").with(comoVendedor(VENDEDOR))
-                        .param("vendedorId", String.valueOf(VENDEDOR))
-                        .contentType("application/json")
-                        .content("{\"destacado\":true}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.esDestacado").value(true))
-                .andExpect(jsonPath("$.fechaDestacado").exists());
-
-        mockMvc.perform(get("/api/productos/catalogo"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].esDestacado").value(true));
 
         // ============================================================
         // HU 04 - Retiro lógico (baja sin delete) cierra el ciclo

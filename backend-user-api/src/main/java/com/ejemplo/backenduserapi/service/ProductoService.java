@@ -5,7 +5,6 @@ import com.ejemplo.backenduserapi.dto.ProductoRequest;
 import com.ejemplo.backenduserapi.dto.PaginaCatalogoResponse;
 import com.ejemplo.backenduserapi.entity.Producto;
 import com.ejemplo.backenduserapi.entity.ImagenProducto;
-import com.ejemplo.backenduserapi.exception.BeneficioPremiumNoDisponibleException;
 import com.ejemplo.backenduserapi.exception.CriterioOrdenInvalidoException;
 import com.ejemplo.backenduserapi.exception.EstadoInvalidoException;
 import com.ejemplo.backenduserapi.exception.ImagenInvalidaException;
@@ -24,8 +23,6 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.Timestamp;
-import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -45,8 +42,6 @@ public class ProductoService {
 
     private final ProductoRepository productoRepository;
 
-    /** HU 19 - Consulta del beneficio Premium del vendedor. */
-    private final PlanPremiumService planPremiumService;
 
     /** HU 58 - Avisos de stock bajo: se disparan desde la edicion manual. */
     private final AlertaStockService alertas;
@@ -58,11 +53,9 @@ public class ProductoService {
     private final Path carpetaImagenes;
 
     public ProductoService(ProductoRepository productoRepository,
-                           PlanPremiumService planPremiumService,
                            AlertaStockService alertas,
                            @Value("${app.upload.dir:${user.dir}/uploads}") Path carpetaImagenes) {
         this.productoRepository = productoRepository;
-        this.planPremiumService = planPremiumService;
         this.alertas = alertas;
         this.carpetaImagenes = carpetaImagenes;
     }
@@ -220,39 +213,6 @@ public class ProductoService {
     }
 
     // ------------------------------------------------------------------
-    // HU 19 - Activar o desactivar el destacado (plan Premium activo)
-    // ------------------------------------------------------------------
-
-    /**
-     * Activa o desactiva el indicador de publicación destacada SIN tocar
-     * los demás datos del producto (HU 19, tarea 3). Solo el dueño con
-     * plan Premium activo (verificado en BD) puede hacerlo.
-     *
-     * @param destacado true = activar · false = desactivar · null = alterna
-     * @throws ProductoNoEncontradoException         -> 404
-     * @throws PropietarioInvalidoException          -> 403
-     * @throws BeneficioPremiumNoDisponibleException -> 403 (sin plan Premium)
-     */
-    @Transactional
-    public Producto gestionarDestacado(Long idProducto, Long vendedorId, Boolean destacado) {
-
-        Producto producto = obtenerProductoDelVendedor(idProducto, vendedorId);
-
-        if (!planPremiumService.esVendedorPremium(vendedorId)) {
-            throw new BeneficioPremiumNoDisponibleException(
-                    "El vendedor no cuenta con el plan Premium para destacar publicaciones");
-        }
-
-        boolean activar = (destacado != null) ? destacado : !producto.isEsDestacado();
-
-        // Tarea 3: solo cambia el indicador; el resto de los datos queda igual.
-        producto.setEsDestacado(activar);
-        producto.setFechaDestacado(activar ? Timestamp.from(Instant.now()) : null);
-
-        return productoRepository.save(producto);
-    }
-
-    // ------------------------------------------------------------------
     // HU 05 - Mis productos
     // ------------------------------------------------------------------
     @Transactional(readOnly = true)
@@ -286,12 +246,8 @@ public class ProductoService {
 
     private List<Producto> ordenarProductos(List<Producto> productos, String sort) {
 
-        // HU 19 - Orden por defecto: los destacados encabezan los resultados
-        // (orden estable: los no destacados conservan su orden original).
         if (sort == null || sort.isBlank()) {
-            return productos.stream()
-                    .sorted(Comparator.comparing(Producto::isEsDestacado).reversed())
-                    .toList();
+            return productos.stream().sorted(Comparator.comparing(Producto::getId).reversed()).toList();
         }
 
         Comparator<Producto> comparador = switch (sort.trim().toLowerCase(Locale.ROOT)) {
@@ -335,12 +291,11 @@ public class ProductoService {
      * Solo incluye productos DISPONIBLE: los RETIRADO quedan fuera
      * por regla de negocio (baja lógica, HU 04).
      *
-     * HU 19 - Los productos destacados encabezan el listado.
      */
     @Transactional(readOnly = true)
     public List<Producto> listarDisponibles() {
         return productoRepository.findByEstado("DISPONIBLE").stream()
-                .sorted(Comparator.comparing(Producto::isEsDestacado).reversed())
+                .sorted(Comparator.comparing(Producto::getId).reversed())
                 .toList();
     }
 
@@ -354,7 +309,7 @@ public class ProductoService {
             case "precio_desc" -> Sort.by(Sort.Order.desc("precio"), Sort.Order.asc("id"));
             case "nombre_asc" -> Sort.by(Sort.Order.asc("nombre"), Sort.Order.asc("id"));
             case "nombre_desc" -> Sort.by(Sort.Order.desc("nombre"), Sort.Order.asc("id"));
-            default -> Sort.by(Sort.Order.desc("esDestacado"), Sort.Order.desc("id"));
+            default -> Sort.by(Sort.Order.desc("id"));
         };
 
         String categoriaNormalizada = categoria == null || categoria.isBlank()

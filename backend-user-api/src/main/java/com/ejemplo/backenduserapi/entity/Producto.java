@@ -7,7 +7,6 @@ import org.hibernate.annotations.FetchMode;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -40,12 +39,6 @@ public class Producto {
 
     private Long vendedorId;
 
-    // HU 19 - Publicación destacada (beneficio del vendedor Premium).
-    @Column(nullable = false)
-    private boolean esDestacado = false;
-
-    /** Momento en que se destacó la publicación (HU 19). */
-    private Timestamp fechaDestacado;
 
     @JsonIgnore
     @OneToMany(mappedBy = "producto", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
@@ -162,21 +155,5 @@ public class Producto {
 
     public void setVendedorId(Long vendedorId) {
         this.vendedorId = vendedorId;
-    }
-
-    public boolean isEsDestacado() {
-        return esDestacado;
-    }
-
-    public void setEsDestacado(boolean esDestacado) {
-        this.esDestacado = esDestacado;
-    }
-
-    public Timestamp getFechaDestacado() {
-        return fechaDestacado;
-    }
-
-    public void setFechaDestacado(Timestamp fechaDestacado) {
-        this.fechaDestacado = fechaDestacado;
     }
 }

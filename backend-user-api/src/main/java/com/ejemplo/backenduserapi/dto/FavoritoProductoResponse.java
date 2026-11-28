@@ -12,12 +12,11 @@ public record FavoritoProductoResponse(
         Integer stock,
         String categoria,
         String estado,
-        String imagenUrl,
-        boolean esDestacado) {
+        String imagenUrl) {
 
     public static FavoritoProductoResponse desde(Producto producto) {
         return new FavoritoProductoResponse(producto.getId(), producto.getNombre(), producto.getDescripcion(),
                 producto.getPrecio(), producto.getStock(), producto.getCategoria(), producto.getEstado(),
-                producto.getImagenUrl(), producto.isEsDestacado());
+                producto.getImagenUrl());
     }
 }

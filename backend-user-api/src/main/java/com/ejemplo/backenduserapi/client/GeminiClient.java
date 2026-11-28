@@ -46,10 +46,10 @@ public class GeminiClient {
     private static final Logger log = LoggerFactory.getLogger(GeminiClient.class);
 
     private static final Duration TIMEOUT_CONEXION = Duration.ofSeconds(2);
-    // Web y Android esperan 10 y 15 segundos: la cascada debe terminar antes
-    // para que la API pueda responder con el respaldo local si Google tarda.
-    private static final Duration TIEMPO_TOTAL = Duration.ofSeconds(8);
-    private static final Duration TIEMPO_POR_MODELO = Duration.ofSeconds(6);
+    // Gemini puede tardar varios segundos en generar una respuesta estructurada.
+    // La UI del chatbot permite hasta 35 s para esta llamada.
+    private static final Duration TIEMPO_TOTAL = Duration.ofSeconds(30);
+    private static final Duration TIEMPO_POR_MODELO = Duration.ofSeconds(14);
 
     /** Cascada por defecto: modelo principal y luego el más liviano. */
     private static final String MODELOS_POR_DEFECTO =
@@ -91,39 +91,62 @@ public class GeminiClient {
 
         long limite = System.nanoTime() + TIEMPO_TOTAL.toNanos();
         for (String modelo : modelos) {
-            long restante = limite - System.nanoTime();
-            if (restante <= 0) break;
-            try {
-                Optional<String> respuesta =
-                        intentarModelo(modelo, systemPrompt, consulta,
-                                Duration.ofNanos(Math.min(restante, TIEMPO_POR_MODELO.toNanos())));
+            for (int intento = 1; intento <= 2; intento++) {
+                long restante = limite - System.nanoTime();
+                if (restante <= 0) break;
+                try {
+                    Optional<String> respuesta = intentarModelo(
+                            modelo,
+                            systemPrompt,
+                            consulta,
+                            Duration.ofNanos(Math.min(restante, TIEMPO_POR_MODELO.toNanos()))
+                    );
 
-                if (respuesta.isPresent()) {
-                    return respuesta;
+                    if (respuesta.isPresent()) {
+                        return respuesta;
+                    }
+
+                    // HTTP 2xx pero sin contenido usable: se prueba el siguiente.
+                    log.warn("Gemini modelo '{}' respondió sin contenido usable: "
+                            + "se intenta el siguiente modelo de la cascada.", modelo);
+                    break;
+
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    log.warn("Llamada a Gemini interrumpida en '{}': "
+                            + "se usará el respaldo local.", modelo);
+                    return Optional.empty();
+
+                } catch (Exception e) {
+                    boolean reintentable = esFalloTransitorio(e);
+                    log.warn("Gemini modelo '{}' falló ({}): {}.",
+                            modelo, e.getMessage(),
+                            reintentable && intento == 1
+                                    ? "se reintentará una vez"
+                                    : "se continuará con el siguiente modelo");
+                    if (!reintentable || intento == 2 || limite - System.nanoTime() < 1_000_000_000L) {
+                        break;
+                    }
+                    try {
+                        Thread.sleep(400);
+                    } catch (InterruptedException interrupcion) {
+                        Thread.currentThread().interrupt();
+                        return Optional.empty();
+                    }
                 }
-
-                // HTTP 2xx pero sin contenido usable: se prueba el siguiente.
-                log.warn("Gemini modelo '{}' respondió sin contenido usable: "
-                        + "se intenta el siguiente modelo de la cascada.", modelo);
-
-            } catch (InterruptedException e) {
-                // Interrumpir el hilo no debe seguir gastando cuota: se corta.
-                Thread.currentThread().interrupt();
-                log.warn("Llamada a Gemini interrumpida en '{}': "
-                        + "se usará el respaldo local.", modelo);
-                return Optional.empty();
-
-            } catch (Exception e) {
-                // 429 Too Many Requests, timeout, 4xx/5xx, sin internet…
-                log.warn("Gemini modelo '{}' falló ({}): "
-                        + "se intenta el siguiente modelo de la cascada.",
-                        modelo, e.getMessage());
             }
         }
 
         log.warn("Gemini agotó los {} modelos de la cascada ({}): "
                 + "se usará el respaldo local.", modelos.size(), modelos);
         return Optional.empty();
+    }
+
+    private static boolean esFalloTransitorio(Exception e) {
+        String mensaje = e.getMessage();
+        return e instanceof java.net.http.HttpTimeoutException
+                || (mensaje != null && (mensaje.contains("HTTP 429")
+                || mensaje.contains("HTTP 503")));
     }
 
     /** Prueba UN modelo: lanza excepción si la llamada o el cuerpo fallan. */

@@ -32,7 +32,7 @@ public class AutorizacionInterceptor implements HandlerInterceptor {
         // (tanto la consulta como la actualizacion exigen rol de vendedor).
         else if (ruta.matches("/api/productos/[0-9]+/umbral-stock"))
             permiso = "GESTIONAR_PRODUCTOS";
-        else if (ruta.equals("/api/planes/premium/estado") || ruta.startsWith("/api/vendedores/")
+        else if (ruta.startsWith("/api/vendedores/")
                 || (ruta.startsWith("/api/productos") && !"GET".equals(request.getMethod()))) permiso = "GESTIONAR_PRODUCTOS";
         else if (ruta.startsWith("/api/carrito/") || ruta.equals("/api/pedidos")
                 || (ruta.startsWith("/api/pedidos/") && !consultaPagoCompartida)

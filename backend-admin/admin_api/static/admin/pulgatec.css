@@ -69,6 +69,13 @@ html[data-theme="dark"] {
     border-inline-start: 3px solid var(--primary);
 }
 
+#changelist .results {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
 #changelist .results thead th .text {
     white-space: normal;
 }
@@ -98,6 +105,59 @@ html[data-theme="dark"] {
 #changelist .results tbody th {
     padding-top: 13px;
     padding-bottom: 13px;
+}
+
+#changelist .results .field-acciones {
+    min-width: 13rem;
+}
+
+#changelist .results .field-correo {
+    min-width: 15rem;
+    white-space: nowrap;
+}
+
+#changelist .results .field-rol {
+    min-width: 9rem;
+    white-space: nowrap;
+}
+
+.admin-table-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+}
+
+.admin-table-action {
+    display: inline-flex;
+    min-height: 34px;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 10px;
+    border: 1px solid var(--pulgatec-border);
+    border-radius: 7px;
+    background: var(--pulgatec-surface);
+    color: var(--link-fg);
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: normal;
+}
+
+.admin-table-action:hover {
+    border-color: var(--primary);
+    background: var(--selected-row);
+    color: var(--link-hover-color);
+}
+
+.admin-table-action--secondary {
+    background: color-mix(in srgb, var(--pulgatec-surface), var(--selected-row) 55%);
+}
+
+.admin-table-action--danger {
+    color: #a52a22;
 }
 
 #changelist .results tbody tr:hover {
@@ -400,13 +460,138 @@ select:focus-visible {
     font-weight: 800;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1024px) {
     #content {
         padding: 20px 16px;
+    }
+
+    #changelist {
+        flex-direction: column;
+    }
+
+    #changelist .changelist-form-container {
+        width: 100%;
+    }
+
+    #changelist-filter {
+        position: static;
+        width: auto;
+        margin: 18px 0 0;
+        flex-basis: auto;
     }
 
     .account-summary,
     .change-summary {
         grid-template-columns: 1fr;
+    }
+
+    #changelist .results .field-acciones {
+        min-width: 10rem;
+    }
+
+    #changelist .results table {
+        min-width: 50rem;
+    }
+
+    .admin-table-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .admin-table-action {
+        box-sizing: border-box;
+        width: 100%;
+    }
+
+    body.model-usuariocompartido #changelist .results {
+        overflow: visible;
+    }
+
+    body.model-usuariocompartido #changelist .results table {
+        display: block;
+        min-width: 0;
+        border: 0;
+        overflow: visible;
+    }
+
+    body.model-usuariocompartido #changelist .results thead {
+        display: none;
+    }
+
+    body.model-usuariocompartido #changelist .results tbody {
+        display: grid;
+        gap: 12px;
+    }
+
+    body.model-usuariocompartido #changelist .results tbody tr {
+        display: block;
+        padding: 8px 14px;
+        border: 1px solid var(--pulgatec-border);
+        border-radius: 9px;
+        background: var(--pulgatec-surface);
+    }
+
+    body.model-usuariocompartido #changelist .results tbody td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--pulgatec-border);
+        text-align: end;
+        white-space: normal;
+    }
+
+    body.model-usuariocompartido #changelist .results tbody td::before {
+        flex: 0 0 6rem;
+        color: var(--pulgatec-muted);
+        font-size: .82rem;
+        font-weight: 700;
+        text-align: start;
+    }
+
+    body.model-usuariocompartido #changelist .results .field-correo::before {
+        content: "Correo";
+    }
+
+    body.model-usuariocompartido #changelist .results .field-rol::before {
+        content: "Rol";
+    }
+
+    body.model-usuariocompartido #changelist .results .field-estado::before {
+        content: "Estado";
+    }
+
+    body.model-usuariocompartido #changelist .results .field-acciones::before {
+        content: "Acciones";
+    }
+
+    body.model-usuariocompartido #changelist .results .field-correo,
+    body.model-usuariocompartido #changelist .results .field-rol,
+    body.model-usuariocompartido #changelist .results .field-acciones {
+        min-width: 0;
+    }
+
+    body.model-usuariocompartido #changelist .results .field-correo {
+        overflow-wrap: anywhere;
+    }
+
+    body.model-usuariocompartido #changelist .results .field-acciones {
+        display: block;
+        border-bottom: 0;
+        text-align: start;
+    }
+
+    body.model-usuariocompartido #changelist .results .field-acciones::before {
+        display: block;
+        margin-bottom: 8px;
+    }
+
+    body.model-usuariocompartido .admin-table-actions {
+        flex-direction: row;
+    }
+
+    body.model-usuariocompartido .admin-table-action {
+        flex: 1 1 8rem;
     }
 }

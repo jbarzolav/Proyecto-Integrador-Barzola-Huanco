@@ -128,7 +128,8 @@ fun BandejaNotificacionesScreen(
     LaunchedEffect(Unit) { model.cargar() }
 
     Column(
-        modifier.fillMaxSize().background(FondoNeutro).verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier.fillMaxSize().background(FondoNeutro).verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         val datos = model.bandeja
@@ -139,27 +140,27 @@ fun BandejaNotificacionesScreen(
             Text("Mantente al día con tu actividad", style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Card(shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = RojoPulgaTecOscuro),
+        Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary),
             modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Surface(shape = RoundedCornerShape(18.dp), color = CoralPulgaTecVivo, modifier = Modifier.size(54.dp)) {
+                Surface(shape = CircleShape, color = Color.White, modifier = Modifier.size(48.dp)) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Notifications, contentDescription = null, tint = Color.White)
+                        Icon(Icons.Default.Notifications, contentDescription = null, tint = RojoPulgaTec)
                     }
                 }
                 Column(Modifier.weight(1f)) {
                     Text(if (pendientes == 0L) "Todo al día" else "Tienes avisos pendientes",
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondary)
                     Text(if (datos == null) "Tu actividad aparecerá aquí" else "$pendientes sin leer en tu bandeja",
-                        style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.78f))
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.78f))
                 }
                 Text(pendientes.toString(), style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold, color = Color.White)
+                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondary)
             }
             if (pendientes > 0) {
                 TextButton(onClick = model::marcarTodas, enabled = !model.accionando,
-                    colors = ButtonDefaults.textButtonColors(contentColor = RojoPulgaTecSuave),
+                    colors = ButtonDefaults.textButtonColors(contentColor = RojoPulgaTec),
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
                     Text("Marcar todas como leídas")
                 }
@@ -181,18 +182,18 @@ fun BandejaNotificacionesScreen(
                 FilterChip(selected = model.estado == estado, enabled = !model.cargando,
                     onClick = { model.filtrar(model.tipo, estado, model.presetFecha) }, label = { Text(titulo) },
                     shape = RoundedCornerShape(50.dp),
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = RojoPulgaTecOscuro,
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = RojoPulgaTec,
                         selectedLabelColor = Color.White))
             }
         }
         OutlinedButton(
             onClick = { filtrosAbiertos = !filtrosAbiertos },
-            shape = RoundedCornerShape(18.dp),
+            shape = MaterialTheme.shapes.medium,
             border = BorderStroke(1.dp, RojoPulgaTec),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)
         ) { Text(if (activos > 0) "Más filtros ($activos)" else "Filtrar por tipo y fecha") }
         if (filtrosAbiertos && !model.cargando) {
-            Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(12.dp)) {
                 SelectorFiltro("Tipo", TIPOS, model.tipo) { model.filtrar(it, model.estado, model.presetFecha) }
                 SelectorFiltro("Fecha", PRESETS_FECHA, model.presetFecha) { model.filtrar(model.tipo, model.estado, it) }
@@ -201,13 +202,13 @@ fun BandejaNotificacionesScreen(
         }
 
         model.error?.let {
-            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+            Card(shape = MaterialTheme.shapes.medium, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                 Text(it, Modifier.fillMaxWidth().padding(14.dp), color = MaterialTheme.colorScheme.error)
             }
         }
         if (model.cargando) LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = RojoPulgaTec)
         if (!model.cargando && model.error == null && datos?.notificaciones?.isEmpty() == true) {
-            Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("No hay notificaciones", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
@@ -269,24 +270,24 @@ private fun AvisoTarjeta(
     }
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = MaterialTheme.shapes.large,
         border = BorderStroke(1.dp, if (pendiente) RojoPulgaTec.copy(alpha = 0.25f) else RojoPulgaTecSuave),
-        colors = CardDefaults.cardColors(containerColor = if (pendiente) RojoPulgaTecSuave else MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(shape = CircleShape, color = if (pendiente) RojoPulgaTec else Color.White,
+                Surface(shape = CircleShape, color = if (pendiente) RojoPulgaTec else RojoPulgaTecSuave,
                     modifier = Modifier.size(40.dp)) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(icono, contentDescription = null, tint = if (pendiente) Color.White else RojoPulgaTecOscuro)
+                        Icon(icono, contentDescription = null, tint = if (pendiente) Color.White else RojoPulgaTec)
                     }
                 }
                 Text(titulo, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
-                Surface(shape = RoundedCornerShape(50.dp), color = if (pendiente) RojoPulgaTecOscuro else RojoPulgaTecSuave) {
+                Surface(shape = RoundedCornerShape(50.dp), color = if (pendiente) RojoPulgaTecSuave else FondoNeutro) {
                     Text(if (pendiente) "Sin leer" else "Leída", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                         style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
-                        color = if (pendiente) Color.White else RojoPulgaTecOscuro)
+                        color = if (pendiente) RojoPulgaTec else RojoPulgaTecOscuro)
                 }
             }
             Text(resumenNotificacionVisible(aviso), fontWeight = if (pendiente) FontWeight.SemiBold else FontWeight.Normal,

@@ -1,13 +1,16 @@
 package com.ejemplo.publicarproducto.view.navigation
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Forum
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.ManageAccounts
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Home as HomeFilled
+import androidx.compose.material.icons.filled.ShoppingCart as CartFilled
+import androidx.compose.material.icons.filled.Forum as ForumFilled
+import androidx.compose.material.icons.filled.History as HistoryFilled
+import androidx.compose.material.icons.filled.GridView as GridFilled
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.ejemplo.publicarproducto.model.UsuarioRolResponse
 
@@ -61,7 +64,8 @@ fun indicePantallaPrincipalSeguro(indice: Int): Int =
 data class Pestana(
     val indice: Int,
     val etiqueta: String,
-    val icono: ImageVector
+    val icono: ImageVector,
+    val iconoActivo: ImageVector = icono
 )
 
 /**
@@ -72,15 +76,11 @@ data class Pestana(
  * flotante y Premium, Ventas, Métricas y Umbrales se abren desde "Mi perfil".
  */
 val PESTANAS = listOf(
-    Pestana(IndicesNavegacion.INICIO, "Inicio", Icons.Default.Home),
-    Pestana(IndicesNavegacion.PRODUCTOS, "Productos", Icons.Default.Inventory2),
-    Pestana(IndicesNavegacion.CARRITO, "Carrito", Icons.Default.ShoppingCart),
-    Pestana(IndicesNavegacion.ROLES, "Roles", Icons.Default.ManageAccounts),
-    Pestana(IndicesNavegacion.AUDITORIA, "Auditoría", Icons.Default.History),
-    // Consultas baja de la barra superior a la barra inferior.
-    Pestana(IndicesNavegacion.CONSULTAS, "Consultas", Icons.Default.Forum),
-    Pestana(IndicesNavegacion.PERFIL, "Mi perfil", Icons.Default.Person),
-    Pestana(IndicesNavegacion.PEDIDOS, "Pedidos", Icons.Default.History)
+    Pestana(IndicesNavegacion.INICIO, "Inicio", Icons.Outlined.Home, Icons.Filled.HomeFilled),
+    Pestana(IndicesNavegacion.CARRITO, "Carrito", Icons.Outlined.ShoppingCart, Icons.Filled.CartFilled),
+    Pestana(IndicesNavegacion.CONSULTAS, "Consultas", Icons.Outlined.ChatBubbleOutline, Icons.Filled.ForumFilled),
+    Pestana(IndicesNavegacion.PEDIDOS, "Pedidos", Icons.Outlined.History, Icons.Filled.HistoryFilled),
+    Pestana(IndicesNavegacion.PERFIL, "Más", Icons.Outlined.GridView, Icons.Filled.GridFilled)
 )
 
 /**
@@ -91,13 +91,9 @@ val PESTANAS = listOf(
  */
 fun pestanasPermitidas(usuario: UsuarioRolResponse?): List<Pestana> {
     val puedeComprar = usuario?.permisos?.contains("COMPRAR") == true
-    val puedePublicar = usuario?.permisos?.contains("GESTIONAR_PRODUCTOS") == true
-    val puedeAdministrar = usuario?.permisos?.contains("ASIGNAR_ROLES") == true
     return PESTANAS.filter { pestana ->
         when (pestana.indice) {
-            IndicesNavegacion.PRODUCTOS -> puedePublicar
             IndicesNavegacion.CARRITO -> puedeComprar
-            IndicesNavegacion.ROLES, IndicesNavegacion.AUDITORIA -> puedeAdministrar
             IndicesNavegacion.CONSULTAS -> usuario?.rol == "CLIENTE" || usuario?.rol == "VENDEDOR"
             IndicesNavegacion.PERFIL -> usuario != null
             IndicesNavegacion.PEDIDOS -> puedeComprar

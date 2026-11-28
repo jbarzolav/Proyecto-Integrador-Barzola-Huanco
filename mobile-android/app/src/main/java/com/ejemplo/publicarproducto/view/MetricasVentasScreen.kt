@@ -87,7 +87,7 @@ fun MetricasVentasScreen(
 
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -104,7 +104,7 @@ fun MetricasVentasScreen(
                         onValueChange = { desde = it.take(10) },
                         label = { Text("Desde (AAAA-MM-DD)") },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = MaterialTheme.shapes.medium,
                         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = RojoPulgaTec, focusedLabelColor = RojoPulgaTec, cursorColor = RojoPulgaTec)
                     )
                     OutlinedTextField(
@@ -112,13 +112,13 @@ fun MetricasVentasScreen(
                         onValueChange = { hasta = it.take(10) },
                         label = { Text("Hasta (AAAA-MM-DD)") },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = MaterialTheme.shapes.medium,
                         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = RojoPulgaTec, focusedLabelColor = RojoPulgaTec, cursorColor = RojoPulgaTec)
                     )
                     Button(
                         onClick = { viewModel.aplicarPeriodoPersonalizado(desde, hasta) },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = MaterialTheme.shapes.medium,
                         colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)
                     ) { Text("Aplicar periodo") }
                 }
@@ -129,7 +129,7 @@ fun MetricasVentasScreen(
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
 
-        Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = RojoPulgaTecSuave)) {
+        Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = RojoPulgaTecSuave)) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -144,7 +144,7 @@ fun MetricasVentasScreen(
         }
 
         viewModel.error?.let {
-            Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+            Card(shape = MaterialTheme.shapes.medium, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(it, color = MaterialTheme.colorScheme.error)
                     Button(onClick = viewModel::cargar, modifier = Modifier.fillMaxWidth(),
@@ -163,7 +163,7 @@ fun MetricasVentasScreen(
 
         val panel = viewModel.metricas
         if (!viewModel.cargando && panel == null && viewModel.error == null) {
-            Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Aún no hay métricas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
@@ -249,7 +249,7 @@ private fun MetricaCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = if (destacado) RojoPulgaTecOscuro else MaterialTheme.colorScheme.surface),
         border = if (destacado) null else BorderStroke(1.dp, RojoPulgaTecSuave)
     ) {
@@ -286,7 +286,7 @@ private fun MetricaCard(
 private fun ProductoVendidoFila(posicion: Int, producto: ProductoVendidoResponse) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, RojoPulgaTecSuave)
     ) {

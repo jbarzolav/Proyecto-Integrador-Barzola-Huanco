@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -90,9 +91,9 @@ fun ConfirmarCompraScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = RojoPulgaTecOscuro,
-                    titleContentColor = androidx.compose.ui.graphics.Color.White,
-                    navigationIconContentColor = androidx.compose.ui.graphics.Color.White
+                    containerColor = androidx.compose.ui.graphics.Color(0xFFFFF4C7),
+                    titleContentColor = RojoPulgaTecOscuro,
+                    navigationIconContentColor = RojoPulgaTecOscuro
                 )
             )
         }
@@ -108,7 +109,7 @@ fun ConfirmarCompraScreen(
             viewModel.mensajeError?.let { error ->
                 Surface(
                     color = RojoErrorFondo,
-                    shape = RoundedCornerShape(18.dp),
+                    shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -130,7 +131,7 @@ fun ConfirmarCompraScreen(
                 ConfirmarCompraUiState.Loading -> {
                     CircularProgressIndicator(
                         modifier = Modifier.align(Alignment.CenterHorizontally),
-                        color = RojoPulgaTec
+                        color = RojoPulgaTecOscuro
                     )
                 }
 
@@ -144,8 +145,8 @@ fun ConfirmarCompraScreen(
                     Button(
                         onClick = { viewModel.cargarResumen() },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)
+                        shape = MaterialTheme.shapes.medium,
+                        colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTecOscuro)
                     ) {
                         Text("Reintentar")
                     }
@@ -153,7 +154,7 @@ fun ConfirmarCompraScreen(
 
                 ConfirmarCompraUiState.Success -> {
                     if (viewModel.items.isEmpty()) {
-                        Surface(color = RojoPulgaTecSuave, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                        Surface(color = androidx.compose.ui.graphics.Color(0xFFFFF8DE), shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
                             Text("Tu carrito está vacío: agrega productos antes de confirmar la compra.",
                                 color = RojoPulgaTecOscuro, modifier = Modifier.padding(18.dp))
                         }
@@ -182,7 +183,7 @@ private fun ComprobantePedido(
 
     Surface(
         color = VerdeExitoFondo,
-        shape = RoundedCornerShape(26.dp),
+        shape = MaterialTheme.shapes.large,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -265,9 +266,9 @@ private fun ComprobantePedido(
 
             Button(
                 onClick = onVolver,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = MaterialTheme.shapes.medium,
+                colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTecOscuro)
             ) {
                 Text("Volver al inicio")
             }

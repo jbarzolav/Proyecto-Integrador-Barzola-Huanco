@@ -3,6 +3,8 @@
     <style name="Theme.PublicarProducto" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
+        <item name="android:statusBarColor">#FFE600</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
     <style name="Theme.PublicarProducto.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/pulgatec_splash_background</item>

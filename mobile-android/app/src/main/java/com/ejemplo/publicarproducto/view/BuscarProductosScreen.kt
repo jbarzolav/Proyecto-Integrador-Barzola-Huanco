@@ -14,6 +14,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -22,6 +24,8 @@ import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridS
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items as lazyListItems
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -30,6 +34,14 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material.icons.filled.DevicesOther
+import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.Style
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -37,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -44,9 +57,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -59,6 +75,7 @@ import com.ejemplo.publicarproducto.model.repository.FiltrosCatalogo
 import com.ejemplo.publicarproducto.model.remote.ConfiguracionServidor
 import com.ejemplo.publicarproducto.viewmodel.*
 import java.math.BigDecimal
+import java.text.Normalizer
 import kotlin.math.sign
 import kotlinx.coroutines.flow.collect
 
@@ -78,12 +95,27 @@ fun BuscarProductosScreen(
     var precioMaxFiltro by rememberSaveable { mutableStateOf("") }
     var ordenFiltro by rememberSaveable { mutableStateOf("") }
     var mostrarFavoritos by rememberSaveable { mutableStateOf(false) }
+    var busquedaActiva by rememberSaveable { mutableStateOf(false) }
+    var historialBusqueda by rememberSaveable { mutableStateOf("") }
+    var idsVistos by rememberSaveable { mutableStateOf("") }
+    val teclado = LocalSoftwareKeyboardController.current
     BackHandler(enabled = mostrarFavoritos) { mostrarFavoritos = false }
-    val catalogoPaginado = if (!mostrarFavoritos && viewModel.nombre.isBlank()) {
+    val foco = LocalFocusManager.current
+    BackHandler(enabled = busquedaActiva) {
+        busquedaActiva = false
+        foco.clearFocus()
+        teclado?.hide()
+    }
+    val catalogoPaginado = if (!mostrarFavoritos) {
         viewModel.catalogoPaginado.collectAsLazyPagingItems()
     } else null
-    val teclado = LocalSoftwareKeyboardController.current
     val buscar = {
+        viewModel.nombre.trim().takeIf(String::isNotEmpty)?.let { termino ->
+            historialBusqueda = (listOf(termino) + historialBusqueda.split("|").filter(String::isNotBlank))
+                .distinct().take(6).joinToString("|")
+        }
+        busquedaActiva = false
+        foco.clearFocus()
         viewModel.buscarProductos()
         teclado?.hide()
         Unit
@@ -95,6 +127,22 @@ fun BuscarProductosScreen(
     val estadoScrollFavoritos = rememberLazyStaggeredGridState()
     val estadoCatalogoScroll = if (mostrarFavoritos) estadoScrollFavoritos else estadoScrollCatalogo
     val idsFavoritos = remember(viewModel.favoritos) { viewModel.favoritos.mapNotNull { it.id }.toSet() }
+    val productosCargados = catalogoPaginado?.itemSnapshotList?.items.orEmpty()
+    val categoriasDisponibles = remember(productosCargados) {
+        productosCargados.mapNotNull { it.categoria?.trim()?.takeIf(String::isNotEmpty) }
+            .distinctBy(::claveCategoria).take(10)
+    }
+    val productosVistos = remember(idsVistos, productosCargados) {
+        val ids = idsVistos.split(",").mapNotNull(String::toLongOrNull)
+        ids.mapNotNull { id -> productosCargados.firstOrNull { it.id == id } }
+    }
+    val seleccionarProducto: (Long) -> Unit = { id ->
+        idsVistos = (listOf(id.toString()) + idsVistos.split(",").filter(String::isNotBlank))
+            .distinct().take(12).joinToString(",")
+        busquedaActiva = false
+        foco.clearFocus()
+        onSeleccionarProducto(id)
+    }
     val estadoMensajes = remember { SnackbarHostState() }
     val densidad = LocalDensity.current
     val umbralDireccionPx = with(densidad) { 56.dp.toPx() }
@@ -129,7 +177,11 @@ fun BuscarProductosScreen(
     }
 
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val columnas = if (maxWidth < 340.dp) StaggeredGridCells.Fixed(1) else StaggeredGridCells.Adaptive(156.dp)
+        val columnas = when {
+            mostrarFavoritos -> StaggeredGridCells.Fixed(1)
+            maxWidth < 340.dp -> StaggeredGridCells.Fixed(1)
+            else -> StaggeredGridCells.Adaptive(156.dp)
+        }
         Column(Modifier.fillMaxSize()) {
             AnimatedVisibility(
                 visible = encabezadoVisible,
@@ -140,77 +192,176 @@ fun BuscarProductosScreen(
                 Column(Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(180))) {
                     if (!mostrarFavoritos) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondary).padding(horizontal = 12.dp, vertical = 7.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            if (busquedaActiva) {
+                                IconButton(onClick = {
+                                    busquedaActiva = false
+                                    foco.clearFocus()
+                                    teclado?.hide()
+                                }, modifier = Modifier.size(40.dp)) {
+                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver a explorar", tint = MaterialTheme.colorScheme.onSecondary)
+                                }
+                            } else {
+                                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface, modifier = Modifier.size(38.dp)) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text("P", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary)
+                                    }
+                                }
+                            }
                             OutlinedTextField(
                                 value = viewModel.nombre,
                                 onValueChange = viewModel::cambiarNombre,
-                                placeholder = { Text("Buscar productos", maxLines = 1) },
+                                placeholder = { Text("Buscar en PulgaTec", maxLines = 1) },
                                 singleLine = true,
                                 trailingIcon = {
-                                    IconButton(onClick = buscar) { Icon(Icons.Default.Search, "Buscar") }
+                                    IconButton(onClick = {
+                                        if (viewModel.nombre.isBlank()) buscar()
+                                        else viewModel.cambiarNombre("")
+                                    }) {
+                                        Icon(if (viewModel.nombre.isBlank()) Icons.Default.Search else Icons.Default.Close,
+                                            if (viewModel.nombre.isBlank()) "Buscar" else "Limpiar búsqueda")
+                                    }
                                 },
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                                 keyboardActions = KeyboardActions(onSearch = { buscar() }),
-                                shape = MaterialTheme.shapes.large,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Surface(
                                 shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                            ) {
-                                IconButton(onClick = onAbrirNotificaciones, modifier = Modifier.size(56.dp)) {
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                                    focusedBorderColor = MaterialTheme.colorScheme.surface,
+                                    unfocusedBorderColor = MaterialTheme.colorScheme.surface,
+                                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    cursorColor = MaterialTheme.colorScheme.primary
+                                ),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                                    .onFocusChanged { if (it.isFocused) busquedaActiva = true }
+                            )
+                            if (!busquedaActiva) {
+                                IconButton(onClick = onAbrirNotificaciones, modifier = Modifier.size(42.dp)) {
                                     Icon(Icons.Default.Notifications, contentDescription = "Notificaciones",
-                                        tint = MaterialTheme.colorScheme.primary)
+                                        tint = MaterialTheme.colorScheme.onSecondary)
                                 }
                             }
+                        }
+                        if (!busquedaActiva) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.8f))
+                                Text("Compra local en tu comunidad", style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.82f), maxLines = 1)
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondary)
+                                .padding(horizontal = 8.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(onClick = { mostrarFavoritos = false }, modifier = Modifier.size(42.dp)) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver al catálogo",
+                                    tint = MaterialTheme.colorScheme.onSecondary)
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text("Favoritos", style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSecondary)
+                                Text("${viewModel.favoritos.size} productos guardados", style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.76f))
+                            }
+                            Icon(Icons.Default.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         }
                     }
 
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AnimatedContent(
-                            targetState = mostrarFavoritos,
-                            transitionSpec = { fadeIn(tween(130)) togetherWith fadeOut(tween(90)) },
-                            modifier = Modifier.weight(1f),
-                            label = "titulo catalogo"
-                        ) { enFavoritos ->
-                            Text(
-                                if (enFavoritos) "Mis favoritos" else "Catálogo",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        if (puedeGuardarFavoritos) {
-                            TextButton(onClick = {
-                                mostrarFavoritos = !mostrarFavoritos
-                                if (mostrarFavoritos) viewModel.cargarFavoritos()
-                            }) {
-                                AnimatedContent(
-                                    targetState = mostrarFavoritos,
-                                    transitionSpec = { fadeIn(tween(130)) togetherWith fadeOut(tween(90)) },
-                                    label = "accion favoritos"
-                                ) { enFavoritos ->
-                                    Text(if (enFavoritos) "Ver catálogo" else "Favoritos (${viewModel.favoritos.size})")
+                    if (!mostrarFavoritos && !busquedaActiva) {
+                        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            LazyRow(Modifier.weight(1f), contentPadding = PaddingValues(end = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                                item(key = "todo") {
+                                    Column(Modifier.clickable {
+                                        categoriaFiltro = ""
+                                        viewModel.aplicarFiltrosCatalogo(FiltrosCatalogo())
+                                    }, horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("Todo", Modifier.padding(vertical = 10.dp), style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.SemiBold)
+                                        Box(Modifier.width(32.dp).height(3.dp).clip(CircleShape)
+                                            .background(if (categoriaFiltro.isBlank()) MaterialTheme.colorScheme.onSecondary else Color.Transparent))
+                                    }
+                                }
+                                lazyListItems(categoriasDisponibles, key = { "cat-${it.lowercase()}" }) { categoria ->
+                                    Column(Modifier.clickable {
+                                        categoriaFiltro = categoria
+                                        viewModel.aplicarFiltrosCatalogo(FiltrosCatalogo(categoria = categoria))
+                                    }, horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(etiquetaCategoria(categoria), Modifier.padding(vertical = 10.dp), maxLines = 1,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = if (categoriaFiltro.equals(categoria, true)) FontWeight.SemiBold else FontWeight.Normal)
+                                        Box(Modifier.width(32.dp).height(3.dp).clip(CircleShape)
+                                            .background(if (categoriaFiltro.equals(categoria, true)) MaterialTheme.colorScheme.onSecondary else Color.Transparent))
+                                    }
                                 }
                             }
-                        }
-                        if (!mostrarFavoritos) {
-                            TextButton(onClick = { mostrarFiltros = true }) {
-                                Icon(Icons.Default.FilterList, contentDescription = null)
-                                Spacer(Modifier.width(4.dp))
-                                Text("Filtros")
+                            IconButton(onClick = { mostrarFiltros = true }, modifier = Modifier.size(42.dp)) {
+                                Icon(Icons.Default.FilterList, contentDescription = "Filtrar productos", tint = MaterialTheme.colorScheme.onSecondary)
+                            }
+                            if (puedeGuardarFavoritos) IconButton(onClick = {
+                                mostrarFavoritos = true
+                                viewModel.cargarFavoritos()
+                            }, modifier = Modifier.size(42.dp)) {
+                                Icon(Icons.Default.FavoriteBorder, contentDescription = "Ver favoritos", tint = MaterialTheme.colorScheme.onSecondary)
                             }
                         }
                     }
                 }
             }
 
+            if (busquedaActiva && viewModel.nombre.isBlank()) {
+                Column(
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)
+                        .verticalScroll(rememberScrollState()).padding(top = 16.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
+                    Text("¿Qué estás buscando?", Modifier.padding(horizontal = 16.dp),
+                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    val sugerencias = (historialBusqueda.split("|").filter(String::isNotBlank) + categoriasDisponibles)
+                        .distinctBy(String::lowercase).take(12)
+                    if (sugerencias.isNotEmpty()) {
+                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            lazyListItems(sugerencias) { sugerencia ->
+                                SuggestionChip(
+                                    onClick = {
+                                        viewModel.cambiarNombre(sugerencia)
+                                        buscar()
+                                    },
+                                    label = { Text(sugerencia, maxLines = 1) },
+                                    shape = CircleShape,
+                                    colors = SuggestionChipDefaults.suggestionChipColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                                )
+                            }
+                        }
+                    } else {
+                        Text("Busca productos por nombre o categoría.", Modifier.padding(horizontal = 16.dp),
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (productosVistos.isNotEmpty()) {
+                        SeccionProductosHorizontal("Recién vistos", productosVistos, puedeGuardarFavoritos,
+                            idsFavoritos, viewModel, seleccionarProducto)
+                    }
+                    SeccionProductosHorizontal("Te puede interesar", productosCargados.take(10), puedeGuardarFavoritos,
+                        idsFavoritos, viewModel, seleccionarProducto)
+                    if (viewModel.favoritos.isNotEmpty()) {
+                        SeccionProductosHorizontal("Tus favoritos", viewModel.favoritos.take(10), true,
+                            idsFavoritos, viewModel, seleccionarProducto)
+                    }
+                }
+            } else {
             val estadoCatalogo = catalogoPaginado?.loadState
             val refrescando = if (catalogoPaginado != null) {
                 estadoCatalogo?.refresh is LoadState.Loading
@@ -245,11 +396,23 @@ fun BuscarProductosScreen(
                         viewModel.favoritos.isEmpty() -> item(span = StaggeredGridItemSpan.FullLine) {
                             Text("Aún no has guardado productos como favoritos.")
                         }
-                        else -> items(viewModel.favoritos, key = { "fav-${it.id ?: 0L}" }) { producto ->
-                            TarjetaProductoListado(producto, onSeleccionarProducto, true, true,
-                                viewModel.idQuitandoFavorito == producto.id,
-                                viewModel::agregarFavorito, viewModel::quitarFavorito,
-                                Modifier.animateItem(fadeInSpec = tween(150), fadeOutSpec = tween(100), placementSpec = tween(170)))
+                        else -> {
+                            items(viewModel.favoritos, key = { "fav-${it.id ?: 0L}" }) { producto ->
+                                FilaFavorito(
+                                    producto = producto,
+                                    quitando = viewModel.idQuitandoFavorito == producto.id,
+                                    onAbrir = { producto.id?.let(onSeleccionarProducto) },
+                                    onQuitar = { viewModel.quitarFavorito(producto) },
+                                    modifier = Modifier.animateItem(fadeInSpec = tween(150), fadeOutSpec = tween(100), placementSpec = tween(170))
+                                )
+                            }
+                            val sugeridos = productosCargados.filter { it.id == null || it.id !in idsFavoritos }.take(8)
+                            if (sugeridos.isNotEmpty()) {
+                                item(key = "sugerencias-favoritos", span = StaggeredGridItemSpan.FullLine) {
+                                    SeccionProductosHorizontal("También te puede interesar", sugeridos, true,
+                                        idsFavoritos, viewModel, seleccionarProducto)
+                                }
+                            }
                         }
                     }
                 } else if (viewModel.nombre.isBlank()) {
@@ -267,32 +430,28 @@ fun BuscarProductosScreen(
                         else -> Unit
                     }
                     if (itemsPagina != null) {
+                        item(key = "banner-pulgatec", span = StaggeredGridItemSpan.FullLine) { BannerPulgaTec() }
+                        if (categoriasDisponibles.isNotEmpty()) {
+                            item(key = "categorias-pulgatec", span = StaggeredGridItemSpan.FullLine) {
+                                CategoriasHorizontales(categoriasDisponibles) { categoria ->
+                                    viewModel.aplicarFiltrosCatalogo(FiltrosCatalogo(categoria = categoria))
+                                    viewModel.cambiarNombre("")
+                                }
+                            }
+                        }
                         item(key = "resultados-paginados", span = StaggeredGridItemSpan.FullLine) {
-                            Text("${itemsPagina.itemCount} productos cargados", style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("Productos disponibles", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                                Text("${itemsPagina.itemCount} artículos", style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
-                        val cantidadAntesDelCarrusel = minOf(4, itemsPagina.itemCount)
-                        items((0 until cantidadAntesDelCarrusel).toList(), key = { index ->
+                        items((0 until itemsPagina.itemCount).toList(), key = { index ->
                             "catalogo-$index"
                         }) { index ->
                             itemsPagina[index]?.let { producto ->
-                                TarjetaProductoListado(producto, onSeleccionarProducto, puedeGuardarFavoritos,
-                                    producto.id != null && producto.id in idsFavoritos,
-                                    viewModel.idGuardandoFavorito == producto.id || viewModel.idQuitandoFavorito == producto.id,
-                                    viewModel::agregarFavorito, viewModel::quitarFavorito,
-                                    Modifier)
-                            }
-                        }
-                        if (itemsPagina.itemCount > 0) {
-                            item(key = "comunidad", span = StaggeredGridItemSpan.FullLine) {
-                                CarruselInicio()
-                            }
-                        }
-                        items((4 until itemsPagina.itemCount).toList(), key = { index ->
-                            "catalogo-$index"
-                        }) { index ->
-                            itemsPagina[index]?.let { producto ->
-                                TarjetaProductoListado(producto, onSeleccionarProducto, puedeGuardarFavoritos,
+                                TarjetaProductoListado(producto, seleccionarProducto, puedeGuardarFavoritos,
                                     producto.id != null && producto.id in idsFavoritos,
                                     viewModel.idGuardandoFavorito == producto.id || viewModel.idQuitandoFavorito == producto.id,
                                     viewModel::agregarFavorito, viewModel::quitarFavorito,
@@ -355,6 +514,7 @@ fun BuscarProductosScreen(
                         }
                     }
                 }
+            }
             }
             }
         }
@@ -428,6 +588,166 @@ private fun CargandoCatalogo() {
     }
 }
 
+@Composable
+private fun BannerPulgaTec() {
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary),
+        modifier = Modifier.fillMaxWidth().height(132.dp)
+    ) {
+        Row(Modifier.fillMaxSize().padding(start = 18.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("PULGATEC · CERCA DE TI", style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.72f))
+                Text("Compra y vende\nsin complicarte", style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondary, lineHeight = MaterialTheme.typography.headlineSmall.lineHeight)
+                Text("Encuentra algo bueno en tu comunidad", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.82f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Image(painterResource(R.drawable.hero_pulgatec), contentDescription = null,
+                modifier = Modifier.size(108.dp), contentScale = ContentScale.Fit)
+        }
+    }
+}
+
+@Composable
+private fun CategoriasHorizontales(categorias: List<String>, onSeleccionar: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Categorías", Modifier.padding(horizontal = 16.dp),
+            style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            lazyListItems(categorias) { categoria ->
+                Column(
+                    modifier = Modifier.width(72.dp).clickable { onSeleccionar(categoria) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer,
+                        modifier = Modifier.size(46.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(iconoCategoria(categoria), contentDescription = null, modifier = Modifier.size(23.dp),
+                                tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                    Text(etiquetaCategoria(categoria), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), maxLines = 1,
+                        softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+            }
+        }
+    }
+}
+
+private fun claveCategoria(valor: String): String = Normalizer.normalize(valor, Normalizer.Form.NFD)
+    .replace(Regex("\\p{Mn}+"), "").lowercase().trim()
+
+private fun etiquetaCategoria(valor: String): String = when (claveCategoria(valor)) {
+    "computadoras" -> "Tecnología"
+    "electronica" -> "Electrónica"
+    "perifericos" -> "Periféricos"
+    "accesorios" -> "Accesorios"
+    "otros" -> "Otros"
+    else -> valor.replaceFirstChar { it.uppercase() }
+}
+
+private fun iconoCategoria(valor: String) = when (claveCategoria(valor)) {
+    "computadoras" -> Icons.Default.Computer
+    "electronica" -> Icons.Default.Headphones
+    "perifericos" -> Icons.Default.DevicesOther
+    "accesorios" -> Icons.Default.Style
+    else -> Icons.Default.Category
+}
+
+@Composable
+private fun SeccionProductosHorizontal(
+    titulo: String,
+    productos: List<ProductoResponse>,
+    puedeGuardarFavoritos: Boolean,
+    idsFavoritos: Set<Long>,
+    viewModel: BuscarProductosViewModel,
+    onSeleccionarProducto: (Long) -> Unit
+) {
+    if (productos.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(titulo, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold)
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            lazyListItems(productos.distinctBy { it.id }) { producto ->
+                TarjetaProductoListado(
+                    producto = producto,
+                    onSeleccionarProducto = onSeleccionarProducto,
+                    puedeGuardarFavoritos = puedeGuardarFavoritos,
+                    esFavorito = producto.id != null && producto.id in idsFavoritos,
+                    guardando = viewModel.idGuardandoFavorito == producto.id || viewModel.idQuitandoFavorito == producto.id,
+                    onGuardarFavorito = viewModel::agregarFavorito,
+                    onQuitarFavorito = viewModel::quitarFavorito,
+                    modifier = Modifier.width(164.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilaFavorito(
+    producto: ProductoResponse,
+    quitando: Boolean,
+    onAbrir: () -> Unit,
+    onQuitar: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val imagen = remember(producto.id, producto.imagenUrl, producto.imagenes) {
+        (producto.imagenes.orEmpty().ifEmpty { listOfNotNull(producto.imagenUrl) })
+            .firstNotNullOfOrNull(ConfiguracionServidor::urlImagen)
+    }
+    Card(
+        modifier = modifier.fillMaxWidth().clickable(enabled = producto.id != null, onClick = onAbrir),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.size(width = 112.dp, height = 126.dp).clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                if (imagen != null) {
+                    ImagenCatalogo(imagen, producto.nombre, Modifier.fillMaxSize())
+                } else {
+                    Icon(Icons.Default.Category, contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(30.dp))
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(producto.nombre.orEmpty(), style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("S/ ${producto.precio ?: "0.00"}", style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                if (producto.estado.equals("DISPONIBLE", ignoreCase = true)) {
+                    Text("Disponible", style = MaterialTheme.typography.labelMedium,
+                        color = com.ejemplo.publicarproducto.view.theme.VerdeExito)
+                } else if (!producto.estado.isNullOrBlank()) {
+                    Text(producto.estado.orEmpty().replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onQuitar, enabled = !quitando,
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                        Text(if (quitando) "Quitando…" else "Quitar")
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Icon(Icons.Default.Favorite, contentDescription = "Guardado en favoritos",
+                        tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
+}
+
 /** La tarjeta conserva los mismos eventos de detalle y favoritos. */
 @Composable
 private fun TarjetaProductoListado(
@@ -442,10 +762,10 @@ private fun TarjetaProductoListado(
 ) {
     Card(
         modifier = modifier.fillMaxWidth().clickable(enabled = producto.id != null) { producto.id?.let(onSeleccionarProducto) },
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.fillMaxWidth()) {
             val imagenes = remember(producto.id, producto.imagenUrl, producto.imagenes) {
                 (producto.imagenes.orEmpty().ifEmpty { listOfNotNull(producto.imagenUrl) })
                     .mapNotNull(ConfiguracionServidor::urlImagen)
@@ -459,15 +779,24 @@ private fun TarjetaProductoListado(
                 guardando = guardando,
                 onGuardar = { if (esFavorito) onQuitarFavorito(producto) else onGuardarFavorito(producto) }
             )
-            Text(producto.nombre.orEmpty(), style = MaterialTheme.typography.bodyMedium,
-                minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("S/ ${producto.precio ?: "0.00"}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            if (producto.esDestacado) {
-                Text("★ Destacado", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-            }
-            if (!producto.estado.isNullOrBlank()) {
-                Text(producto.estado.orEmpty(), style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(producto.nombre.orEmpty(), style = MaterialTheme.typography.bodyMedium,
+                    minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = MaterialTheme.typography.bodyMedium.lineHeight)
+                Text("S/ ${producto.precio ?: "0.00"}", style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (producto.esDestacado) {
+                        Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer) {
+                            Text("Destacado", Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                        }
+                    }
+                    if (!producto.estado.isNullOrBlank()) {
+                        Text(producto.estado.orEmpty().replace('_', ' '), style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             }
         }
     }
@@ -484,7 +813,7 @@ private fun ImagenTarjetaProducto(
     onGuardar: () -> Unit
 ) {
     Box(
-        Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.large)
+        Modifier.fillMaxWidth().aspectRatio(0.94f).clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.tertiaryContainer),
         contentAlignment = Alignment.Center
     ) {
@@ -557,17 +886,17 @@ private fun CarruselInicio() {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HorizontalPager(state = pager, pageSpacing = 10.dp) { page ->
             Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary),
-                shape = MaterialTheme.shapes.extraLarge,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                shape = MaterialTheme.shapes.large,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 92.dp, max = 108.dp)
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(mensajes[page].first, style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondary, maxLines = 1,
+                            fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer, maxLines = 1,
                             overflow = TextOverflow.Ellipsis)
                         Text(mensajes[page].second, style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.82f), maxLines = 2,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.82f), maxLines = 2,
                             overflow = TextOverflow.Ellipsis)
                     }
                     Image(painterResource(R.drawable.hero_pulgatec), null,
@@ -589,5 +918,3 @@ private fun CarruselInicio() {
         }
     }
 }
-
-

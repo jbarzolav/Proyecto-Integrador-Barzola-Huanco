@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -23,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,31 +59,33 @@ fun EditarProductoScreen(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondary)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onVolver) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Volver"
+                    contentDescription = "Volver",
+                    tint = MaterialTheme.colorScheme.onSecondary
                 )
             }
 
             Text(
-                text = "Editar / Retirar producto",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                text = "Editar publicación",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSecondary
             )
         }
+
+        Column(
+        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
 
         if (productoId == null) {
             Text(
@@ -101,8 +106,8 @@ fun EditarProductoScreen(
                     "Estado actual: ${viewModel.estado}"
                 },
                 fontWeight = FontWeight.SemiBold,
-                color = if (viewModel.estaRetirado) MaterialTheme.colorScheme.error
-                else MaterialTheme.colorScheme.primary
+                color = if (viewModel.estaRetirado) MaterialTheme.colorScheme.error else VerdeExito,
+                modifier = Modifier.padding(bottom = 2.dp)
             )
 
             OutlinedTextField(
@@ -184,7 +189,8 @@ fun EditarProductoScreen(
                 Button(
                     onClick = viewModel::guardar,
                     enabled = viewModel.uiState != EditarUiState.Loading,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).height(46.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
                     Text(
                         if (viewModel.uiState == EditarUiState.Loading) {
@@ -195,23 +201,24 @@ fun EditarProductoScreen(
                     )
                 }
 
-                OutlinedButton(
+                TextButton(
                     onClick = viewModel::limpiar,
                     enabled = viewModel.uiState != EditarUiState.Loading,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).height(46.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
                 ) {
                     Text("Limpiar")
                 }
             }
 
             // HU 04 - Retirar publicación
-            Button(
+            OutlinedButton(
                 onClick = viewModel::pedirConfirmacionRetiro,
                 enabled = viewModel.uiState != EditarUiState.Loading && !viewModel.estaRetirado,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error
-                ),
-                modifier = Modifier.fillMaxWidth()
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                modifier = Modifier.fillMaxWidth().height(44.dp),
+                shape = MaterialTheme.shapes.medium
             ) {
                 Text(
                     if (viewModel.estaRetirado) "Ya retirado" else "Retirar publicación"
@@ -261,6 +268,7 @@ fun EditarProductoScreen(
             EditarUiState.Idle -> Unit
         }
     }
+    }
 
     // --------------------------------------------------------------
     // HU 04 - Diálogo de confirmación antes de retirar
@@ -273,9 +281,8 @@ fun EditarProductoScreen(
             },
             text = {
                 Text(
-                    "El producto ${viewModel.nombre} (ID ${viewModel.producto?.id}) " +
-                            "quedará con estado RETIRADO. No se eliminará de la base de " +
-                            "datos: es una baja lógica."
+                    "La publicación de ${viewModel.nombre} dejará de aparecer en el catálogo. " +
+                            "Podrás volver a publicarla más adelante."
                 )
             },
             confirmButton = {

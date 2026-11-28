@@ -8,6 +8,13 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +26,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyRow
@@ -30,7 +40,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,12 +62,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.platform.LocalContext
 import com.ejemplo.publicarproducto.model.UsuarioRolResponse
+import com.ejemplo.publicarproducto.R
 import com.ejemplo.publicarproducto.model.di.ProveedorDatos
 import com.ejemplo.publicarproducto.view.AdministrarRolesScreen
 import com.ejemplo.publicarproducto.view.AuditoriaScreen
@@ -116,6 +129,7 @@ fun AppNavegacion(
     }
 
     val pestanasPermitidas = remember(usuario.id, usuario.rol) { pestanasPermitidas(usuario) }
+    val tecladoAbierto = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val puedeComprar = usuario.permisos.contains("COMPRAR")
     val puedeUsarAsistente = usuario.rol == "CLIENTE" && puedeComprar
     val puedePublicar = usuario.permisos.contains("GESTIONAR_PRODUCTOS")
@@ -247,20 +261,26 @@ fun AppNavegacion(
     Scaffold(
         bottomBar = {
             // en sub-pantallas (detalle, editar, publicar, confirmar) se oculta
-            if (estado.enPantallaPrincipal && estado.pestana != IndicesNavegacion.CHATBOT) {
+            if (estado.enPantallaPrincipal && estado.pestana != IndicesNavegacion.CHATBOT && !tecladoAbierto) {
                 NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
                 ) {
                     pestanasPermitidas.forEach { item ->
+                        val seleccionado = estado.pestana == item.indice
+                        val escalaIcono by animateFloatAsState(
+                            targetValue = if (seleccionado) 1.12f else 1f,
+                            animationSpec = spring(dampingRatio = 0.62f, stiffness = 520f),
+                            label = "icono de navegación"
+                        )
                         NavigationBarItem(
-                            selected = estado.pestana == item.indice,
+                            selected = seleccionado,
                             colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.secondary,
-                                selectedTextColor = MaterialTheme.colorScheme.onSecondary,
-                                indicatorColor = MaterialTheme.colorScheme.tertiary,
-                                unselectedIconColor = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.72f),
-                                unselectedTextColor = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.72f)
+                                selectedIconColor = Color(0xFF292B30),
+                                selectedTextColor = Color(0xFF292B30),
+                                indicatorColor = Color(0xFFFFF1B8),
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                             ),
                             onClick = {
                                 // HU39 - al entrar a Consultas se consume el
@@ -276,14 +296,22 @@ fun AppNavegacion(
                                 if (item.indice == IndicesNavegacion.CONSULTAS && avisoMensaje != null) {
                                     BadgedBox(badge = { Badge { Text("!") } }) {
                                         Icon(
-                                            imageVector = item.icono,
-                                            contentDescription = item.etiqueta
+                                            imageVector = if (seleccionado) item.iconoActivo else item.icono,
+                                            contentDescription = item.etiqueta,
+                                            modifier = Modifier.graphicsLayer {
+                                                scaleX = escalaIcono
+                                                scaleY = escalaIcono
+                                            }
                                         )
                                     }
                                 } else {
                                     Icon(
-                                        imageVector = item.icono,
-                                        contentDescription = item.etiqueta
+                                        imageVector = if (seleccionado) item.iconoActivo else item.icono,
+                                        contentDescription = item.etiqueta,
+                                        modifier = Modifier.graphicsLayer {
+                                            scaleX = escalaIcono
+                                            scaleY = escalaIcono
+                                        }
                                     )
                                 }
                             },
@@ -295,7 +323,7 @@ fun AppNavegacion(
             }
         },
         floatingActionButton = {
-            if (estado.enPantallaPrincipal) {
+            if (estado.enPantallaPrincipal && !tecladoAbierto) {
                 when {
                     puedePublicar && estado.pestana == IndicesNavegacion.PRODUCTOS ->
                         FloatingActionButton(
@@ -306,13 +334,7 @@ fun AppNavegacion(
                             Icon(Icons.Default.Add, contentDescription = "Publicar producto")
                         }
                     puedeUsarAsistente && estado.pestana == IndicesNavegacion.INICIO ->
-                        FloatingActionButton(
-                            onClick = { estado.abrirDestino(IndicesNavegacion.CHATBOT) },
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        ) {
-                            Icon(Icons.Default.SmartToy, contentDescription = "Abrir asistente")
-                        }
+                        PulgaAsistenteFab(onClick = { estado.abrirDestino(IndicesNavegacion.CHATBOT) })
                 }
             }
         }
@@ -536,7 +558,7 @@ fun AppNavegacion(
                     )) { (titulo, detalle) ->
                         Card(
                             modifier = Modifier.width(250.dp).height(108.dp),
-                            shape = RoundedCornerShape(20.dp),
+                            shape = MaterialTheme.shapes.medium,
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
                         ) {
                             Column(Modifier.padding(16.dp)) {
@@ -557,5 +579,39 @@ fun AppNavegacion(
 
 private const val INTERVALO_AVISOS_PRIMER_PLANO_MS = 60_000L
 
+@Composable
+private fun PulgaAsistenteFab(onClick: () -> Unit) {
+    val movimiento = rememberInfiniteTransition(label = "salto-pulga")
+    val fase by movimiento.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1700),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "rebote-pulga"
+    )
+    val salto = when {
+        fase < 0.12f -> -(fase / 0.12f) * 5f
+        fase < 0.27f -> -5f * (1f - (fase - 0.12f) / 0.15f)
+        else -> 0f
+    }
 
-
+    FloatingActionButton(
+        onClick = onClick,
+        containerColor = Color(0xFF22242A),
+        contentColor = Color.White
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ic_asistente_pulga),
+            contentDescription = "Pulga, asistente de PulgaTec",
+            modifier = Modifier.size(38.dp).graphicsLayer {
+                translationY = salto.dp.toPx()
+                rotationZ = salto * 0.3f
+                val escala = 1f + (-salto / 5f).coerceIn(0f, 1f) * 0.025f
+                scaleX = escala
+                scaleY = 1f - (escala - 1f) * 0.45f
+            }
+        )
+    }
+}

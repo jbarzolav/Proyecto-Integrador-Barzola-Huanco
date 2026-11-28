@@ -99,14 +99,14 @@ fun PedidosRecibidosScreen(
             }
             OutlinedButton(
                 onClick = { mostrarFiltros = !mostrarFiltros },
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.medium,
                 border = BorderStroke(1.dp, RojoPulgaTec),
                 colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)
             ) { Text(if (mostrarFiltros) "Cerrar" else "Filtrar") }
         }
         Card(
-            shape = RoundedCornerShape(22.dp),
-            colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = RojoPulgaTecOscuro),
+            shape = MaterialTheme.shapes.large,
+            colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -114,20 +114,20 @@ fun PedidosRecibidosScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Surface(shape = RoundedCornerShape(18.dp), color = CoralPulgaTecVivo, modifier = Modifier.size(44.dp)) {
+                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(44.dp)) {
                     Box(contentAlignment = Alignment.Center) {
-                        androidx.compose.material3.Icon(Icons.Default.Inventory2, contentDescription = null, tint = Color.White)
+                        androidx.compose.material3.Icon(Icons.Default.Inventory2, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
                     }
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("Tu actividad", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
-                    Text("Sigue y gestiona tus ventas", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.78f))
+                    Text("Tu actividad", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Text("Sigue y gestiona tus ventas", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f))
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(if (viewModel.cargando) "—" else resultados.size.toString(),
-                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White)
+                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
                     Text(if (resultados.size == 1) "pedido" else "pedidos", style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.78f))
+                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f))
                 }
             }
         }
@@ -163,7 +163,7 @@ fun PedidosRecibidosScreen(
             }
         }
         if (mostrarFiltros) {
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+        Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Filtrar ventas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
         SelectorFiltro("Estado: todos", viewModel.estadoFiltro, listOf(
@@ -225,7 +225,7 @@ private fun PedidoRecibidoCard(pedido: PedidoVendedorResponse, viewModel: Pedido
 
     Surface(
         color = Color.White,
-        shape = RoundedCornerShape(26.dp),
+        shape = MaterialTheme.shapes.large,
         border = BorderStroke(1.dp, RojoPulgaTecSuave),
         shadowElevation = 3.dp,
         tonalElevation = 2.dp,
@@ -234,7 +234,7 @@ private fun PedidoRecibidoCard(pedido: PedidoVendedorResponse, viewModel: Pedido
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Surface(
                 color = RojoPulgaTecSuave,
-                shape = RoundedCornerShape(20.dp),
+                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -259,7 +259,7 @@ private fun PedidoRecibidoCard(pedido: PedidoVendedorResponse, viewModel: Pedido
             }
 
             OutlinedButton(onClick = { detalle = !detalle }, modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, RojoPulgaTec),
+                shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, RojoPulgaTec),
                 colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)) {
                 Text(if (detalle) "Ocultar gestión" else "Ver pedido y gestionar")
             }

@@ -9,30 +9,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
-/**
- * Tema visual de PulgaTec (rediseño UI/UX).
- * Los colores de marca y sus variantes viven en Color.kt; las pantallas
- * reutilizan estos tokens para conservar contraste y consistencia.
- */
+/** Sistema visual PulgaTec basado en superficies claras, azul de acción y amarillo de marca. */
 private val EsquemaPulgaTec = lightColorScheme(
     primary = RojoPulgaTec,
     onPrimary = Color.White,
     primaryContainer = RojoPulgaTecSuave,
-    onPrimaryContainer = RojoPulgaTecOscuro,
-    secondary = RojoPulgaTecOscuro,
-    onSecondary = Color.White,
-    secondaryContainer = RosaCiruelaSuave,
-    onSecondaryContainer = RojoPulgaTecOscuro,
+    onPrimaryContainer = Color(0xFF174EA6),
+    secondary = CoralPulgaTecVivo,
+    onSecondary = TextoPrincipal,
+    secondaryContainer = Color(0xFFFFF6CC),
+    onSecondaryContainer = TextoPrincipal,
     tertiary = CoralPulgaTecMedio,
-    onTertiary = TextoPrincipal,
-    tertiaryContainer = RojoPulgaTecSuave,
-    onTertiaryContainer = RojoPulgaTecOscuro,
+    onTertiary = Color.White,
+    tertiaryContainer = VerdeExitoFondo,
+    onTertiaryContainer = VerdeExito,
     background = FondoNeutro,
     onBackground = TextoPrincipal,
     surface = GrisTarjeta,
     onSurface = TextoPrincipal,
-    surfaceVariant = GrisTarjeta,
+    surfaceVariant = RosaCiruelaSuave,
     onSurfaceVariant = GrisTexto,
     outline = GrisBordeInteractivo,
     outlineVariant = GrisBorde,
@@ -44,26 +41,24 @@ private val EsquemaPulgaTec = lightColorScheme(
 
 private val TipografiaPulgaTec = Typography().run {
     copy(
-        headlineSmall = headlineSmall.copy(fontWeight = FontWeight.Bold),
-        titleLarge = titleLarge.copy(fontWeight = FontWeight.Bold),
-        titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold),
-        titleSmall = titleSmall.copy(fontWeight = FontWeight.SemiBold),
+        headlineMedium = headlineMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 28.sp, lineHeight = 34.sp),
+        headlineSmall = headlineSmall.copy(fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 30.sp),
+        titleLarge = titleLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp),
+        titleMedium = titleMedium.copy(fontWeight = FontWeight.Medium),
+        titleSmall = titleSmall.copy(fontWeight = FontWeight.Medium),
         labelLarge = labelLarge.copy(fontWeight = FontWeight.SemiBold)
     )
 }
 
 private val FormasPulgaTec = Shapes(
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(24.dp)
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(20.dp)
 )
 
 @Composable
 fun PulgaTecTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = EsquemaPulgaTec,
-        typography = TipografiaPulgaTec,
-        shapes = FormasPulgaTec,
-        content = content
-    )
+    MaterialTheme(colorScheme = EsquemaPulgaTec, typography = TipografiaPulgaTec, shapes = FormasPulgaTec, content = content)
 }

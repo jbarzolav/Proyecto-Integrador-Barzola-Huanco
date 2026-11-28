@@ -85,28 +85,28 @@ fun MisPedidosScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = RojoPulgaTecOscuro),
+        Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
             modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(shape = RoundedCornerShape(18.dp), color = CoralPulgaTecVivo, modifier = Modifier.size(44.dp)) {
+                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(44.dp)) {
                     androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
-                        Text("P", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold,
+                        Text("P", color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleLarge)
                     }
                 }
                 Column(Modifier.weight(1f)) {
                     Text("Historial de compras", style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)
+                        fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
                     Text("Consulta estados y productos de cada pedido", style = MaterialTheme.typography.bodySmall,
-                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.78f))
+                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f))
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(if (viewModel.cargando) "—" else pedidosFiltrados.size.toString(),
                         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                        color = androidx.compose.ui.graphics.Color.White)
+                        color = MaterialTheme.colorScheme.onSecondaryContainer)
                     Text(if (pedidosFiltrados.size == 1) "compra" else "compras", style = MaterialTheme.typography.labelSmall,
-                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.75f))
+                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f))
                 }
             }
         }
@@ -119,7 +119,7 @@ fun MisPedidosScreen(
         )
         val avisos = viewModel.notificaciones.filter { it.tipo == "CAMBIO_ESTADO_PEDIDO" }
         if (avisos.isNotEmpty()) OutlinedButton(onClick = { mostrarAvisos = !mostrarAvisos }, modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, RojoPulgaTec),
+            shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, RojoPulgaTec),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)) {
             Text(if (mostrarAvisos) "Ocultar avisos" else "Avisos de mis pedidos (${avisos.size})")
         }
@@ -134,7 +134,7 @@ fun MisPedidosScreen(
             }
         }
         OutlinedButton(onClick = { filtrosExpandidos = !filtrosExpandidos }, modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, RojoPulgaTec),
+            shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, RojoPulgaTec),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)) {
             Text(if (filtrosExpandidos) "Ocultar filtros" else "Filtrar mis pedidos")
         }
@@ -148,7 +148,7 @@ fun MisPedidosScreen(
             }
         }
         if (filtrosExpandidos) {
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+            Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Buscar compras", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                     color = RojoPulgaTecOscuro)
@@ -203,7 +203,7 @@ fun MisPedidosScreen(
         }
         // Los filtros se aplican en el ViewModel con FiltrosPedidos.
         viewModel.mensaje?.let {
-            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = RojoPulgaTecSuave)) {
+            Card(shape = MaterialTheme.shapes.medium, colors = CardDefaults.cardColors(containerColor = RojoPulgaTecSuave)) {
                 Text(it, Modifier.fillMaxWidth().padding(14.dp), color = RojoPulgaTecOscuro)
             }
         }
@@ -214,7 +214,7 @@ fun MisPedidosScreen(
                 Text("Cargando tus pedidos…", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             viewModel.error != null -> {
-                Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                Card(shape = MaterialTheme.shapes.medium, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(viewModel.error.orEmpty(), color = MaterialTheme.colorScheme.error)
                         Button(onClick = viewModel::cargar, modifier = Modifier.fillMaxWidth(),
@@ -222,7 +222,7 @@ fun MisPedidosScreen(
                     }
                 }
             }
-            viewModel.pedidos.isEmpty() -> Card(shape = RoundedCornerShape(24.dp)) {
+            viewModel.pedidos.isEmpty() -> Card(shape = MaterialTheme.shapes.large) {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Aún no tienes compras", style = MaterialTheme.typography.titleMedium,
@@ -230,7 +230,7 @@ fun MisPedidosScreen(
                     Text("Cuando realices un pedido, podrás seguirlo desde aquí.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            pedidosFiltrados.isEmpty() -> Card(shape = RoundedCornerShape(24.dp)) {
+            pedidosFiltrados.isEmpty() -> Card(shape = MaterialTheme.shapes.large) {
                 Text("No hay compras que coincidan con los filtros.", Modifier.fillMaxWidth().padding(20.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -251,12 +251,12 @@ private fun PedidoCard(
     var confirmandoCancelacion by remember(pedido.idPedido) { mutableStateOf(false) }
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
+        shape = MaterialTheme.shapes.large,
         border = BorderStroke(1.dp, RojoPulgaTecSuave),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Surface(color = RojoPulgaTecSuave, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            Surface(color = RojoPulgaTecSuave, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically) {

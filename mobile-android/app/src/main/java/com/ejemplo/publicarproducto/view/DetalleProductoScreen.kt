@@ -169,9 +169,9 @@ fun DetalleProductoScreen(
                         Button(
                             onClick = { viewModel.agregarAlCarrito() },
                             enabled = esDisponibleReal && !viewModel.agregandoCarrito,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().height(52.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec),
-                            shape = RoundedCornerShape(18.dp)
+                            shape = MaterialTheme.shapes.medium
                         ) {
                             Text(
                                 if (viewModel.agregandoCarrito) "Agregando..."
@@ -198,7 +198,7 @@ fun DetalleProductoScreen(
                                 onClick = onIrACarrito,
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec),
-                                shape = RoundedCornerShape(18.dp)
+                                shape = MaterialTheme.shapes.medium
                             ) {
                                 Text("Ir a carrito")
                             }
@@ -440,7 +440,7 @@ private fun DetalleContenido(
     // Ficha técnica
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(24.dp),
+        shape = MaterialTheme.shapes.large,
         border = BorderStroke(1.dp, RojoPulgaTecSuave),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -477,7 +477,7 @@ private fun DetalleContenido(
 
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(22.dp),
+        shape = MaterialTheme.shapes.large,
         border = BorderStroke(1.dp, RojoPulgaTecSuave),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -518,7 +518,7 @@ private fun DetalleContenido(
             enabled = !viewModel.cargandoFavorito && !viewModel.guardandoFavorito && !viewModel.esFavorito,
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec),
-            shape = RoundedCornerShape(18.dp)
+            shape = MaterialTheme.shapes.medium
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (viewModel.esFavorito) AnimacionCorazonPulga(Modifier.width(32.dp).height(32.dp))
@@ -564,7 +564,7 @@ private fun BotonVolverDetalle(onVolver: () -> Unit, modifier: Modifier = Modifi
 private fun ResumenCalificacionesVendedor(viewModel: DetalleProductoViewModel) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(24.dp),
+        shape = MaterialTheme.shapes.large,
         border = BorderStroke(1.dp, RojoPulgaTecSuave),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -642,7 +642,7 @@ private fun ResenasProducto(viewModel: DetalleProductoViewModel) {
             else -> viewModel.resenasProducto.forEach { resena ->
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(22.dp),
+                    shape = MaterialTheme.shapes.large,
                     border = BorderStroke(1.dp, RojoPulgaTecSuave),
                     modifier = Modifier.fillMaxWidth()
                 ) {

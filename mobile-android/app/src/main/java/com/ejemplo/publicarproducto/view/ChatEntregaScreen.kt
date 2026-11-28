@@ -33,14 +33,18 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.ejemplo.publicarproducto.viewmodel.EntregaViewModel
 import com.ejemplo.publicarproducto.view.theme.FondoNeutro
-import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
+
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+
+private val GrafitoChat = Color(0xFF292B30)
+private val AmarilloChat = Color(0xFFFFF4C7)
+private val AmarilloChatBorde = Color(0xFFE6C84F)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,7 +82,7 @@ fun ChatEntregaScreen(id: Long, vendedor: Boolean, vm: EntregaViewModel, onCerra
                         ) {
                             Surface(
                                 shape = CircleShape,
-                                color = RojoPulgaTec,
+                                color = AmarilloChat,
                                 modifier = Modifier.size(40.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -86,7 +90,7 @@ fun ChatEntregaScreen(id: Long, vendedor: Boolean, vm: EntregaViewModel, onCerra
                                         text = otroNombre.take(1).uppercase(),
                                         fontWeight = FontWeight.Bold,
                                         style = MaterialTheme.typography.titleMedium,
-                                        color = Color.White
+                                        color = GrafitoChat
                                     )
                                 }
                             }
@@ -99,7 +103,7 @@ fun ChatEntregaScreen(id: Long, vendedor: Boolean, vm: EntregaViewModel, onCerra
                                 Text(
                                     text = "$rolOtro · Pedido #$id",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = Color.White.copy(alpha = 0.76f)
+                                    color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.72f)
                                 )
                             }
                         }
@@ -118,10 +122,10 @@ fun ChatEntregaScreen(id: Long, vendedor: Boolean, vm: EntregaViewModel, onCerra
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = RojoPulgaTecOscuro,
-                        titleContentColor = Color.White,
-                        navigationIconContentColor = Color.White,
-                        actionIconContentColor = Color.White
+                        containerColor = AmarilloChat,
+                        titleContentColor = GrafitoChat,
+                        navigationIconContentColor = GrafitoChat,
+                        actionIconContentColor = GrafitoChat
                     )
                 )
             },
@@ -145,12 +149,12 @@ fun ChatEntregaScreen(id: Long, vendedor: Boolean, vm: EntregaViewModel, onCerra
                             onClick = { encuentro = true },
                             enabled = vm.hilo != null && !vm.chatOcupado,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(24.dp),
+                            shape = MaterialTheme.shapes.large,
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)
                         ) {
-                            Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp), tint = GrafitoChat)
                             Spacer(Modifier.width(6.dp))
-                            Text("Acordar punto de encuentro y fecha")
+                            Text("Proponer punto de encuentro", color = GrafitoChat)
                         }
 
                         Row(
@@ -160,22 +164,22 @@ fun ChatEntregaScreen(id: Long, vendedor: Boolean, vm: EntregaViewModel, onCerra
                             OutlinedTextField(
                                 value = vm.borrador,
                                 onValueChange = { if (it.length <= 2000) vm.borrador = it },
-                                placeholder = { Text("Escribe a $otroNombre…") },
+                                placeholder = { Text("Escribe un mensaje") },
                                 modifier = Modifier.weight(1f),
                                 maxLines = 4,
-                                shape = RoundedCornerShape(24.dp),
+                                shape = MaterialTheme.shapes.large,
                                 enabled = vm.hilo != null && !vm.chatOcupado,
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = RojoPulgaTec,
-                                    focusedLabelColor = RojoPulgaTec,
-                                    cursorColor = RojoPulgaTec
+                                    focusedBorderColor = AmarilloChatBorde,
+                                    focusedLabelColor = GrafitoChat,
+                                    cursorColor = GrafitoChat
                                 )
                             )
                             FilledIconButton(
                                 onClick = { vm.enviar(id) },
                                 enabled = vm.hilo != null && !vm.chatOcupado && vm.borrador.isNotBlank(),
                                 colors = IconButtonDefaults.filledIconButtonColors(
-                                    containerColor = RojoPulgaTec,
+                                    containerColor = GrafitoChat,
                                     contentColor = Color.White
                                 )
                             ) {
@@ -187,7 +191,7 @@ fun ChatEntregaScreen(id: Long, vendedor: Boolean, vm: EntregaViewModel, onCerra
             }
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
-                if (vm.chatOcupado) LinearProgressIndicator(Modifier.fillMaxWidth(), color = RojoPulgaTec)
+                if (vm.chatOcupado) LinearProgressIndicator(Modifier.fillMaxWidth(), color = GrafitoChat)
 
                 if (vm.mensajes.isEmpty()) {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -198,7 +202,7 @@ fun ChatEntregaScreen(id: Long, vendedor: Boolean, vm: EntregaViewModel, onCerra
                         ) {
                             Surface(
                                 shape = CircleShape,
-                                color = RojoPulgaTecSuave,
+                                color = AmarilloChat,
                                 modifier = Modifier.size(64.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -214,7 +218,7 @@ fun ChatEntregaScreen(id: Long, vendedor: Boolean, vm: EntregaViewModel, onCerra
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )
                             if (vm.hilo == null && !vm.chatOcupado) {
-                                Button(onClick = { vm.abrirChat(id) }, colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)) {
+                                Button(onClick = { vm.abrirChat(id) }, colors = ButtonDefaults.buttonColors(containerColor = GrafitoChat)) {
                                     Text("Reintentar conexión")
                                 }
                             }
@@ -231,7 +235,7 @@ fun ChatEntregaScreen(id: Long, vendedor: Boolean, vm: EntregaViewModel, onCerra
                             item(key = "propuesta-encuentro-${propuesta.id}") {
                                 Card(
                                     Modifier.fillMaxWidth(),
-                                    colors = CardDefaults.cardColors(containerColor = RojoPulgaTecSuave)
+                                    colors = CardDefaults.cardColors(containerColor = AmarilloChat)
                                 ) {
                                     Row(
                                         Modifier.padding(12.dp),
@@ -260,23 +264,24 @@ fun ChatEntregaScreen(id: Long, vendedor: Boolean, vm: EntregaViewModel, onCerra
                             val propio = mensaje.autorId == (if (vendedor) vm.hilo?.vendedorId else vm.hilo?.compradorId)
                             val emisor = if (propio) "Tú" else otroNombre
 
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = if (propio) Arrangement.End else Arrangement.Start
+                            BoxWithConstraints(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = if (propio) Alignment.CenterEnd else Alignment.CenterStart
                             ) {
                                 Surface(
-                                    Modifier.fillMaxWidth(0.85f),
-                                    shape = RoundedCornerShape(18.dp),
-                                        color = if (propio) RojoPulgaTec else RojoPulgaTecOscuro
+                                    Modifier.widthIn(max = maxWidth * 0.84f),
+                                    shape = MaterialTheme.shapes.medium,
+                                color = if (propio) GrafitoChat else Color(0xFFFFFEFA)
                                 ) {
                                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(
                                             emisor,
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color.White.copy(alpha = 0.78f)
+                                            color = if (propio) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
-                                        Text(mensaje.texto, style = MaterialTheme.typography.bodyMedium, color = Color.White)
+                                        Text(mensaje.texto, style = MaterialTheme.typography.bodyMedium,
+                                            color = if (propio) Color.White else MaterialTheme.colorScheme.onSurface)
                                         Text(
                                             runCatching {
                                                 Instant.parse(mensaje.fecha)
@@ -284,7 +289,7 @@ fun ChatEntregaScreen(id: Long, vendedor: Boolean, vm: EntregaViewModel, onCerra
                                                     .format(DateTimeFormatter.ofPattern("dd/MM · HH:mm"))
                                             }.getOrDefault(""),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            color = if (propio) Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.align(Alignment.End)
                                         )
                                     }

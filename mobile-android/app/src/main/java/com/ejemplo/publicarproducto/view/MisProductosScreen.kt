@@ -139,34 +139,11 @@ fun MisProductosScreen(
                 }
             }
 
-            Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = RojoPulgaTecOscuro),
-                modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Surface(shape = RoundedCornerShape(20.dp), color = CoralPulgaTecVivo, modifier = Modifier.size(46.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Inventory2, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
-                        }
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text("Tu vitrina", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
-                        Text("Publica, edita y destaca tus artículos", style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.78f))
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("${viewModel.productos.size}", style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold, color = Color.White)
-                        Text("productos", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.75f))
-                    }
-                }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ResumenProducto("Publicados", viewModel.productos.size.toString(), Modifier.weight(1f), MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
+                ResumenProducto("Disponibles", disponibles.toString(), Modifier.weight(1f), MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+                ResumenProducto("Destacados", destacados.toString(), Modifier.weight(1f), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
             }
-
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ResumenProducto("Disponibles", disponibles.toString(), Modifier.weight(1f), RojoPulgaTecSuave, RojoPulgaTecOscuro)
-                ResumenProducto("Destacados", destacados.toString(), Modifier.weight(1f), MaterialTheme.colorScheme.tertiaryContainer,
-                    MaterialTheme.colorScheme.onTertiaryContainer)
-            }
-
             OutlinedTextField(
                 value = busqueda,
                 onValueChange = { busqueda = it },
@@ -174,7 +151,7 @@ fun MisProductosScreen(
                 placeholder = { Text("Buscar en mis productos") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = RojoPulgaTecOscuro) },
                 singleLine = true,
-                shape = RoundedCornerShape(20.dp),
+                shape = MaterialTheme.shapes.medium,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { teclado?.hide() })
             )
@@ -187,7 +164,7 @@ fun MisProductosScreen(
                         label = { Text(valor) },
                         shape = RoundedCornerShape(50.dp),
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = RojoPulgaTecOscuro,
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
                             selectedLabelColor = Color.White
                         )
                     )
@@ -206,7 +183,7 @@ fun MisProductosScreen(
             MisProductosUiState.Success -> {
                 if (productosVisibles.isEmpty()) {
                     item(span = StaggeredGridItemSpan.FullLine) {
-                        Card(Modifier.fillMaxWidth().padding(vertical = 8.dp), shape = RoundedCornerShape(26.dp)) {
+                        Card(Modifier.fillMaxWidth().padding(vertical = 8.dp), shape = MaterialTheme.shapes.large) {
                             Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(if (viewModel.productos.isEmpty()) "Aún no publicaste productos" else "No encontramos productos",
                                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
@@ -243,15 +220,13 @@ fun MisProductosScreen(
 
 @Composable
 private fun ResumenProducto(titulo: String, valor: String, modifier: Modifier, fondo: Color, texto: Color) {
-    Surface(modifier, shape = RoundedCornerShape(18.dp), color = fondo) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(valor, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = texto)
-            Text(titulo, style = MaterialTheme.typography.labelSmall, color = texto, maxLines = 1)
+    Surface(modifier, shape = MaterialTheme.shapes.medium, color = fondo) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(valor, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = texto)
+            Text(titulo, style = MaterialTheme.typography.labelSmall, color = texto, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
-
 /** Insignia compacta de estado (DISPONIBLE / AGOTADO / RETIRADO / INACTIVO). */
 @Composable
 private fun InsigniaEstado(estado: String) {
@@ -318,14 +293,14 @@ private fun ProductoItem(
 
     Card(
         modifier = Modifier.fillMaxWidth().clickable(enabled = producto.id != null) { onVerDetalle() },
-        shape = RoundedCornerShape(26.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Box(
                 Modifier.fillMaxWidth().aspectRatio(proporcion)
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(MaterialTheme.shapes.medium)
                     .background(RojoPulgaTecSuave),
                 contentAlignment = Alignment.Center
             ) {
@@ -383,10 +358,10 @@ private fun ProductoItem(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 OutlinedButton(onClick = onVerDetalle, enabled = producto.id != null,
                     modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 9.dp),
-                    shape = RoundedCornerShape(14.dp)) { Text("Ver") }
+                    shape = MaterialTheme.shapes.small) { Text("Ver") }
                 Button(onClick = onEditar, enabled = producto.id != null,
                     modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 9.dp),
-                    shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)) {
+                    shape = MaterialTheme.shapes.small, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)) {
                     Text("Editar", maxLines = 1)
                 }
             }

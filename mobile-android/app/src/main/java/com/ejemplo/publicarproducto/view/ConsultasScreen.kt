@@ -38,10 +38,21 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import coil.compose.AsyncImage
 import com.ejemplo.publicarproducto.model.remote.ConfiguracionServidor
-import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
-import com.ejemplo.publicarproducto.view.theme.CoralPulgaTecVivo
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
-import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val GrafitoConsultas = Color(0xFF292B30)
+private val CremaConsultas = Color(0xFFFFF4C7)
+private val BordeCalidoConsultas = Color(0xFFE6E0D2)
+private val EnlaceCalidoConsultas = Color(0xFF725400)
+
+private fun fechaHoraChatVisible(fecha: String): String = runCatching {
+    Instant.parse(fecha).atZone(ZoneId.systemDefault())
+        .format(DateTimeFormatter.ofPattern("d MMM · HH:mm", Locale("es", "PE")))
+}.getOrElse { fechaHoraPedidoVisible(fecha) }
 
 // El estado y los trabajos de red pertenecen à esta pantalla y se descartan al salir.
 @Composable
@@ -66,7 +77,7 @@ private fun FormularioMensaje(model: ConsultasViewModel, productoId: Long?, conv
     Surface(
         tonalElevation = 2.dp,
         shadowElevation = 10.dp,
-        color = MaterialTheme.colorScheme.surface,
+        color = Color(0xFFFFFEFA),
         shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -77,7 +88,7 @@ private fun FormularioMensaje(model: ConsultasViewModel, productoId: Long?, conv
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(shape = CircleShape, color = RojoPulgaTecSuave, modifier = Modifier.size(32.dp)) {
+                Surface(shape = CircleShape, color = CremaConsultas, modifier = Modifier.size(32.dp)) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, tint = RojoPulgaTecOscuro, modifier = Modifier.size(16.dp))
                     }
@@ -98,10 +109,19 @@ private fun FormularioMensaje(model: ConsultasViewModel, productoId: Long?, conv
                     onValueChange = { model.texto = it },
                     placeholder = { Text("Escribe un mensaje...") },
                     enabled = !model.enviando && model.maximo != null,
-                    shape = RoundedCornerShape(20.dp),
+                    shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.weight(1f),
                     maxLines = 4,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default)
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = RojoPulgaTecOscuro,
+                        unfocusedTextColor = RojoPulgaTecOscuro,
+                        focusedBorderColor = GrafitoConsultas,
+                        unfocusedBorderColor = BordeCalidoConsultas,
+                        cursorColor = GrafitoConsultas,
+                        focusedContainerColor = Color(0xFFFFFEFA),
+                        unfocusedContainerColor = Color(0xFFFFFEFA)
+                    )
                 )
 
                 IconButton(
@@ -109,7 +129,7 @@ private fun FormularioMensaje(model: ConsultasViewModel, productoId: Long?, conv
                     enabled = !model.enviando && model.maximo != null &&
                         model.texto.trim().isNotEmpty() && model.texto.trim().length <= (model.maximo ?: 0),
                     modifier = Modifier.size(52.dp).background(
-                        if (model.enviando) MaterialTheme.colorScheme.surfaceVariant else RojoPulgaTec,
+                        if (model.enviando) MaterialTheme.colorScheme.surfaceVariant else GrafitoConsultas,
                         CircleShape
                     )
                 ) {
@@ -118,9 +138,9 @@ private fun FormularioMensaje(model: ConsultasViewModel, productoId: Long?, conv
                 }
             }
             if (model.enviando || model.cargando) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = RojoPulgaTec)
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = GrafitoConsultas)
             }
-            model.exito?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
+            model.exito?.let { Text(it, color = Color(0xFF008F4C), style = MaterialTheme.typography.bodySmall) }
             model.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             if (model.maximo == null && !model.cargando) {
                 TextButton(onClick = { model.cargar(conversacionId != null) }) { Text("Reintentar") }
@@ -191,32 +211,32 @@ fun ConsultasScreen(
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = { model.cargar(true) }, enabled = !model.cargando && !model.enviando,
-                        modifier = Modifier.size(46.dp).background(RojoPulgaTecSuave, CircleShape)) {
+                        modifier = Modifier.size(46.dp).background(CremaConsultas, CircleShape)) {
                         Icon(Icons.Default.Refresh, contentDescription = "Actualizar consultas", tint = RojoPulgaTecOscuro)
                     }
                 }
 
                 Card(
                     shape = RoundedCornerShape(28.dp),
-                    colors = CardDefaults.cardColors(containerColor = RojoPulgaTecOscuro),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Surface(shape = RoundedCornerShape(22.dp), color = CoralPulgaTecVivo, modifier = Modifier.size(58.dp)) {
+                                Surface(shape = MaterialTheme.shapes.large, color = Color.White.copy(alpha = 0.76f), modifier = Modifier.size(52.dp)) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.ChatBubbleOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(29.dp))
+                                        Icon(Icons.Default.ChatBubbleOutline, contentDescription = null, tint = GrafitoConsultas, modifier = Modifier.size(26.dp))
                             }
                         }
                         Column(Modifier.weight(1f)) {
-                            Text("Hablemos", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text("Hablemos", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondary)
                             Text(if (esVendedor) "Responde consultas y coordina ventas." else "Pregunta por un producto y coordina con su vendedor.",
-                                style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.78f))
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.78f))
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("${model.conversaciones.size}", style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold, color = Color.White)
-                            Text("chats", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.75f))
+                                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondary)
+                            Text("chats", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.75f))
                         }
                     }
                 }
@@ -228,7 +248,7 @@ fun ConsultasScreen(
                     placeholder = { Text("Buscar producto o mensaje") },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = RojoPulgaTecOscuro) },
                     singleLine = true,
-                    shape = RoundedCornerShape(20.dp)
+                    shape = MaterialTheme.shapes.medium
                 )
 
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(end = 8.dp)) {
@@ -239,8 +259,9 @@ fun ConsultasScreen(
                             label = { Text(filtro) },
                             shape = RoundedCornerShape(50.dp),
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = RojoPulgaTecOscuro,
-                                selectedLabelColor = Color.White
+                                selectedContainerColor = GrafitoConsultas,
+                                selectedLabelColor = Color.White,
+                                selectedLeadingIconColor = Color.White
                             )
                         )
                     }
@@ -259,7 +280,7 @@ fun ConsultasScreen(
             }
         }
 
-        if (model.cargando) LinearProgressIndicator(Modifier.fillMaxWidth(), color = RojoPulgaTec)
+        if (model.cargando) LinearProgressIndicator(Modifier.fillMaxWidth(), color = GrafitoConsultas)
         if (abierta == null || !esVendedor) {
             model.error?.let { error ->
                 Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
@@ -270,7 +291,7 @@ fun ConsultasScreen(
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 if (!model.cargando && model.error == null && conversacionesVisibles.isEmpty()) {
                     item(key = "sin-consultas") {
@@ -281,7 +302,7 @@ fun ConsultasScreen(
                         ) {
                             Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center) {
-                                Surface(shape = CircleShape, color = RojoPulgaTecSuave, modifier = Modifier.size(76.dp)) {
+                                Surface(shape = CircleShape, color = CremaConsultas, modifier = Modifier.size(76.dp)) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(Icons.Default.ChatBubbleOutline, contentDescription = null, tint = RojoPulgaTecOscuro, modifier = Modifier.size(34.dp))
                                     }
@@ -301,22 +322,22 @@ fun ConsultasScreen(
                     Card(
                         onClick = { model.seleccionarConversacion(c.idConversacion) },
                         enabled = !model.enviando,
-                        shape = RoundedCornerShape(24.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                        shape = MaterialTheme.shapes.large,
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
                         Row(
-                            Modifier.fillMaxWidth().padding(12.dp),
+                            Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(13.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             val imagen = ConfiguracionServidor.urlImagen(c.productoImagenUrl)
                             Box {
                                 if (imagen != null) {
                                     AsyncImage(model = imagen, contentDescription = "Imagen de ${c.productoNombre}",
-                                        contentScale = ContentScale.Crop, modifier = Modifier.size(76.dp).clip(RoundedCornerShape(18.dp)))
+                                        contentScale = ContentScale.Crop, modifier = Modifier.size(68.dp).clip(MaterialTheme.shapes.medium))
                                 } else {
-                                    Surface(modifier = Modifier.size(76.dp), shape = RoundedCornerShape(18.dp), color = RojoPulgaTecSuave) {
+                                    Surface(modifier = Modifier.size(68.dp), shape = MaterialTheme.shapes.medium, color = CremaConsultas) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(Icons.Default.ChatBubbleOutline, contentDescription = null, tint = RojoPulgaTecOscuro)
                                         }
@@ -338,15 +359,15 @@ fun ConsultasScreen(
                                 )
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(if (c.ultimoMensaje == null) "Nueva consulta" else c.ultimoMensaje.emisorRol.lowercase().replaceFirstChar(Char::uppercase),
-                                        style = MaterialTheme.typography.labelSmall, color = RojoPulgaTec)
-                                    Text("· #${c.idConversacion}", style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.labelSmall, color = EnlaceCalidoConsultas)
+                                    Text("· ${if (c.productoDisponible == false) "No disponible" else "Producto"}", style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 if (c.productoDisponible == false) {
                                     Text("Producto no disponible", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
                                 }
                             }
-                            Text(c.ultimoMensaje?.fecha?.let(::fechaHoraPedidoVisible).orEmpty(),
+                            Text(c.ultimoMensaje?.fecha?.let(::fechaHoraChatVisible).orEmpty(),
                                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -354,7 +375,7 @@ fun ConsultasScreen(
             }
         } else {
             val c = abierta
-            Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = RojoPulgaTecOscuro),
+            Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                 Row(
                     modifier = Modifier.padding(13.dp),
@@ -367,13 +388,13 @@ fun ConsultasScreen(
                             model = imagen,
                             contentDescription = "Imagen de ${c.productoNombre}",
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(62.dp).clip(RoundedCornerShape(18.dp))
+                            modifier = Modifier.size(62.dp).clip(MaterialTheme.shapes.medium)
                         )
                     } else {
                         Surface(
                             modifier = Modifier.size(62.dp),
-                            shape = RoundedCornerShape(18.dp),
-                            color = RojoPulgaTec
+                            shape = MaterialTheme.shapes.medium,
+                            color = GrafitoConsultas
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(Icons.Default.ChatBubbleOutline, contentDescription = null, tint = Color.White)
@@ -382,14 +403,15 @@ fun ConsultasScreen(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(c.productoNombre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                            color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            color = MaterialTheme.colorScheme.onSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(if (c.productoDisponible == false) "Producto no disponible" else "Consulta sobre este producto",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.76f),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (c.productoDisponible != false) {
                             TextButton(onClick = { onVerProducto(c.productoId) }, contentPadding = PaddingValues(0.dp),
-                                colors = ButtonDefaults.textButtonColors(contentColor = RojoPulgaTecSuave)) {
+                                colors = ButtonDefaults.textButtonColors(contentColor = EnlaceCalidoConsultas)) {
                                 Text("Ver producto  ›")
                             }
-                        } else {
-                            Text("Producto no disponible", color = RojoPulgaTecSuave, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -429,26 +451,26 @@ fun ConsultasScreen(
 
                 items(model.mensajes, key = { it.id }) { m ->
                     val propio = m.emisorRol == (if (esVendedor) "VENDEDOR" else "CLIENTE")
-                    Box(
+                    BoxWithConstraints(
                         modifier = Modifier.fillMaxWidth(),
                         contentAlignment = if (propio) Alignment.CenterEnd else Alignment.CenterStart
                     ) {
                         Surface(
-                            modifier = Modifier.fillMaxWidth(0.85f),
+                            modifier = Modifier.widthIn(max = maxWidth * 0.84f),
                             shape = if (propio) RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp)
                                 else RoundedCornerShape(22.dp, 22.dp, 22.dp, 6.dp),
-                            color = if (propio) RojoPulgaTec else RojoPulgaTecOscuro
+                                color = if (propio) GrafitoConsultas else MaterialTheme.colorScheme.surface
                         ) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
-                                    text = "${m.emisorRol} · ${fechaHoraPedidoVisible(m.fecha)}",
+                                    text = "${if (propio) "Tú" else if (esVendedor) "Cliente" else "Vendedor"} · ${fechaHoraChatVisible(m.fecha)}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White.copy(alpha = 0.78f)
+                                    color = if (propio) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = m.contenido,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = Color.White
+                                    color = if (propio) Color.White else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }

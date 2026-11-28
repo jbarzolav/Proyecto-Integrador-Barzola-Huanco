@@ -106,9 +106,9 @@ fun ChatbotScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = RojoPulgaTecOscuro,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    titleContentColor = MaterialTheme.colorScheme.onSecondary,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSecondary
                 )
             )
         },
@@ -124,7 +124,7 @@ fun ChatbotScreen(
                                 "Escribe tu pregunta" else "Busca un producto") },
                             modifier = Modifier.weight(1f),
                             maxLines = 3,
-                            shape = RoundedCornerShape(22.dp),
+                            shape = MaterialTheme.shapes.large,
                             enabled = !viewModel.enviando,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                             keyboardActions = KeyboardActions(onSend = {
@@ -248,7 +248,7 @@ private fun BienvenidaChatbot(modo: ModoChatbot, onElegir: (String) -> Unit) {
         sugerencias.forEach { sugerencia ->
             Surface(
                 modifier = Modifier.fillMaxWidth().clickable { onElegir(sugerencia) },
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, RojoPulgaTecSuave)
             ) {
@@ -261,7 +261,7 @@ private fun BienvenidaChatbot(modo: ModoChatbot, onElegir: (String) -> Unit) {
 
 @Composable
 private fun IndicadorEscribiendo() {
-    Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface,
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, RojoPulgaTecSuave)) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -357,7 +357,7 @@ private fun TarjetaProducto(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(22.dp),
+        shape = MaterialTheme.shapes.large,
         border = BorderStroke(1.dp, RojoPulgaTecSuave),
         modifier = Modifier
             .fillMaxWidth()

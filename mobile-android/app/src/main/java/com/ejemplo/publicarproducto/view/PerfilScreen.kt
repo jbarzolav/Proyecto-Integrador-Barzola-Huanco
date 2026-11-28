@@ -99,13 +99,6 @@ fun PerfilScreen(
             .animateContentSize(animationSpec = tween(200))
             .padding(16.dp)
     ) {
-        Text(
-            text = "Mi perfil",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-
         when (val estado = viewModel.estado) {
             PerfilUiState.Cargando -> {
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -158,7 +151,43 @@ fun PerfilScreen(
                     )
                 }
 
-                // Accesos generales primero, debajo de la identidad y los datos personales.
+                // El acceso “Más” organiza la cuenta y las tareas frecuentes por grupo.
+                Spacer(modifier = Modifier.height(16.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Text("Mi actividad", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        OpcionFila("Mis compras", "Revisa el estado de tus pedidos") {
+                            onNavegarA(IndicesNavegacion.PEDIDOS)
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        OpcionFila("Notificaciones", "Novedades de compras, ventas y mensajes") {
+                            onNavegarA(IndicesNavegacion.NOTIFICACIONES)
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        OpcionFila("Consultas", "Habla con compradores y vendedores") {
+                            onNavegarA(IndicesNavegacion.CONSULTAS)
+                        }
+                        if (estado.perfil.rol == "VENDEDOR") {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            OpcionFila("Mis productos", "Administra tus publicaciones") {
+                                onNavegarA(IndicesNavegacion.PRODUCTOS)
+                            }
+                        }
+                        if (estado.perfil.rol == "ADMINISTRADOR") {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            OpcionFila("Cuentas y roles", "Gestiona los accesos") {
+                                onNavegarA(IndicesNavegacion.ROLES)
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            OpcionFila("Auditoría", "Consulta la actividad administrativa") {
+                                onNavegarA(IndicesNavegacion.AUDITORIA)
+                            }
+                        }
+                    }
+                }
                 Spacer(modifier = Modifier.height(16.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),

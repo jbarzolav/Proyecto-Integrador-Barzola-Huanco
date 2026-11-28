@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import com.ejemplo.publicarproducto.view.navigation.PantallaRaiz
 import com.ejemplo.publicarproducto.view.theme.PulgaTecTheme
 import com.ejemplo.publicarproducto.viewmodel.AvisosConversacionViewModel
@@ -73,10 +74,16 @@ class MainActivity : ComponentActivity() {
         sesionViewModel.recargarYValidar()
         setContent {
             PulgaTecTheme {
-                val sesionActiva = sesionViewModel.usuario != null
+                // El amarillo del catálogo también llega a la barra del sistema,
+                // como en la referencia; así no queda una franja blanca separando el encabezado.
+                val colorBarraEstado = MaterialTheme.colorScheme.secondary.toArgb()
+                val colorBarraNavegacion = MaterialTheme.colorScheme.surface.toArgb()
                 SideEffect {
                     WindowCompat.getInsetsController(window, window.decorView)
-                        .isAppearanceLightStatusBars = sesionActiva
+                        .isAppearanceLightStatusBars = true
+                    window.statusBarColor = colorBarraEstado
+                    window.navigationBarColor = colorBarraNavegacion
+                    WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = true
                 }
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -102,7 +109,3 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
-
-
-
-

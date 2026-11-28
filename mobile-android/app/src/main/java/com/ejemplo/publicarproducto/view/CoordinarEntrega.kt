@@ -211,7 +211,7 @@ fun CoordinarEntrega(id: Long, vendedor: Boolean) {
                         onClick = { abierto = true; vm.abrirChat(id) },
                         enabled = !vm.ocupado,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp)
+                        shape = MaterialTheme.shapes.large
                     ) {
                         Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -33,15 +34,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ejemplo.publicarproducto.view.components.MascotaBienvenida
 import com.ejemplo.publicarproducto.view.theme.CiruelaSuperficie
+import com.ejemplo.publicarproducto.view.theme.FondoNeutro
+import com.ejemplo.publicarproducto.view.theme.TextoPrincipal
 import com.ejemplo.publicarproducto.view.theme.CoralPulgaTecVivo
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
 import com.ejemplo.publicarproducto.view.theme.TextoSobreCiruela
 
-private val FondoAutenticacion = RojoPulgaTecOscuro
+private val FondoAutenticacion = FondoNeutro
 private val SuperficieAutenticacion = CiruelaSuperficie
-private val TextoAutenticacion = TextoSobreCiruela
+private val TextoAutenticacion = TextoPrincipal
 
 @Composable
 internal fun PantallaAutenticacion(
@@ -62,7 +65,8 @@ internal fun PantallaAutenticacion(
         verticalArrangement = Arrangement.Center
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().graphicsLayer {
+            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondary, MaterialTheme.shapes.large)
+                .padding(horizontal = 18.dp, vertical = 12.dp).graphicsLayer {
                 alpha = entradaCabecera.value
                 scaleX = 0.94f + entradaCabecera.value * 0.06f
                 scaleY = 0.94f + entradaCabecera.value * 0.06f
@@ -70,7 +74,7 @@ internal fun PantallaAutenticacion(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text("PULGATEC", color = CoralPulgaTecVivo,
+                Text("PULGATEC", color = RojoPulgaTec,
                     style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(6.dp))
                 Text(titulo, color = TextoAutenticacion,
@@ -88,7 +92,9 @@ internal fun PantallaAutenticacion(
                 alpha = entradaFormulario.value
                 translationY = (1f - entradaFormulario.value) * 28f
             },
-            shape = MaterialTheme.shapes.extraLarge,
+            shape = MaterialTheme.shapes.large,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
             colors = CardDefaults.cardColors(containerColor = SuperficieAutenticacion, contentColor = TextoAutenticacion)
         ) {
             Column(
@@ -104,19 +110,18 @@ internal fun PantallaAutenticacion(
 internal fun coloresCamposAutenticacion() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = TextoAutenticacion,
     unfocusedTextColor = TextoAutenticacion,
-    focusedBorderColor = CoralPulgaTecVivo,
-    unfocusedBorderColor = TextoAutenticacion.copy(alpha = 0.48f),
-    focusedLabelColor = RojoPulgaTecSuave,
+    focusedBorderColor = RojoPulgaTec,
+    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+    focusedLabelColor = RojoPulgaTec,
     unfocusedLabelColor = TextoAutenticacion.copy(alpha = 0.78f),
     focusedPlaceholderColor = TextoAutenticacion.copy(alpha = 0.56f),
     unfocusedPlaceholderColor = TextoAutenticacion.copy(alpha = 0.56f),
-    cursorColor = CoralPulgaTecVivo,
-    focusedContainerColor = Color.Transparent,
-    unfocusedContainerColor = Color.Transparent
+    cursorColor = RojoPulgaTec,
+    focusedContainerColor = MaterialTheme.colorScheme.surface,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surface
 )
 
 @Composable
 internal fun TextoErrorAutenticacion(texto: String) {
-    Text(texto, color = RojoPulgaTecSuave, style = MaterialTheme.typography.bodySmall)
+    Text(texto, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
 }
-

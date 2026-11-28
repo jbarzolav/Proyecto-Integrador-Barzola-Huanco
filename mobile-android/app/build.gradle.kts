@@ -5,6 +5,13 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+val pulgatecApiUrl = (project.findProperty("pulgatecApiUrl") as String?)
+    ?: System.getenv("PULGATEC_API_URL")
+    ?: "http://10.0.2.2:9000/"
+val pulgatecAdminApiUrl = (project.findProperty("pulgatecAdminApiUrl") as String?)
+    ?: System.getenv("PULGATEC_ADMIN_API_URL")
+    ?: "http://10.0.2.2:8001/"
+
 android {
     namespace = "com.ejemplo.publicarproducto"
     compileSdk = 35
@@ -16,11 +23,10 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
-        // AUD-33 - URL base del backend (Spring) y del backend de administración
-        // (Django). Para el teléfono físico, conecta ambos dispositivos a la
-        // misma red Wi-Fi y usa la IP LAN de esta computadora.
-        buildConfigField("String", "BASE_URL", "\"http://192.168.1.43:9000/\"")
-        buildConfigField("String", "ADMIN_BASE_URL", "\"http://192.168.1.43:8001/\"")
+        // AUD-33 - Desde el emulador, 10.0.2.2 apunta a esta computadora.
+        // En un teléfono físico usa la IP LAN actual de esta computadora.
+        buildConfigField("String", "BASE_URL", "\"${pulgatecApiUrl.trimEnd('/')}/\"")
+        buildConfigField("String", "ADMIN_BASE_URL", "\"${pulgatecAdminApiUrl.trimEnd('/')}/\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // ---------------------------------------------------------------

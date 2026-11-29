@@ -153,11 +153,12 @@ class ProductosRepositorio(
         sort: String?,
         categoria: String?,
         precioMin: java.math.BigDecimal?,
-        precioMax: java.math.BigDecimal?
+        precioMax: java.math.BigDecimal?,
+        vendedorId: Long?
     ): ResultadoApi<PaginaCatalogoResponse> = ejecutarPeticion(
         excepcion = { e -> mensajePorExcepcion(e) },
         porCodigo = { "No se pudo cargar el catálogo. Inténtalo de nuevo." }
-    ) { api.listarCatalogoPagina(page, size, sort, categoria, precioMin, precioMax) }
+    ) { api.listarCatalogoPagina(page, size, sort, categoria, precioMin, precioMax, vendedorId) }
 
     // ------------------------------------------------------------------ HU 20
     /** Recomendaciones relacionadas con el término buscado. */

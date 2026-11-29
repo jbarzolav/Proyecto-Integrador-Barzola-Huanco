@@ -12,6 +12,7 @@ import androidx.activity.viewModels
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowCompat
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
@@ -86,7 +87,10 @@ class MainActivity : ComponentActivity() {
                     WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = true
                 }
                 Surface(
-                    modifier = Modifier.fillMaxSize(),
+                    // Reserva espacio para el teclado en todas las pantallas
+                    // (búsqueda, filtros, formularios y chats) para que no
+                    // cubra el contenido enfocado.
+                    modifier = Modifier.fillMaxSize().imePadding(),
                     color = MaterialTheme.colorScheme.background
                 ) {
                     PantallaRaiz(

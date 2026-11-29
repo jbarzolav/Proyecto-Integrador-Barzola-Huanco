@@ -39,6 +39,10 @@ public class Producto {
 
     private Long vendedorId;
 
+    /** Nombre público para mostrar el vendedor en catálogo; no se persiste. */
+    @Transient
+    @JsonProperty("vendedorNombre")
+    private String vendedorNombre;
 
     @JsonIgnore
     @OneToMany(mappedBy = "producto", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
@@ -156,4 +160,7 @@ public class Producto {
     public void setVendedorId(Long vendedorId) {
         this.vendedorId = vendedorId;
     }
+
+    public String getVendedorNombre() { return vendedorNombre; }
+    public void setVendedorNombre(String vendedorNombre) { this.vendedorNombre = vendedorNombre; }
 }

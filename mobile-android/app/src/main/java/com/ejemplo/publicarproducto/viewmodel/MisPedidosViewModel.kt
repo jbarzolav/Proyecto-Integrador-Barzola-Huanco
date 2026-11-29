@@ -69,7 +69,9 @@ class MisPedidosViewModel : BaseOfflineViewModel() {
 
     /** Compras que cumplen los filtros aplicados (misma lista si no hay). */
     val pedidosFiltrados: List<PedidoResponse>
-        get() = filtrosAplicados.filtrar(pedidos)
+        get() = filtrosAplicados.filtrar(pedidos).sortedWith(
+            compareBy<PedidoResponse> { it.fecha.orEmpty() }.thenBy { it.idPedido ?: 0L }
+        )
 
     init {
         // R2 - La identidad del usuario se observa de forma reactiva: cuando

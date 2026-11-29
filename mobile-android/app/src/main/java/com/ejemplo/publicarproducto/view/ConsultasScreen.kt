@@ -275,7 +275,7 @@ fun ConsultasScreen(
                 IconButton(onClick = { model.seleccionarConversacion(null) }, enabled = !model.enviando) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver a consultas", tint = GrafitoConsultas)
                 }
-                Text("Conversación", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
+                Text(abierta.otroParticipanteNombre?.takeIf(String::isNotBlank) ?: "Conversación", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold, color = GrafitoConsultas)
                 IconButton(onClick = { model.cargarMensajes(abierta.idConversacion) }, enabled = !model.cargandoMensajes) {
                     Icon(Icons.Default.Refresh, contentDescription = "Actualizar mensajes", tint = GrafitoConsultas)
@@ -349,7 +349,7 @@ fun ConsultasScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(if (c.ultimoMensaje == null) "Nueva consulta" else c.ultimoMensaje.emisorRol.lowercase().replaceFirstChar(Char::uppercase),
+                                    Text(c.otroParticipanteNombre?.takeIf(String::isNotBlank) ?: if (c.ultimoMensaje == null) "Nueva consulta" else c.ultimoMensaje.emisorRol.lowercase().replaceFirstChar(Char::uppercase),
                                         style = MaterialTheme.typography.labelSmall, color = GrafitoConsultas)
                                     Text("· ${if (c.productoDisponible == false) "No disponible" else "Producto"}", style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)

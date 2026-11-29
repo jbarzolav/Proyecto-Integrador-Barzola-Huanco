@@ -54,7 +54,7 @@ public class ConversacionService {
                 .orElseGet(() -> conversaciones.save(new Conversacion(producto, cliente, vendedor)));
         // HU 53 - El vendedor recibe un aviso cuando el cliente escribe.
         notificaciones.notificarMensaje(mensajes.save(new Mensaje(conversacion, cliente, contenido)));
-        return respuesta(conversacion);
+        return respuesta(conversacion, cliente);
     }
 
     public MensajeResponse responder(Usuario usuario, Long id, String texto) {
@@ -70,7 +70,7 @@ public class ConversacionService {
     public List<ConversacionResumenResponse> listar(Usuario usuario) {
         exigirParticipanteRol(usuario);
         return conversaciones.findByCliente_IdOrVendedor_IdOrderByIdDesc(usuario.getId(), usuario.getId())
-                .stream().map(this::resumen).toList();
+                .stream().map(conversacion -> resumen(conversacion, usuario)).toList();
     }
 
     @Transactional(readOnly = true)
@@ -78,7 +78,7 @@ public class ConversacionService {
         exigirParticipanteRol(usuario);
         Conversacion conversacion = buscar(id);
         exigirParticipante(usuario, conversacion);
-        return respuesta(conversacion);
+        return respuesta(conversacion, usuario);
     }
 
     /** HU38 - Devuelve mensajes en orden cronológico y paginados solo al participante. */
@@ -97,18 +97,22 @@ public class ConversacionService {
     private Conversacion buscar(Long id) {
         return conversaciones.findById(id).orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Conversación no encontrada."));
     }
-    private ConversacionResponse respuesta(Conversacion c) {
+    private ConversacionResponse respuesta(Conversacion c, Usuario usuario) {
         return new ConversacionResponse(c.getId(), c.getProducto().getId(), c.getProducto().getNombre(),
                 c.getProducto().getImagenUrl(), productoDisponible(c.getProducto()),
-                c.getFechaCreacion(), mensajes.findByConversacion_IdOrderByIdAsc(c.getId()).stream().map(MensajeResponse::desde).toList());
+                c.getFechaCreacion(), mensajes.findByConversacion_IdOrderByIdAsc(c.getId()).stream().map(MensajeResponse::desde).toList(),
+                otroParticipante(c, usuario));
     }
     /** HU38 - Incluye el último mensaje sin cargar todo el historial en la lista. */
-    private ConversacionResumenResponse resumen(Conversacion c) {
+    private ConversacionResumenResponse resumen(Conversacion c, Usuario usuario) {
         MensajeResponse ultimo = mensajes.findFirstByConversacion_IdOrderByIdDesc(c.getId())
                 .map(MensajeResponse::desde).orElse(null);
         return new ConversacionResumenResponse(c.getId(), c.getProducto().getId(), c.getProducto().getNombre(),
                 c.getProducto().getImagenUrl(), productoDisponible(c.getProducto()),
-                c.getFechaCreacion(), ultimo);
+                c.getFechaCreacion(), ultimo, otroParticipante(c, usuario));
+    }
+    private String otroParticipante(Conversacion c, Usuario usuario) {
+        return (c.getCliente().getId().equals(usuario.getId()) ? c.getVendedor() : c.getCliente()).getNombre();
     }
     private boolean productoDisponible(Producto producto) {
         return "DISPONIBLE".equalsIgnoreCase(producto.getEstado())

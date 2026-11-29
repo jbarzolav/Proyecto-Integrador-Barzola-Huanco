@@ -11,6 +11,8 @@ import com.ejemplo.backenduserapi.entity.Notificacion;
 import com.ejemplo.backenduserapi.entity.Usuario;
 import com.ejemplo.backenduserapi.exception.AutorizacionException;
 import com.ejemplo.backenduserapi.repository.NotificacionRepository;
+import com.ejemplo.backenduserapi.repository.PedidoRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -23,6 +25,9 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class NotificacionService {
@@ -45,9 +50,12 @@ public class NotificacionService {
     private static final List<String> ESTADOS_CONOCIDOS = List.of(PENDIENTE, LEIDA);
 
     private final NotificacionRepository notificaciones;
+    private final PedidoRepository pedidos;
 
-    public NotificacionService(NotificacionRepository notificaciones) {
+    @Autowired
+    public NotificacionService(NotificacionRepository notificaciones, PedidoRepository pedidos) {
         this.notificaciones = notificaciones;
+        this.pedidos = pedidos;
     }
 
     // HU 51 - El cambio válido de estado genera un aviso para el cliente.
@@ -122,8 +130,7 @@ public class NotificacionService {
         if (tipo == null || !TIPOS_CONOCIDOS.contains(tipo)) {
             throw error(HttpStatus.BAD_REQUEST, "Tipo de notificación inválido.");
         }
-        return notificaciones.findByDestinatarioIdAndTipoOrderByFechaDesc(usuario.getId(), tipo)
-                .stream().map(this::respuesta).toList();
+        return respuestas(notificaciones.findByDestinatarioIdAndTipoOrderByFechaDesc(usuario.getId(), tipo));
     }
 
     /**
@@ -149,7 +156,7 @@ public class NotificacionService {
                 desdeFecha, hastaFecha, PageRequest.of(pagina, size));
         long pendientes = notificaciones.countByDestinatarioIdAndEstado(usuario.getId(), PENDIENTE);
         return new BandejaNotificacionesResponse(
-                resultado.getContent().stream().map(this::respuesta).toList(),
+                respuestas(resultado.getContent()),
                 resultado.getNumber(), resultado.getSize(), resultado.getTotalElements(),
                 resultado.getTotalPages(), resultado.hasNext(), pendientes);
     }
@@ -228,9 +235,7 @@ public class NotificacionService {
 
     @Transactional(readOnly = true)
     public List<NotificacionResponse> listarPropias(Usuario usuario) {
-        return notificaciones.findByDestinatarioIdOrderByFechaDesc(usuario.getId()).stream()
-                .map(this::respuesta)
-                .toList();
+        return respuestas(notificaciones.findByDestinatarioIdOrderByFechaDesc(usuario.getId()));
     }
 
     private void guardarSiNuevo(Notificacion notificacion) {
@@ -240,7 +245,17 @@ public class NotificacionService {
     }
 
     /** Enlace directo al pedido, a la conversación o a la publicación según el tipo de aviso. */
-    private NotificacionResponse respuesta(Notificacion notificacion) {
+    private List<NotificacionResponse> respuestas(List<Notificacion> lista) {
+        Set<Long> pedidoIds = lista.stream().map(Notificacion::getPedidoId)
+                .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
+        Map<Long, String> imagenes = pedidoIds.isEmpty() ? Map.of() : pedidos.findImagenesPrimerProducto(pedidoIds)
+                .stream().filter(p -> p.getImagenUrl() != null && !p.getImagenUrl().isBlank())
+                .collect(Collectors.toMap(PedidoRepository.PedidoImagenProjection::getPedidoId,
+                        PedidoRepository.PedidoImagenProjection::getImagenUrl, (a, b) -> a));
+        return lista.stream().map(n -> respuesta(n, imagenes.get(n.getPedidoId()))).toList();
+    }
+
+    private NotificacionResponse respuesta(Notificacion notificacion, String productoImagenUrl) {
         String enlace = switch (notificacion.getTipo()) {
             case NUEVO_MENSAJE -> "/consultas?c=" + notificacion.getConversacionId();
             case CAMBIO_ESTADO_PEDIDO -> "/pedidos/" + notificacion.getPedidoId();
@@ -250,7 +265,7 @@ public class NotificacionService {
         return new NotificacionResponse(notificacion.getId(), notificacion.getTipo(),
                 notificacion.getResumen(), notificacion.getFecha(), notificacion.getEstado(),
                 notificacion.getPedidoId(), enlace, notificacion.getConversacionId(),
-                notificacion.getFechaLectura(), notificacion.getProductoId());
+                notificacion.getFechaLectura(), notificacion.getProductoId(), productoImagenUrl);
     }
 
     private AutorizacionException error(HttpStatus estado, String mensaje) {

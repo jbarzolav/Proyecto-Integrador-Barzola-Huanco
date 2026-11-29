@@ -5,7 +5,8 @@ import java.time.Instant;
 import java.util.List;
 
 public record ConversacionResponse(Long idConversacion, Long productoId, String productoNombre,
-        String productoImagenUrl, boolean productoDisponible, Instant fechaCreacion, List<MensajeResponse> mensajes) {
+        String productoImagenUrl, boolean productoDisponible, Instant fechaCreacion, List<MensajeResponse> mensajes,
+        String otroParticipanteNombre) {
     public record MensajeResponse(Long id, Long emisorId, String emisorRol, String contenido, Instant fecha) {
         public static MensajeResponse desde(Mensaje mensaje) {
             return new MensajeResponse(mensaje.getId(), mensaje.getEmisor().getId(),

@@ -93,18 +93,29 @@ fun BuscarProductosScreen(
     viewModel: BuscarProductosViewModel = viewModel(),
     onSeleccionarProducto: (Long) -> Unit = {},
     puedeGuardarFavoritos: Boolean = false,
-    onAbrirNotificaciones: () -> Unit = {}
+    onAbrirNotificaciones: () -> Unit = {},
+    onAbrirPerfil: () -> Unit = {}
 ) {
     var mostrarFiltros by rememberSaveable { mutableStateOf(false) }
     var categoriaFiltro by rememberSaveable { mutableStateOf("") }
     var precioMinFiltro by rememberSaveable { mutableStateOf("") }
     var precioMaxFiltro by rememberSaveable { mutableStateOf("") }
     var ordenFiltro by rememberSaveable { mutableStateOf("") }
+    var vendedorFiltroId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var vendedorFiltroNombre by rememberSaveable { mutableStateOf<String?>(null) }
     var mostrarFavoritos by rememberSaveable { mutableStateOf(false) }
     var busquedaActiva by rememberSaveable { mutableStateOf(false) }
     var historialBusqueda by rememberSaveable { mutableStateOf("") }
     var idsVistos by rememberSaveable { mutableStateOf("") }
     val teclado = LocalSoftwareKeyboardController.current
+    val perfilViewModel: PerfilViewModel = viewModel()
+    LaunchedEffect(Unit) {
+        if (perfilViewModel.estado !is PerfilUiState.Exito) perfilViewModel.cargarPerfil()
+    }
+    val inicialUsuario = (perfilViewModel.estado as? PerfilUiState.Exito)?.perfil?.let { perfil ->
+        perfil.nombre?.trim()?.firstOrNull()?.uppercaseChar()
+            ?: perfil.correo.trim().firstOrNull()?.uppercaseChar()
+    } ?: 'U'
     BackHandler(enabled = mostrarFavoritos) { mostrarFavoritos = false }
     val foco = LocalFocusManager.current
     BackHandler(enabled = busquedaActiva) {
@@ -125,6 +136,19 @@ fun BuscarProductosScreen(
         viewModel.buscarProductos()
         teclado?.hide()
         Unit
+    }
+    val filtrarPorVendedor: (Long, String) -> Unit = { id, nombre ->
+        vendedorFiltroId = id
+        vendedorFiltroNombre = nombre
+        mostrarFavoritos = false
+        viewModel.cambiarNombre("")
+        viewModel.aplicarFiltrosCatalogo(FiltrosCatalogo(
+            sort = ordenFiltro.takeIf(String::isNotBlank),
+            categoria = categoriaFiltro.trim().takeIf(String::isNotBlank),
+            precioMin = precioMinFiltro.trim().toBigDecimalOrNull(),
+            precioMax = precioMaxFiltro.trim().toBigDecimalOrNull(),
+            vendedorId = id
+        ))
     }
     LaunchedEffect(puedeGuardarFavoritos) {
         if (puedeGuardarFavoritos) viewModel.cargarFavoritos()
@@ -198,7 +222,7 @@ fun BuscarProductosScreen(
                 Column(Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(180))) {
                     if (!mostrarFavoritos) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondary).padding(horizontal = 12.dp, vertical = 7.dp),
+                            modifier = Modifier.fillMaxWidth().background(AzulNocheTecsup).padding(horizontal = 12.dp, vertical = 7.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -208,13 +232,14 @@ fun BuscarProductosScreen(
                                     foco.clearFocus()
                                     teclado?.hide()
                                 }, modifier = Modifier.size(40.dp)) {
-                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver a explorar", tint = MaterialTheme.colorScheme.onSecondary)
+                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver a explorar", tint = Color.White)
                                 }
                             } else {
-                                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface, modifier = Modifier.size(38.dp)) {
+                                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface,
+                                    modifier = Modifier.size(38.dp).clickable(onClick = onAbrirPerfil)) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Text("P", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary)
+                                        Text(inicialUsuario.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                                            color = AzulNocheTecsup)
                                     }
                                 }
                             }
@@ -250,20 +275,8 @@ fun BuscarProductosScreen(
                             if (!busquedaActiva) {
                                 IconButton(onClick = onAbrirNotificaciones, modifier = Modifier.size(42.dp)) {
                                     Icon(Icons.Default.Notifications, contentDescription = "Notificaciones",
-                                        tint = MaterialTheme.colorScheme.onSecondary)
+                                        tint = Color.White)
                                 }
-                            }
-                        }
-                        if (!busquedaActiva) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.8f))
-                                Text("Compra local en tu comunidad", style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.82f), maxLines = 1)
                             }
                         }
                     } else {
@@ -293,7 +306,7 @@ fun BuscarProductosScreen(
                                 item(key = "todo") {
                                     Column(Modifier.clickable {
                                         categoriaFiltro = ""
-                                        viewModel.aplicarFiltrosCatalogo(FiltrosCatalogo())
+                                        viewModel.aplicarFiltrosCatalogo(FiltrosCatalogo(vendedorId = vendedorFiltroId))
                                     }, horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text("Todo", Modifier.padding(vertical = 10.dp), style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.SemiBold)
@@ -304,7 +317,7 @@ fun BuscarProductosScreen(
                                 lazyListItems(categoriasDisponibles, key = { "cat-${it.lowercase()}" }) { categoria ->
                                     Column(Modifier.clickable {
                                         categoriaFiltro = categoria
-                                        viewModel.aplicarFiltrosCatalogo(FiltrosCatalogo(categoria = categoria))
+                                        viewModel.aplicarFiltrosCatalogo(FiltrosCatalogo(categoria = categoria, vendedorId = vendedorFiltroId))
                                     }, horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text(etiquetaCategoria(categoria), Modifier.padding(vertical = 10.dp), maxLines = 1,
                                             style = MaterialTheme.typography.bodyMedium,
@@ -358,13 +371,13 @@ fun BuscarProductosScreen(
                     }
                     if (productosVistos.isNotEmpty()) {
                         SeccionProductosHorizontal("Recién vistos", productosVistos, puedeGuardarFavoritos,
-                            idsFavoritos, viewModel, seleccionarProducto)
+                            idsFavoritos, viewModel, seleccionarProducto, filtrarPorVendedor)
                     }
                     SeccionProductosHorizontal("Te puede interesar", productosCargados.take(10), puedeGuardarFavoritos,
-                        idsFavoritos, viewModel, seleccionarProducto)
+                        idsFavoritos, viewModel, seleccionarProducto, filtrarPorVendedor)
                     if (viewModel.favoritos.isNotEmpty()) {
                         SeccionProductosHorizontal("Tus favoritos", viewModel.favoritos.take(10), true,
-                            idsFavoritos, viewModel, seleccionarProducto)
+                            idsFavoritos, viewModel, seleccionarProducto, filtrarPorVendedor)
                     }
                 }
             } else {
@@ -416,7 +429,7 @@ fun BuscarProductosScreen(
                             if (sugeridos.isNotEmpty()) {
                                 item(key = "sugerencias-favoritos", span = StaggeredGridItemSpan.FullLine) {
                                     SeccionProductosHorizontal("También te puede interesar", sugeridos, true,
-                                        idsFavoritos, viewModel, seleccionarProducto)
+                                        idsFavoritos, viewModel, seleccionarProducto, filtrarPorVendedor)
                                 }
                             }
                         }
@@ -440,7 +453,23 @@ fun BuscarProductosScreen(
                         item(key = "resultados-paginados", span = StaggeredGridItemSpan.FullLine) {
                             Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("Productos disponibles", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                                Text(vendedorFiltroNombre?.let { "Productos de $it" } ?: "Productos disponibles",
+                                    modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (vendedorFiltroId != null) {
+                                    IconButton(onClick = {
+                                        vendedorFiltroId = null
+                                        vendedorFiltroNombre = null
+                                        viewModel.aplicarFiltrosCatalogo(FiltrosCatalogo(
+                                            sort = ordenFiltro.takeIf(String::isNotBlank),
+                                            categoria = categoriaFiltro.trim().takeIf(String::isNotBlank),
+                                            precioMin = precioMinFiltro.trim().toBigDecimalOrNull(),
+                                            precioMax = precioMaxFiltro.trim().toBigDecimalOrNull()
+                                        ))
+                                    }, modifier = Modifier.size(34.dp)) {
+                                        Icon(Icons.Default.Close, contentDescription = "Quitar filtro de vendedor")
+                                    }
+                                }
                                 Text("${itemsPagina.itemCount} artículos", style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -453,7 +482,7 @@ fun BuscarProductosScreen(
                                     producto.id != null && producto.id in idsFavoritos,
                                     viewModel.idGuardandoFavorito == producto.id || viewModel.idQuitandoFavorito == producto.id,
                                     viewModel::agregarFavorito, viewModel::quitarFavorito,
-                                    Modifier)
+                                    Modifier, filtrarPorVendedor)
                             }
                         }
                         when (val append = itemsPagina.loadState.append) {
@@ -482,7 +511,8 @@ fun BuscarProductosScreen(
                                     producto.id != null && producto.id in idsFavoritos,
                                     viewModel.idGuardandoFavorito == producto.id || viewModel.idQuitandoFavorito == producto.id,
                                     viewModel::agregarFavorito, viewModel::quitarFavorito,
-                                Modifier.animateItem(fadeInSpec = tween(150), fadeOutSpec = tween(100), placementSpec = tween(170)))
+                                Modifier.animateItem(fadeInSpec = tween(150), fadeOutSpec = tween(100), placementSpec = tween(170)),
+                                filtrarPorVendedor)
                             }
                             val termino = viewModel.terminoRecomendaciones
                             if (viewModel.nombre.trim().isNotBlank() && termino.isNotBlank()) {
@@ -504,7 +534,8 @@ fun BuscarProductosScreen(
                                                 producto.id != null && producto.id in idsFavoritos,
                                                 viewModel.idGuardandoFavorito == producto.id || viewModel.idQuitandoFavorito == producto.id,
                                                 viewModel::agregarFavorito, viewModel::quitarFavorito,
-                                Modifier.animateItem(fadeInSpec = tween(150), fadeOutSpec = tween(100), placementSpec = tween(170)))
+                                Modifier.animateItem(fadeInSpec = tween(150), fadeOutSpec = tween(100), placementSpec = tween(170)),
+                                filtrarPorVendedor)
                                         }
                                     }
                                 }
@@ -549,7 +580,8 @@ fun BuscarProductosScreen(
                     value = categoriaFiltro,
                     onValueChange = { categoriaFiltro = it },
                     label = { Text("Categoría (opcional)") }, singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
+                    modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) teclado?.show() },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = MaterialTheme.colorScheme.onSurface,
                         unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
@@ -566,7 +598,7 @@ fun BuscarProductosScreen(
                         value = precioMinFiltro, onValueChange = { precioMinFiltro = it },
                         label = { Text("Precio mínimo") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).onFocusChanged { if (it.isFocused) teclado?.show() },
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = MaterialTheme.colorScheme.onSurface,
                             unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
@@ -582,7 +614,7 @@ fun BuscarProductosScreen(
                         value = precioMaxFiltro, onValueChange = { precioMaxFiltro = it },
                         label = { Text("Precio máximo") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).onFocusChanged { if (it.isFocused) teclado?.show() },
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = MaterialTheme.colorScheme.onSurface,
                             unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
@@ -627,7 +659,8 @@ fun BuscarProductosScreen(
                             sort = ordenFiltro.takeIf(String::isNotBlank),
                             categoria = categoriaFiltro.trim().takeIf(String::isNotBlank),
                             precioMin = min,
-                            precioMax = max
+                            precioMax = max,
+                            vendedorId = vendedorFiltroId
                         ))
                         if (viewModel.nombre.isNotBlank()) viewModel.cambiarOrden(ordenFiltro)
                         mostrarFiltros = false
@@ -642,6 +675,7 @@ fun BuscarProductosScreen(
                 ) { Text("Aplicar filtros") }
                 TextButton(onClick = {
                     categoriaFiltro = ""; precioMinFiltro = ""; precioMaxFiltro = ""; ordenFiltro = ""
+                    vendedorFiltroId = null; vendedorFiltroNombre = null
                     viewModel.aplicarFiltrosCatalogo(FiltrosCatalogo())
                     mostrarFiltros = false
                 }, modifier = Modifier.fillMaxWidth(),
@@ -708,7 +742,8 @@ private fun SeccionProductosHorizontal(
     puedeGuardarFavoritos: Boolean,
     idsFavoritos: Set<Long>,
     viewModel: BuscarProductosViewModel,
-    onSeleccionarProducto: (Long) -> Unit
+    onSeleccionarProducto: (Long) -> Unit,
+    onSeleccionarVendedor: (Long, String) -> Unit
 ) {
     if (productos.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -724,7 +759,8 @@ private fun SeccionProductosHorizontal(
                     guardando = viewModel.idGuardandoFavorito == producto.id || viewModel.idQuitandoFavorito == producto.id,
                     onGuardarFavorito = viewModel::agregarFavorito,
                     onQuitarFavorito = viewModel::quitarFavorito,
-                    modifier = Modifier.width(164.dp)
+                    modifier = Modifier.width(164.dp),
+                    onSeleccionarVendedor = onSeleccionarVendedor
                 )
             }
         }
@@ -802,7 +838,8 @@ private fun TarjetaProductoListado(
     guardando: Boolean,
     onGuardarFavorito: (ProductoResponse) -> Unit,
     onQuitarFavorito: (ProductoResponse) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSeleccionarVendedor: (Long, String) -> Unit = { _, _ -> }
 ) {
     Card(
         modifier = modifier.fillMaxWidth().clickable(enabled = producto.id != null) { producto.id?.let(onSeleccionarProducto) },
@@ -825,6 +862,16 @@ private fun TarjetaProductoListado(
             )
             Column(Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                producto.vendedorNombre?.takeIf(String::isNotBlank)?.let { vendedor ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Vendido por ", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        Text(vendedor, modifier = Modifier.clickable {
+                            producto.vendedorId?.let { onSeleccionarVendedor(it, vendedor) }
+                        }, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold,
+                            color = AzulNocheTecsup, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
                 Text(producto.nombre.orEmpty(), style = MaterialTheme.typography.bodyMedium,
                     minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = MaterialTheme.typography.bodyMedium.lineHeight)
                 Text("S/ ${producto.precio ?: "0.00"}", style = MaterialTheme.typography.titleLarge,

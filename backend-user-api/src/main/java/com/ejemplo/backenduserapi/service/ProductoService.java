@@ -11,6 +11,8 @@ import com.ejemplo.backenduserapi.exception.ImagenInvalidaException;
 import com.ejemplo.backenduserapi.exception.ProductoNoEncontradoException;
 import com.ejemplo.backenduserapi.exception.PropietarioInvalidoException;
 import com.ejemplo.backenduserapi.repository.ProductoRepository;
+import com.ejemplo.backenduserapi.repository.PerfilVendedorRepository;
+import com.ejemplo.backenduserapi.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -28,6 +30,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class ProductoService {
@@ -42,7 +46,8 @@ public class ProductoService {
     private static final int MAX_IMAGENES_POR_PRODUCTO = 10;
 
     private final ProductoRepository productoRepository;
-
+    private final PerfilVendedorRepository perfilesVendedor;
+    private final UsuarioRepository usuarios;
 
     /** HU 58 - Avisos de stock bajo: se disparan desde la edicion manual. */
     private final AlertaStockService alertas;
@@ -54,9 +59,13 @@ public class ProductoService {
     private final Path carpetaImagenes;
 
     public ProductoService(ProductoRepository productoRepository,
+                           PerfilVendedorRepository perfilesVendedor,
+                           UsuarioRepository usuarios,
                            AlertaStockService alertas,
                            @Value("${app.upload.dir:${user.dir}/uploads}") Path carpetaImagenes) {
         this.productoRepository = productoRepository;
+        this.perfilesVendedor = perfilesVendedor;
+        this.usuarios = usuarios;
         this.alertas = alertas;
         this.carpetaImagenes = carpetaImagenes;
     }
@@ -308,7 +317,7 @@ public class ProductoService {
     @Transactional(readOnly = true)
     public PaginaCatalogoResponse listarDisponiblesPaginado(
             int page, int size, String sort, String categoria,
-            BigDecimal precioMin, BigDecimal precioMax) {
+            BigDecimal precioMin, BigDecimal precioMax, Long vendedorId) {
         Sort orden = switch (sort == null ? "" : sort.trim().toLowerCase(Locale.ROOT)) {
             case "precio_asc" -> Sort.by(Sort.Order.asc("precio"), Sort.Order.asc("id"));
             case "precio_desc" -> Sort.by(Sort.Order.desc("precio"), Sort.Order.asc("id"));
@@ -320,9 +329,25 @@ public class ProductoService {
         String categoriaNormalizada = categoria == null || categoria.isBlank()
                 ? null : categoria.trim();
         Page<Producto> productos = productoRepository.buscarCatalogoPaginado(
-                categoriaNormalizada, precioMin, precioMax,
+                categoriaNormalizada, precioMin, precioMax, vendedorId,
                 PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 50)), orden));
+        completarNombresVendedor(productos.getContent());
         return PaginaCatalogoResponse.desde(productos);
+    }
+
+    /** Completa los nombres comerciales en dos consultas por página. */
+    private void completarNombresVendedor(List<Producto> productos) {
+        List<Long> ids = productos.stream().map(Producto::getVendedorId)
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) return;
+        Map<Long, String> nombres = usuarios.findAllById(ids).stream()
+                .collect(Collectors.toMap(com.ejemplo.backenduserapi.entity.Usuario::getId,
+                        com.ejemplo.backenduserapi.entity.Usuario::getNombre, (a, b) -> a));
+        perfilesVendedor.findByUsuarioIdIn(ids).forEach(perfil -> {
+            if (perfil.getNombreComercial() != null && !perfil.getNombreComercial().isBlank())
+                nombres.put(perfil.getUsuarioId(), perfil.getNombreComercial().trim());
+        });
+        productos.forEach(producto -> producto.setVendedorNombre(nombres.get(producto.getVendedorId())));
     }
 
     // ------------------------------------------------------------------

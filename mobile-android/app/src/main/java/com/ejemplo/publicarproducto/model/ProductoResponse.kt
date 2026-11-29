@@ -16,7 +16,8 @@ data class ProductoResponse(
     val imagenUrl: String?,
     val vendedorId: Long?,
     /** Galería de fotos del producto, con compatibilidad con respuestas antiguas. */
-    val imagenes: List<String>? = null
+    val imagenes: List<String>? = null,
+    val vendedorNombre: String? = null
 )
 
 /** HU 31 - Resultado idempotente de agregar un producto a favoritos. */

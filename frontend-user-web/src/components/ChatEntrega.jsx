@@ -25,16 +25,26 @@ export default function ChatEntrega() {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
   const historial = useRef(null)
+  const cargaActual = useRef(0)
+  const [pedidoCargadoId, setPedidoCargadoId] = useState(null)
 
   const cargar = useCallback(async (inicial = false) => {
+    const idSolicitado = String(idPedido)
+    const numeroCarga = inicial ? ++cargaActual.current : cargaActual.current
     try {
       if (inicial) {
         setCargando(true)
         setError('')
+        setHilo(null)
+        setProductosPedido([])
+        setMensajes([])
+        setTexto('')
+        setPedidoCargadoId(null)
         const [conversacion, resumen] = await Promise.all([
           abrirEntregaPedido(idPedido),
           obtenerResumenEntregaPedido(idPedido),
         ])
+        if (numeroCarga !== cargaActual.current) return
         setHilo(conversacion)
         const productos = await Promise.all((resumen.lineas || []).map(async linea => {
           try {
@@ -44,9 +54,11 @@ export default function ChatEntrega() {
             return { ...linea, nombre: 'Producto del pedido', imagen: null }
           }
         }))
+        if (numeroCarga !== cargaActual.current) return
         setProductosPedido(productos)
       }
       const lista = await listarMensajesEntrega(idPedido)
+      if (numeroCarga !== cargaActual.current) return
       const recibidos = Array.isArray(lista) ? lista : []
       if (inicial) setMensajes(recibidos)
       else setMensajes(actuales => {
@@ -54,14 +66,20 @@ export default function ChatEntrega() {
         recibidos.forEach(mensaje => porId.set(mensaje.id, mensaje))
         return [...porId.values()].sort((a, b) => new Date(a.fecha) - new Date(b.fecha) || Number(a.id) - Number(b.id))
       })
+      if (inicial) setPedidoCargadoId(idSolicitado)
     } catch (err) {
-      if (inicial) setError(mensajeErrorApi(err, 'No se pudo abrir el chat de entrega.'))
+      if (inicial && numeroCarga === cargaActual.current) {
+        setError(mensajeErrorApi(err, 'No se pudo abrir el chat de entrega.'))
+      }
     } finally {
-      if (inicial) setCargando(false)
+      if (inicial && numeroCarga === cargaActual.current) setCargando(false)
     }
   }, [idPedido])
 
-  useEffect(() => { cargar(true) }, [cargar])
+  useEffect(() => {
+    cargar(true)
+    return () => { cargaActual.current += 1 }
+  }, [cargar])
   useEffect(() => {
     if (!hilo) return undefined
     const timer = window.setInterval(() => cargar(false), 3000)
@@ -75,13 +93,16 @@ export default function ChatEntrega() {
     evento.preventDefault()
     const mensaje = texto.trim()
     if (!mensaje || enviando) return
+    const numeroCarga = cargaActual.current
     setEnviando(true)
     setError('')
     try {
       const creado = await enviarMensajeEntrega(idPedido, mensaje)
+      if (numeroCarga !== cargaActual.current) return
       setMensajes(actuales => [...actuales, creado])
       setTexto('')
     } catch (err) {
+      if (numeroCarga !== cargaActual.current) return
       setError(mensajeErrorApi(err, 'No se pudo enviar el mensaje.'))
     } finally {
       setEnviando(false)
@@ -94,7 +115,7 @@ export default function ChatEntrega() {
     ? hilo.nombreVendedor : hilo?.nombreComprador
   const rolOtro = esComprador ? 'Vendedor' : 'Cliente'
 
-  if (cargando) return <section className="tarjeta"><p role="status">Abriendo coordinación de entrega…</p></section>
+  if (cargando || (pedidoCargadoId !== String(idPedido) && !error)) return <section className="tarjeta"><p role="status">Abriendo coordinación de entrega…</p></section>
   if (error && !hilo) return <section className="tarjeta">
     <h2>Chat de entrega</h2>
     <div className="alerta error" role="alert">{error}</div>

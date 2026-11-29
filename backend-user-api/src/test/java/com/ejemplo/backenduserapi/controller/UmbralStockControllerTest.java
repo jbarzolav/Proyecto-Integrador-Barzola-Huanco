@@ -1,6 +1,7 @@
 package com.ejemplo.backenduserapi.controller;
 
 import com.ejemplo.backenduserapi.entity.Producto;
+import com.ejemplo.backenduserapi.entity.UmbralStock;
 import com.ejemplo.backenduserapi.repository.CarritoRepository;
 import com.ejemplo.backenduserapi.repository.DetallePedidoRepository;
 import com.ejemplo.backenduserapi.repository.ItemCarritoRepository;
@@ -17,6 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -255,7 +257,7 @@ class UmbralStockControllerTest extends SesionControllerTest {
     }
 
     @Test
-    void configurarElUmbralConElStockYaBajoNoGeneraAviso() throws Exception {
+    void configurarElUmbralConElStockYaBajoGeneraAvisoInicial() throws Exception {
         // Sin umbral todavia: bajar el stock no dispara ningun aviso.
         editarStock(3);
 
@@ -268,7 +270,28 @@ class UmbralStockControllerTest extends SesionControllerTest {
 
         mockMvc.perform(get("/api/vendedores/me/avisos-stock-bajo").with(comoVendedor(VENDEDOR)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].stockActual").value(3))
+                .andExpect(jsonPath("$[0].umbral").value(5))
+                .andExpect(jsonPath("$[0].stockBajo").value(true));
+    }
+
+    @Test
+    void recuperaAvisoInicialParaUmbralAntiguoConStockBajo() throws Exception {
+        producto.setStock(3);
+        producto = productoRepository.save(producto);
+        UmbralStock umbralAntiguo = new UmbralStock(producto, 5, LocalDateTime.now());
+        umbralAntiguo.setAlertaDisparada(true);
+        umbralStockRepository.save(umbralAntiguo);
+
+        mockMvc.perform(get("/api/vendedores/me/avisos-stock-bajo").with(comoVendedor(VENDEDOR)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].stockActual").value(3));
+
+        mockMvc.perform(get("/api/vendedores/me/avisos-stock-bajo").with(comoVendedor(VENDEDOR)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
     }
 
     @Test

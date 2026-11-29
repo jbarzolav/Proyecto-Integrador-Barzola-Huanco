@@ -36,10 +36,9 @@ import java.util.Optional;
  *    lado no se repite el aviso.
  *  - Una reposicion (de stock bajo a stock por encima del umbral) rearma la
  *    alerta: el siguiente cruce vuelve a avisar.
- *  - Al configurar el umbral con el stock ya por debajo NO se emite aviso
- *    (decision documentada de la HU 58.2.D): el panel muestra el estado
- *    "stock bajo" y la alerta queda armada como ya notificada hasta que
- *    haya una reposicion.
+ *  - Al configurar el umbral con el stock ya por debajo se emite un aviso
+ *    inicial. Editar nuevamente el umbral durante el mismo episodio no
+ *    duplica el aviso; una reposicion rearma la alerta.
  *  - La deteccion vive aqui y se invoca desde los dos unicos puntos que
  *    reducen unidades: la venta (PedidoService) y la edicion manual de stock
  *    (ProductoService).
@@ -80,12 +79,18 @@ public class AlertaStockService {
 
         UmbralStock registro = umbrales.buscarParaActualizar(idProducto)
                 .orElseGet(() -> new UmbralStock(producto, umbral, ahora));
+        boolean avisoYaEmitido = registro.isAlertaDisparada();
         registro.setProducto(producto);
         registro.setUmbral(umbral);
         registro.setFechaActualizacion(ahora);
-        // Sin aviso inmediato: si el stock ya esta por debajo, la alerta queda
-        // armada como ya notificada y solo se rearma con una reposicion.
-        registro.setAlertaDisparada(stock(producto) <= umbral);
+        boolean stockBajo = stock(producto) <= umbral;
+        registro.setAlertaDisparada(stockBajo);
+
+        if (stockBajo && !avisoYaEmitido) {
+            int numero = (registro.getAlertasEmitidas() == null ? 0 : registro.getAlertasEmitidas()) + 1;
+            registro.setAlertasEmitidas(numero);
+            notificaciones.notificarStockBajo(producto, stock(producto), umbral, numero);
+        }
 
         UmbralStock guardado = umbrales.save(registro);
         return respuesta(guardado, producto);
@@ -129,14 +134,9 @@ public class AlertaStockService {
      * existente (tipo STOCK_BAJO) y se completan con el stock y el umbral
      * actuales de cada publicacion.
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public List<AvisoStockBajoResponse> listarAvisos(Usuario vendedor) {
         exigirVendedor(vendedor);
-        List<NotificacionResponse> avisos = notificaciones.listarPorTipo(vendedor, NotificacionService.STOCK_BAJO);
-        if (avisos.isEmpty()) {
-            return List.of();
-        }
-
         Map<Long, Producto> publicaciones = new LinkedHashMap<>();
         for (Producto producto : productos.findByVendedorId(vendedor.getId())) {
             publicaciones.put(producto.getId(), producto);
@@ -145,6 +145,25 @@ public class AlertaStockService {
         for (UmbralStock registro : umbrales.findByVendedorId(vendedor.getId())) {
             porProducto.put(registro.getProducto().getId(), registro);
         }
+
+        // Compatibilidad con umbrales configurados antes de emitir avisos al
+        // guardar: si el stock ya está bajo y nunca hubo aviso, crear el inicial.
+        for (Producto producto : publicaciones.values()) {
+            UmbralStock registro = porProducto.get(producto.getId());
+            if (registro == null || stock(producto) > registro.getUmbral()
+                    || (registro.getAlertasEmitidas() != null && registro.getAlertasEmitidas() > 0)) {
+                continue;
+            }
+            int numero = 1;
+            registro.setAlertasEmitidas(numero);
+            registro.setAlertaDisparada(true);
+            registro.setFechaActualizacion(LocalDateTime.now());
+            umbrales.save(registro);
+            notificaciones.notificarStockBajo(producto, stock(producto), registro.getUmbral(), numero);
+        }
+
+        List<NotificacionResponse> avisos = notificaciones.listarPorTipo(vendedor, NotificacionService.STOCK_BAJO);
+        if (avisos.isEmpty()) return List.of();
 
         List<AvisoStockBajoResponse> respuestas = new ArrayList<>(avisos.size());
         for (NotificacionResponse aviso : avisos) {

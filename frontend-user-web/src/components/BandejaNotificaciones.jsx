@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { listarBandeja, marcarNotificacionLeida, marcarTodasComoLeidas } from '../api/notificaciones.js'
 import { listarConversaciones } from '../api/conversaciones.js'
+import { listarAvisosStockBajo } from '../api/umbralesStock.js'
+import { useSesion } from '../api/sesion.js'
 import {
   obtenerDetallePedido,
   obtenerProducto,
@@ -54,6 +56,7 @@ function rangoFechas(preset) {
 
 export default function BandejaNotificaciones() {
   const navegar = useNavigate()
+  const sesion = useSesion()
   const [tipo, setTipo] = useState('')
   const [estado, setEstado] = useState('')
   const [fecha, setFecha] = useState('')
@@ -72,7 +75,11 @@ export default function BandejaNotificaciones() {
     let vigente = true
     setCargando(true)
     setError('')
-    listarBandeja({ tipo, estado, ...rangoFechas(fecha), page: pagina })
+    const sincronizarAvisosStock = sesion?.rol === 'VENDEDOR'
+      ? listarAvisosStockBajo().catch(() => [])
+      : Promise.resolve()
+    sincronizarAvisosStock
+      .then(() => listarBandeja({ tipo, estado, ...rangoFechas(fecha), page: pagina }))
       .then(async (data) => {
         if (!vigente) return
         setBandeja(data)
@@ -143,7 +150,7 @@ export default function BandejaNotificaciones() {
       .catch((err) => { if (vigente) setError(err?.response?.data?.messages?.[0] || 'No se pudieron cargar las notificaciones.') })
       .finally(() => { if (vigente) setCargando(false) })
     return () => { vigente = false }
-  }, [tipo, estado, fecha, pagina, version])
+  }, [tipo, estado, fecha, pagina, version, sesion?.rol])
 
   // Cambiar un filtro vuelve a la primera página (HU 53).
   function cambiarFiltro(setter) {

@@ -20,6 +20,7 @@ export default function PublicarProducto({ onProductoCreado, onCancelar }) {
   const [errores, setErrores] = useState({})
   const [mensaje, setMensaje] = useState(null)
   const [cargando, setCargando] = useState(false)
+  const [productoPendienteFotos, setProductoPendienteFotos] = useState(null)
 
   // HU02 - Fotos seleccionadas para la publicación (máximo diez).
   const [imagenes, setImagenes] = useState([])
@@ -28,7 +29,7 @@ export default function PublicarProducto({ onProductoCreado, onCancelar }) {
     const errs = validarProducto(datos)
 
     if (errores.imagen && imagenes.length) errs.imagen = errores.imagen
-    if (!imagenes.length) {
+    if (!imagenes.length && !(productoPendienteFotos?.fotosSubidas > 0)) {
       errs.imagen = 'Agrega al menos una foto del producto.'
     }
 
@@ -59,6 +60,7 @@ export default function PublicarProducto({ onProductoCreado, onCancelar }) {
     setErrores({})
     setMensaje(null)
     setImagenes([])
+    setProductoPendienteFotos(null)
     onCancelar?.()
   }
 
@@ -85,18 +87,37 @@ export default function PublicarProducto({ onProductoCreado, onCancelar }) {
       stock: Number(formulario.stock),
     }
 
+    let productoEnProceso = productoPendienteFotos?.producto ?? null
     try {
       setCargando(true)
 
-      // HU01 - Crear producto
-      const creado = await crearProducto(payload)
+      // Si una foto falló luego de crear el producto, reintenta sobre ese
+      // mismo registro para no publicar duplicados.
+      if (!productoEnProceso) {
+        productoEnProceso = await crearProducto(payload)
+        setProductoPendienteFotos({ producto: productoEnProceso, fotosSubidas: 0 })
+      }
 
       // HU02 - Subir el archivo REAL de la imagen (multipart)
-      const productoFinalizado = await subirImagenesProducto(creado.id, imagenes, payload.vendedorId)
+      const productoFinalizado = imagenes.length
+        ? await subirImagenesProducto(
+          productoEnProceso.id,
+          imagenes,
+          payload.vendedorId,
+          (fotoSubida, productoActualizado) => {
+            setImagenes((pendientes) => pendientes.filter((foto) => foto !== fotoSubida))
+            productoEnProceso = productoActualizado
+            setProductoPendienteFotos((pendiente) => ({
+              producto: productoActualizado,
+              fotosSubidas: (pendiente?.fotosSubidas ?? 0) + 1,
+            }))
+          }
+        )
+        : productoEnProceso
 
       setMensaje({
         tipo: 'exito',
-        texto: `¡Producto y imagen registrados correctamente! (ID ${creado.id})`,
+        texto: `¡Producto y fotos registrados correctamente! (ID ${productoFinalizado.id})`,
       })
 
       // HU03 - Ofrece el producto recién creado al formulario de edición
@@ -104,22 +125,29 @@ export default function PublicarProducto({ onProductoCreado, onCancelar }) {
 
       setFormulario(FORM_INICIAL)
       setImagenes([])
+      setProductoPendienteFotos(null)
       setErrores({})
     } catch (error) {
       if (error.response?.data?.messages) {
         setMensaje({
           tipo: 'error',
-          texto: error.response.data.messages.join(' | '),
+          texto: productoEnProceso
+            ? `El producto N.º ${productoEnProceso.id} ya fue creado. No se completó la carga de fotos; vuelve a publicar para reintentar solo las pendientes. ${error.response.data.messages.join(' | ')}`
+            : error.response.data.messages.join(' | '),
         })
       } else if (error.response) {
         setMensaje({
           tipo: 'error',
-          texto: `Error ${error.response.status}: no se pudo registrar el producto.`,
+          texto: productoEnProceso
+            ? `El producto N.º ${productoEnProceso.id} ya fue creado. No se completó la carga de fotos; vuelve a publicar para reintentar solo las pendientes.`
+            : `Error ${error.response.status}: no se pudo registrar el producto.`,
         })
       } else {
         setMensaje({
           tipo: 'error',
-          texto: 'No hay conexión con el backend. Verifica que esté corriendo en el puerto 9000.',
+          texto: productoEnProceso
+            ? `El producto N.º ${productoEnProceso.id} ya fue creado. No se completó la carga de fotos; vuelve a publicar para reintentar solo las pendientes.`
+            : 'No hay conexión con el backend. Verifica que esté corriendo en el puerto 9000.',
         })
       }
     } finally {

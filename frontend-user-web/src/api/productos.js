@@ -72,11 +72,12 @@ export async function subirImagenProducto(idProducto, file, vendedorId) {
 }
 
 // HU 02 - Envía la galería en una sola petición al endpoint multipart.
-export async function subirImagenesProducto(idProducto, files, vendedorId) {
+export async function subirImagenesProducto(idProducto, files, vendedorId, onFotoSubida) {
   const formData = new FormData()
   for (const file of files) formData.append('file', file)
   formData.append('vendedorId', String(vendedorId))
   const { data } = await apiArchivos.post('/' + idProducto + '/imagenes', formData)
+  files.forEach((file) => onFotoSubida?.(file, data))
   return data
 }
 // HU 03 - PUT /api/productos/{id}?vendedorId=1

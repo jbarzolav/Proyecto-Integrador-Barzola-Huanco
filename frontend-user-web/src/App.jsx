@@ -97,17 +97,19 @@ export default function App() {
     const [avisoSesion, setAvisoSesion] = useState('')
     const [cerrandoSesion, setCerrandoSesion] = useState(false)
     const [menuMovilAbierto, setMenuMovilAbierto] = useState(false)
+    const [menuLateralColapsado, setMenuLateralColapsado] = useState(true)
+    const [vistaMovil, setVistaMovil] = useState(() => window.matchMedia('(max-width: 900px)').matches)
     const [anchoNavegacion, setAnchoNavegacion] = useState(() => {
         try {
             const guardado = Number(window.localStorage.getItem('pulgatec-ancho-navegacion'))
-            return guardado >= 190 && guardado <= 360 ? guardado : 224
+            return guardado >= 190 && guardado <= 300 ? guardado : 224
         } catch {
             return 224
         }
     })
 
     function redimensionarNavegacion(ancho) {
-        const siguiente = Math.min(360, Math.max(190, ancho))
+        const siguiente = Math.min(300, Math.max(190, ancho))
         setAnchoNavegacion(siguiente)
         try { window.localStorage.setItem('pulgatec-ancho-navegacion', String(siguiente)) } catch { /* Preferencia solo local. */ }
     }
@@ -115,6 +117,14 @@ export default function App() {
     const puedeConsultar = ['CLIENTE', 'VENDEDOR'].includes(sesion?.rol)
     const tokenNotificaciones = sesion?.token
     const [tokenConAvisosPendientes, setTokenConAvisosPendientes] = useState(null)
+
+    useEffect(() => {
+        const consulta = window.matchMedia('(max-width: 900px)')
+        const actualizarVista = (evento) => setVistaMovil(evento.matches)
+        setVistaMovil(consulta.matches)
+        consulta.addEventListener('change', actualizarVista)
+        return () => consulta.removeEventListener('change', actualizarVista)
+    }, [])
 
     useEffect(() => {
         setTokenConAvisosPendientes(null)
@@ -298,7 +308,7 @@ export default function App() {
     return (
         <HashRouter>
             <DesplazarAlAncla />
-            <main className="contenedor" style={{ '--ancho-navegacion': `${anchoNavegacion}px` }}>
+            <main className={`contenedor${menuLateralColapsado ? ' menu-lateral-colapsado' : ''}`} style={{ '--ancho-navegacion': `${anchoNavegacion}px` }}>
                 {/* ===== Header: 3 accesos principales + acciones ===== */}
                 <header className="app-header">
                     <Link className="app-marca" to="/" aria-label="PulgaTec, inicio">
@@ -306,7 +316,12 @@ export default function App() {
                     </Link>
 
                     <nav id="navegacion-principal" className={`nav-principal${menuMovilAbierto ? ' menu-movil-abierto' : ''}`} aria-label="Navegación principal"
-                        onClick={evento => { if (evento.target.closest('a')) setMenuMovilAbierto(false) }}>
+                        onClick={evento => {
+                            if (evento.target.closest('a')) {
+                                setMenuMovilAbierto(false)
+                                setMenuLateralColapsado(true)
+                            }
+                        }}>
                         <NavLink to="/" end>Inicio</NavLink>
                         {puedePublicar && <NavLink to="/mis-publicaciones">Mis Publicaciones</NavLink>}
                         {!sesion && <NavLink to="/login">Iniciar sesión</NavLink>}
@@ -337,7 +352,33 @@ export default function App() {
                             onClick={cerrarSesion}>{cerrandoSesion ? 'Cerrando sesión...' : 'Cerrar sesión'}</button>
                     </div>}
 
+                    <button className="btn-menu-movil" type="button" aria-controls="navegacion-principal"
+                        aria-expanded={vistaMovil ? menuMovilAbierto : !menuLateralColapsado}
+                        aria-label={vistaMovil
+                            ? (menuMovilAbierto ? 'Cerrar menú' : 'Abrir menú')
+                            : (menuLateralColapsado ? 'Abrir menú lateral' : 'Cerrar menú lateral')}
+                        onClick={() => {
+                            if (vistaMovil) {
+                                setMenuMovilAbierto(abierto => !abierto)
+                            } else {
+                                setMenuLateralColapsado(colapsado => !colapsado)
+                            }
+                        }}>
+                        <span aria-hidden="true">{vistaMovil && menuMovilAbierto ? '×' : '☰'}</span>
+                        <span>{menuMovilAbierto ? 'Cerrar menú' : 'Menú'}</span>
+                    </button>
+
                     <div className="app-acciones">
+                        {puedeConsultar && <NavLink className="app-acceso-rapido" to="/consultas" aria-label="Consultas">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.5 8.9 8.9 0 0 1-4-.9L3 21l1.9-4.2A8 8 0 1 1 21 11.5Z" /><path d="M8 11h8M8 14h5" /></svg>
+                            <span>Consultas</span>
+                            {pendientesConsulta.length > 0 && <span className="app-acceso-pendiente" aria-label="Mensajes sin leer" />}
+                        </NavLink>}
+                        {sesion && <NavLink className="app-acceso-rapido" to="/notificaciones" aria-label="Notificaciones">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" /></svg>
+                            <span>Notificaciones</span>
+                            {tokenNotificaciones && tokenConAvisosPendientes === tokenNotificaciones && <span className="app-acceso-pendiente" aria-label="Avisos sin leer" />}
+                        </NavLink>}
                         {/* Carrito como panel lateral (sin cambiar de página) */}
                         {puedeComprar && <button
                             type="button"
@@ -358,20 +399,18 @@ export default function App() {
                             + Publicar
                         </button>}
                     </div>
-                    <button className="btn-menu-movil" type="button" aria-controls="navegacion-principal"
-                        aria-expanded={menuMovilAbierto} onClick={() => setMenuMovilAbierto(abierto => !abierto)}>
-                        <span aria-hidden="true">{menuMovilAbierto ? '×' : '☰'}</span>
-                        <span>{menuMovilAbierto ? 'Cerrar menú' : 'Menú'}</span>
-                    </button>
                     <ManijaRedimension
                         lado="derecho"
                         ancho={anchoNavegacion}
                         minimo={190}
-                        maximo={360}
+                        maximo={300}
                         etiqueta="Cambiar ancho del menú lateral"
                         onRedimensionar={redimensionarNavegacion}
                     />
                 </header>
+
+                {!vistaMovil && !menuLateralColapsado && <button className="menu-lateral-backdrop"
+                    type="button" aria-label="Cerrar menú" onClick={() => setMenuLateralColapsado(true)} />}
 
                 {avisoSesion && <div className="alerta error" role="alert">{avisoSesion}
                     <button type="button" className="btn-secundario" onClick={() => setAvisoSesion('')}>Cerrar aviso</button>
@@ -483,7 +522,10 @@ export default function App() {
                                 onCancelar={cerrarModal}
                             />
                         ) : (
-                            <PublicarProducto onProductoCreado={handleProductoCreado} />
+                            <PublicarProducto
+                                onProductoCreado={handleProductoCreado}
+                                onCancelar={cerrarModal}
+                            />
                         )}
                     </ProductoModal>
                 )}

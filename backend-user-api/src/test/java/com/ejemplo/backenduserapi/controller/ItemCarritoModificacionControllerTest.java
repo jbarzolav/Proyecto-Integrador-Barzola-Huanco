@@ -156,6 +156,6 @@ class ItemCarritoModificacionControllerTest extends SesionControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Item de carrito no encontrado"))
-                .andExpect(jsonPath("$.messages[0]").value("Ítem de carrito no encontrado con id 99999"));
+                .andExpect(jsonPath("$.messages[0]").value("No encontramos este producto en tu carrito."));
     }
 }

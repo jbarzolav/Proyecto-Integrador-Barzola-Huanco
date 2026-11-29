@@ -15,10 +15,12 @@ import java.util.List;
 @Transactional
 public class EntregaService {
     @PersistenceContext protected EntityManager em;
+    private final NotificacionService notificaciones;
+    public EntregaService(NotificacionService notificaciones) { this.notificaciones=notificaciones; }
     public record Hilo(Long idPedido, String codigoPedido, Long compradorId, Long vendedorId,
             String nombreComprador, String nombreVendedor) {}
     public record ResumenChat(Long idPedido, String codigoPedido, String nombreContacto, String estadoPago,
-            String metodoPago, java.math.BigDecimal total, List<String> productos,
+            String metodoPago, java.math.BigDecimal total, java.time.LocalDateTime fechaPedido, List<String> productos,
             String ultimoMensaje, Instant fechaUltimoMensaje, boolean mensajePropio) {}
     protected Pedido participante(Long id, Usuario u) {
         Pedido p=em.find(Pedido.class,id);
@@ -91,7 +93,7 @@ public class EntregaService {
                 .filter(d -> compraPropia || u.getId().equals(d.getProducto().getVendedorId()))
                 .map(DetallePedido::getSubtotal).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
         return new ResumenChat(p.getId(),p.getCodigoPedido(),nombreVisible(contacto),p.getEstadoPago(),p.getMetodoPago(),total,
-                productos,ultimo == null ? null : ultimo.getTexto(),ultimo == null ? null : ultimo.getFecha(),
+                p.getFecha(),productos,ultimo == null ? null : ultimo.getTexto(),ultimo == null ? null : ultimo.getFecha(),
                 ultimo != null && u.getId().equals(ultimo.getAutorId()));
     }
     private String nombreVisible(Usuario usuario) {
@@ -104,8 +106,14 @@ public class EntregaService {
         return em.createQuery("from MensajeEntrega m where m.pedido.id=:id order by m.id",MensajeEntrega.class).setParameter("id",id).getResultList();
     }
     public MensajeEntrega enviar(Long id, Usuario u,String texto) {
-        abrir(id,u);
+        var hilo=abrir(id,u);
         if(texto==null || texto.isBlank() || texto.trim().length()>2000) throw new ResponseStatusException(BAD_REQUEST,"Escribe de 1 a 2000 caracteres");
-        var mensaje=new MensajeEntrega(em.getReference(Pedido.class,id),u.getId(),texto.trim()); em.persist(mensaje); return mensaje;
+        var mensaje=new MensajeEntrega(em.getReference(Pedido.class,id),u.getId(),texto.trim()); em.persist(mensaje);
+        Long destinatarioId=u.getId().equals(hilo.compradorId()) ? hilo.vendedorId() : hilo.compradorId();
+        if (destinatarioId != null) {
+            notificaciones.notificarEncuentro(mensaje, destinatarioId, u.getId(), nombreVisible(u));
+            notificaciones.notificarEncuentro(mensaje, u.getId(), u.getId(), nombreVisible(u));
+        }
+        return mensaje;
     }
 }

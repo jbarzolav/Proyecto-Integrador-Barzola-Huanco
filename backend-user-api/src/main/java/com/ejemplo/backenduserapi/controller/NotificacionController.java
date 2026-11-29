@@ -6,6 +6,7 @@ import com.ejemplo.backenduserapi.dto.NotificacionResponse;
 import com.ejemplo.backenduserapi.dto.NotificacionesLeidasResponse;
 import com.ejemplo.backenduserapi.entity.Usuario;
 import com.ejemplo.backenduserapi.service.NotificacionService;
+import com.ejemplo.backenduserapi.service.EncuentrosNotificacionService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,9 +24,12 @@ import java.util.List;
 public class NotificacionController {
 
     private final NotificacionService notificaciones;
+    private final EncuentrosNotificacionService encuentros;
 
-    public NotificacionController(NotificacionService notificaciones) {
+    public NotificacionController(NotificacionService notificaciones,
+                                  EncuentrosNotificacionService encuentros) {
         this.notificaciones = notificaciones;
+        this.encuentros = encuentros;
     }
 
     @GetMapping
@@ -37,7 +41,8 @@ public class NotificacionController {
      * HU 53 - Bandeja unificada de mensajes y pedidos con filtros combinables,
      * paginación y contador de pendientes de toda la bandeja.
      *
-     * Parámetros: tipo (CAMBIO_ESTADO_PEDIDO | NUEVA_COMPRA | NUEVO_MENSAJE),
+     * Parámetros: tipo (categorías COMPRA | CONSULTA | ENCUENTRO | STOCK,
+     * o tipos individuales CAMBIO_ESTADO_PEDIDO | NUEVA_COMPRA | NUEVO_MENSAJE | NUEVO_ENCUENTRO | STOCK_BAJO),
      * estado (PENDIENTE | LEIDA), desde y hasta (AAAA-MM-DD o AAAA-MM-DDTHH:MM),
      * page (por defecto 0) y size (por defecto 20, máximo 50).
      */
@@ -49,7 +54,12 @@ public class NotificacionController {
             @RequestParam(required = false) String hasta,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return notificaciones.bandeja(usuario(request), tipo, estado, desde, hasta, page, size);
+        Usuario usuario = usuario(request);
+        if (usuario != null && (tipo == null || tipo.isBlank() || "ENCUENTRO".equals(tipo)
+                || NotificacionService.NUEVO_ENCUENTRO.equals(tipo))) {
+            encuentros.cargarUltimosMensajes(usuario);
+        }
+        return notificaciones.bandeja(usuario, tipo, estado, desde, hasta, page, size);
     }
 
     /** HU 54 - Marca una notificación propia como leída (idempotente). */

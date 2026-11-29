@@ -89,8 +89,10 @@ export default function ChatEntrega() {
   }
 
   const volver = sesion?.rol === 'VENDEDOR' ? `/pedidos-recibidos/${idPedido}` : `/pedidos/${idPedido}`
-  const nombreOtro = hilo && String(sesion?.id) === String(hilo.compradorId)
+  const esComprador = hilo && String(sesion?.id) === String(hilo.compradorId)
+  const nombreOtro = esComprador
     ? hilo.nombreVendedor : hilo?.nombreComprador
+  const rolOtro = esComprador ? 'Vendedor' : 'Cliente'
 
   if (cargando) return <section className="tarjeta"><p role="status">Abriendo coordinación de entrega…</p></section>
   if (error && !hilo) return <section className="tarjeta">
@@ -103,8 +105,9 @@ export default function ChatEntrega() {
     <header className="chat-entrega-cabecera">
       <div><p className="chat-entrega-etiqueta">Coordinación de entrega</p><h2>Pedido N.º {numeroPedidoVisible(idPedido)}</h2>
         <p className="chat-entrega-contacto"><span className="chat-entrega-contacto-icono" aria-hidden="true">{(nombreOtro || 'P').trim().charAt(0).toUpperCase()}</span>
-          <span><small>Conversación con</small><strong>{nombreOtro || 'el otro participante del pedido'}</strong></span>
-          <span className="chat-entrega-en-linea"><i aria-hidden="true" /> Chat del pedido</span>
+          <span className="chat-entrega-contacto-datos"><small>Estás coordinando con</small><strong>{nombreOtro || 'el otro participante del pedido'}</strong>
+            <span className="chat-entrega-rol">{rolOtro}</span></span>
+          <span className="chat-entrega-identificador">Pedido N.º {numeroPedidoVisible(idPedido)}</span>
         </p>
       </div>
       <div className="chat-entrega-navegacion">

@@ -40,10 +40,49 @@ class PanelUserCreationForm(UserCreationForm):
         return email
 
 
+class AccesoCuentaFilter(admin.SimpleListFilter):
+    parameter_name = ""
+    field_name = ""
+    etiqueta_si = "Sí"
+    etiqueta_no = "No"
+
+    def lookups(self, request, model_admin):
+        return (("si", self.etiqueta_si), ("no", self.etiqueta_no))
+
+    def queryset(self, request, queryset):
+        if self.value() == "si":
+            return queryset.filter(**{self.field_name: True})
+        if self.value() == "no":
+            return queryset.filter(**{self.field_name: False})
+        return queryset
+
+
+class AccesoPanelFilter(AccesoCuentaFilter):
+    title = "Acceso al panel"
+    parameter_name = "acceso_panel"
+    field_name = "is_staff"
+
+
+class AccesoCompletoFilter(AccesoCuentaFilter):
+    title = "Acceso completo"
+    parameter_name = "acceso_completo"
+    field_name = "is_superuser"
+
+
+class EstadoCuentaPanelFilter(AccesoCuentaFilter):
+    title = "Estado de la cuenta"
+    parameter_name = "estado_cuenta"
+    field_name = "is_active"
+    etiqueta_si = "Activa"
+    etiqueta_no = "Inactiva"
+
+
 class PanelUserAdmin(UserAdmin):
+    # Evita mostrar el selector de acciones masivas cuando la única acción disponible es borrar.
+    actions = None
     add_form = PanelUserCreationForm
     list_display = ("username", "email", "is_staff", "is_superuser", "is_active")
-    list_filter = ("is_staff", "is_superuser", "is_active")
+    list_filter = (AccesoPanelFilter, AccesoCompletoFilter, EstadoCuentaPanelFilter)
     search_fields = ("username", "email", "first_name", "last_name")
     ordering = ("username",)
     fieldsets = (
@@ -135,6 +174,8 @@ class GrupoPanelForm(forms.ModelForm):
 
 
 class GrupoPanelAdmin(admin.ModelAdmin):
+    # La gestión de grupos se realiza desde sus formularios, no con borrado masivo.
+    actions = None
     form = GrupoPanelForm
     list_display = ("name", "cantidad_permisos")
     search_fields = ("name",)
@@ -142,6 +183,53 @@ class GrupoPanelAdmin(admin.ModelAdmin):
         "fields": ("name", "permissions"),
         "description": "Crea grupos para dar acceso limitado a integrantes del panel. Luego asigna el grupo en Cuentas del panel.",
     }),)
+
+    def delete_view(self, request, object_id, extra_context=None):
+        grupo = self.get_object(request, object_id)
+        if grupo is not None:
+            campo_permisos = PermisoGrupoField(queryset=Permission.objects.none(), required=False)
+            permisos = grupo.permissions.select_related("content_type").order_by(
+                "content_type__model", "codename"
+            )
+            cuentas = grupo.user_set.order_by("username")
+            extra_context = {
+                **(extra_context or {}),
+                "permisos_asignados": [
+                    campo_permisos.label_from_instance(permiso) for permiso in permisos
+                ],
+                "cuentas_asignadas": [
+                    {
+                        "usuario": cuenta.username,
+                        "nombre": " ".join(
+                            parte for parte in (cuenta.first_name, cuenta.last_name) if parte
+                        ) or cuenta.username,
+                        "correo": cuenta.email,
+                    }
+                    for cuenta in cuentas
+                ],
+            }
+        return super().delete_view(request, object_id, extra_context=extra_context)
+
+    def get_list_display(self, request):
+        @admin.display(description="Acciones")
+        def acciones(grupo):
+            enlaces = []
+            if self.has_change_permission(request, grupo):
+                enlaces.append(format_html(
+                    '<a class="admin-table-action" href="{}">Editar</a>',
+                    reverse("admin:auth_group_change", args=[grupo.pk]),
+                ))
+            if self.has_delete_permission(request, grupo):
+                enlaces.append(format_html(
+                    '<a class="admin-table-action admin-table-action--danger" href="{}">Eliminar</a>',
+                    reverse("admin:auth_group_delete", args=[grupo.pk]),
+                ))
+            return format_html(
+                '<div class="admin-table-actions">{}</div>',
+                format_html_join("", "{}", ((enlace,) for enlace in enlaces)),
+            )
+
+        return (*self.list_display, acciones)
 
     @admin.display(description="Permisos")
     def cantidad_permisos(self, grupo):

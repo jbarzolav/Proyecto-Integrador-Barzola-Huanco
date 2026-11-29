@@ -3,7 +3,10 @@ package com.ejemplo.backenduserapi.service;
 import com.ejemplo.backenduserapi.dto.ProductoResumenResponse;
 import com.ejemplo.backenduserapi.entity.Producto;
 import com.ejemplo.backenduserapi.repository.ProductoRepository;
+import com.ejemplo.backenduserapi.repository.PerfilVendedorRepository;
+import com.ejemplo.backenduserapi.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -15,6 +18,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -29,8 +35,20 @@ class RecomendacionServiceTest {
     @Mock
     private ProductoRepository productoRepository;
 
+    @Mock
+    private PerfilVendedorRepository perfilesVendedor;
+
+    @Mock
+    private UsuarioRepository usuarios;
+
     @InjectMocks
     private RecomendacionService recomendacionService;
+
+    @BeforeEach
+    void prepararNombresDeVendedor() {
+        lenient().when(usuarios.findAllById(any())).thenReturn(List.of());
+        lenient().when(perfilesVendedor.findByUsuarioIdIn(anyCollection())).thenReturn(List.of());
+    }
 
     // ============================================================
     // AUXILIARES

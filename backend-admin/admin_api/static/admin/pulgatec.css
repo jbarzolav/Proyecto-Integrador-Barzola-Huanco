@@ -160,6 +160,160 @@ html[data-theme="dark"] {
     color: #a52a22;
 }
 
+body.model-group #changelist .results .field-acciones {
+    min-width: 13rem;
+}
+
+body.model-group .admin-table-actions {
+    flex-direction: row;
+}
+
+body.model-group .admin-table-action {
+    width: auto;
+    flex: 1 1 5rem;
+}
+
+.group-delete-card {
+    max-width: 760px;
+}
+
+.group-delete-card h2 {
+    margin: 0 0 10px;
+    font-size: clamp(1.4rem, 2vw, 1.8rem);
+}
+
+.group-delete-section-title,
+.group-delete-impact h3 {
+    margin: 22px 0 10px;
+    font-size: 1.05rem;
+}
+
+.group-delete-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+}
+
+.group-delete-summary > div {
+    min-width: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--pulgatec-border);
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--pulgatec-surface), var(--selected-row) 45%);
+}
+
+.group-delete-summary dt {
+    color: var(--pulgatec-muted);
+    font-size: .9rem;
+}
+
+.group-delete-summary dd {
+    margin: 5px 0 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.group-delete-details {
+    display: grid;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+.group-delete-details h3 {
+    margin: 12px 0 0;
+    font-size: 1rem;
+}
+
+.group-delete-details ul {
+    display: grid;
+    gap: 7px;
+    margin: 0;
+    padding-left: 22px;
+}
+
+.group-delete-details > p {
+    margin: 0;
+    color: var(--pulgatec-muted);
+}
+
+.group-delete-accounts li {
+    display: grid;
+    gap: 2px;
+}
+
+.group-delete-accounts span {
+    color: var(--pulgatec-muted);
+    font-size: .9rem;
+    overflow-wrap: anywhere;
+}
+
+.group-delete-impact {
+    margin-top: 18px;
+    padding: 2px 16px 14px;
+    border-inline-start: 4px solid #c43a32;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--pulgatec-surface), #c43a32 7%);
+}
+
+.group-delete-impact h3 {
+    margin-top: 12px;
+}
+
+.group-delete-impact p {
+    margin: 0;
+    line-height: 1.6;
+}
+
+.group-delete-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.group-delete-form .button {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 17px;
+    border-radius: 7px;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.group-delete-submit {
+    border: 1px solid #a51d1d;
+    background: #b42323;
+    color: #fff;
+}
+
+.group-delete-submit:hover {
+    background: #941b1b;
+}
+
+.group-delete-form .button-secondary {
+    border: 1px solid var(--pulgatec-border);
+    background: transparent;
+    color: var(--body-fg);
+}
+
+@media (max-width: 600px) {
+    .group-delete-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .group-delete-form {
+        flex-direction: column;
+    }
+
+    .group-delete-form .button {
+        box-sizing: border-box;
+        width: 100%;
+    }
+}
+
 #changelist .results tbody tr:hover {
     background: var(--selected-row);
 }

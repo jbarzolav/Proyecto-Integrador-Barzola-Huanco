@@ -83,7 +83,7 @@ class ProductoDetalleControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Producto no encontrado"))
-                .andExpect(jsonPath("$.messages[0]").value("Producto no encontrado con id 99999"));
+                .andExpect(jsonPath("$.messages[0]").value("No encontramos esta publicación."));
     }
 
     // 3. Producto RETIRADO → 200 con su estado: es baja lógica (HU 04), sigue en la BD

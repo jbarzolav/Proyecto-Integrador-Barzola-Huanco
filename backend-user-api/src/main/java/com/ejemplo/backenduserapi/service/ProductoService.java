@@ -344,8 +344,9 @@ public class ProductoService {
                 .filter(java.util.Objects::nonNull).distinct().toList();
         if (ids.isEmpty()) return;
         Map<Long, String> nombres = usuarios.findAllById(ids).stream()
+                .filter(usuario -> usuario.getNombre() != null && !usuario.getNombre().isBlank())
                 .collect(Collectors.toMap(com.ejemplo.backenduserapi.entity.Usuario::getId,
-                        com.ejemplo.backenduserapi.entity.Usuario::getNombre, (a, b) -> a));
+                        usuario -> usuario.getNombre().trim(), (a, b) -> a));
         perfilesVendedor.findByUsuarioIdIn(ids).forEach(perfil -> {
             if (perfil.getNombreComercial() != null && !perfil.getNombreComercial().isBlank())
                 nombres.put(perfil.getUsuarioId(), perfil.getNombreComercial().trim());

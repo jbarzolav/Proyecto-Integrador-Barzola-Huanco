@@ -13,16 +13,16 @@ import { fechaHoraPedidoVisible, resumenNotificacionVisible } from '../utils/for
 
 /** HU 53 - Bandeja unificada de avisos con filtros combinables y paginación. */
 const OPCIONES_TIPO = [
-  { valor: '', etiqueta: 'Todos los tipos' },
-  { valor: 'NUEVO_MENSAJE', etiqueta: 'Mensajes' },
-  { valor: 'CAMBIO_ESTADO_PEDIDO', etiqueta: 'Cambios de estado' },
-  { valor: 'NUEVA_COMPRA', etiqueta: 'Nuevas compras' },
-  // HU 58 - Avisos de stock bajo de las publicaciones del vendedor.
-  { valor: 'STOCK_BAJO', etiqueta: 'Stock bajo' },
+  { valor: '', etiqueta: 'Todas las categorías' },
+  { valor: 'COMPRA', etiqueta: 'Compras' },
+  { valor: 'CONSULTA', etiqueta: 'Consultas' },
+  { valor: 'ENCUENTRO', etiqueta: 'Coordinación' },
+  { valor: 'STOCK', etiqueta: 'Stock' },
 ]
 
 const ACCIONES_POR_TIPO = {
   NUEVO_MENSAJE: 'Abrir conversación',
+  NUEVO_ENCUENTRO: 'Ver coordinación',
   CAMBIO_ESTADO_PEDIDO: 'Ver compra',
   NUEVA_COMPRA: 'Ver compra',
   STOCK_BAJO: 'Ver producto',
@@ -212,7 +212,7 @@ export default function BandejaNotificaciones() {
     </div>
 
     <div className="bandeja-filtros" role="group" aria-label="Filtrar notificaciones">
-      <label>Tipo
+      <label>Categoría
         <select value={tipo} onChange={cambiarFiltro(setTipo)}>
           {OPCIONES_TIPO.map((opcion) => <option key={opcion.valor} value={opcion.valor}>{opcion.etiqueta}</option>)}
         </select>
@@ -257,6 +257,7 @@ export default function BandejaNotificaciones() {
           </div>}
           <div className="bandeja-aviso-meta">
             {aviso.estado === 'PENDIENTE' && <span className="bandeja-estado">Sin leer</span>}
+            {aviso.estado === 'LEIDA' && <span className="bandeja-estado bandeja-estado-leida">Leída</span>}
             <span>{fechaHoraPedidoVisible(aviso.fecha)}</span>
           </div>
         </div>

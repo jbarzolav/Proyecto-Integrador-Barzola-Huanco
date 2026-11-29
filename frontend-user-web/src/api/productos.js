@@ -68,12 +68,20 @@ export async function crearProducto(producto) {
 
 // HU 02 - POST /api/productos/{id}/imagenes (multipart/form-data con el archivo real)
 export async function subirImagenProducto(idProducto, file, vendedorId) {
-  const formData = new FormData()
-  formData.append('file', file)
-  formData.append('vendedorId', String(vendedorId))
+  return subirImagenesProducto(idProducto, [file], vendedorId)
+}
 
-  const { data } = await apiArchivos.post(`/${idProducto}/imagenes`, formData)
-  return data
+// HU 02 - Sube las fotos en secuencia para mantener compatibilidad con el endpoint actual.
+export async function subirImagenesProducto(idProducto, files, vendedorId) {
+  let producto
+  for (const file of files) {
+    const formData = new FormData()
+    formData.append('file', file)
+    formData.append('vendedorId', String(vendedorId))
+    const { data } = await apiArchivos.post(`/${idProducto}/imagenes`, formData)
+    producto = data
+  }
+  return producto
 }
 
 // HU 03 - PUT /api/productos/{id}?vendedorId=1

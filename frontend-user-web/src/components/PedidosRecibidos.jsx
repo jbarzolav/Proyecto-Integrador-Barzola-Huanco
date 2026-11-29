@@ -5,7 +5,16 @@ import { actualizarEstadoPedido, listarPedidosRecibidos } from '../api/pedidosVe
 import { estadoPedidoVisible, fechaHoraPedidoVisible, numeroPedidoVisible } from '../utils/formatoPedidos.js'
 
 const PEDIDOS_POR_PAGINA = 12
-const FILTROS_INICIALES = { estado: '', desde: '', hasta: '', productoId: '' }
+const FILTROS_INICIALES = { estado: '', periodo: '', productoId: '' }
+
+function fechaInicioPeriodo(periodo) {
+  if (!periodo) return ''
+  const fecha = new Date()
+  fecha.setDate(fecha.getDate() - Number(periodo) + 1)
+  const mes = String(fecha.getMonth() + 1).padStart(2, '0')
+  const dia = String(fecha.getDate()).padStart(2, '0')
+  return `${fecha.getFullYear()}-${mes}-${dia}`
+}
 
 /** HU 48 - Pedidos recibidos por el vendedor. HU 49 - Actualización del estado. */
 export default function PedidosRecibidos() {
@@ -57,12 +66,10 @@ export default function PedidosRecibidos() {
 
   function aplicarFiltros(evento) {
     evento.preventDefault()
-    if (criterios.desde && criterios.hasta && criterios.desde > criterios.hasta) {
-      setError('La fecha inicial no puede ser posterior a la fecha final.')
-      return
-    }
     setError('')
-    setAplicados(criterios)
+    const { periodo, ...filtros } = criterios
+    if (periodo) filtros.desde = fechaInicioPeriodo(periodo)
+    setAplicados(filtros)
     setPagina(0)
   }
 
@@ -80,6 +87,7 @@ export default function PedidosRecibidos() {
 
   const termino = numero.trim()
   const resultados = pedidos.filter(pedido => numeroPedidoVisible(pedido.idPedido).includes(termino))
+  const filtrosActivos = [termino, criterios.estado, criterios.productoId, criterios.periodo].filter(Boolean).length
   const indiceDestino = resultados.findIndex(pedido => hash === `#pedido-${pedido.idPedido}`)
   const paginaActual = pagina ?? Math.max(0, Math.floor(indiceDestino / PEDIDOS_POR_PAGINA))
   const totalPaginas = Math.ceil(resultados.length / PEDIDOS_POR_PAGINA)
@@ -117,35 +125,45 @@ export default function PedidosRecibidos() {
       <h2>Pedidos recibidos</h2>
       <Link className="btn-secundario" to="/notificaciones">Ver notificaciones</Link>
     </header>
-    <form className="filtros-pedidos" onSubmit={aplicarFiltros}>
-      <label className="campo">N.º de pedido
-        <input type="search" inputMode="numeric" placeholder="Ej. 000006" value={numero}
-          onChange={(e) => { setNumero(e.target.value); setPagina(0) }} />
-      </label>
-      <label className="campo">Estado
-        <select value={criterios.estado} onChange={(e) => setCriterios({ ...criterios, estado: e.target.value })}>
-          <option value="">Todos</option><option value="REGISTRADO">Registrado</option>
-          <option value="EN_PROCESO">En proceso</option><option value="ENTREGADO">Entregado</option>
-          <option value="CANCELADO">Cancelado</option>
-        </select>
-      </label>
-      <label className="campo">Producto
-        <select value={criterios.productoId} onChange={(e) => setCriterios({ ...criterios, productoId: e.target.value })}>
-          <option value="">Todos</option>
-          {productos.map((producto) => <option value={producto.idProducto} key={producto.idProducto}>{producto.nombreProducto}</option>)}
-        </select>
-      </label>
-      <details className="compras-filtros-adicionales">
-        <summary>Más filtros</summary>
-        <div className="compras-filtros-campos">
-          <label className="campo">Desde<input type="date" value={criterios.desde} onChange={(e) => setCriterios({ ...criterios, desde: e.target.value })} /></label>
-          <label className="campo">Hasta<input type="date" value={criterios.hasta} onChange={(e) => setCriterios({ ...criterios, hasta: e.target.value })} /></label>
+    <form className="filtros-pedidos pedidos-recibidos-filtros" onSubmit={aplicarFiltros}>
+      <details className="pedidos-filtros-control">
+        <summary className="pedidos-filtros-toggle">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4" /><circle cx="8" cy="6" r="2" /><circle cx="15" cy="12" r="2" /><circle cx="12" cy="18" r="2" /></svg><span>Filtros</span>
+          {filtrosActivos > 0 && <span className="pedidos-filtros-cuenta">{filtrosActivos}</span>}
+          <span className="pedidos-filtros-flecha" aria-hidden="true">⌄</span>
+        </summary>
+        <div className="pedidos-filtros-panel">
+          <label className="campo">N.º de pedido
+            <input type="search" inputMode="numeric" placeholder="Ej. 000006" value={numero}
+              onChange={(e) => { setNumero(e.target.value); setPagina(0) }} />
+          </label>
+          <label className="campo">Estado
+            <select value={criterios.estado} onChange={(e) => setCriterios({ ...criterios, estado: e.target.value })}>
+              <option value="">Todos</option><option value="REGISTRADO">Registrado</option>
+              <option value="EN_PROCESO">En proceso</option><option value="ENTREGADO">Entregado</option>
+              <option value="CANCELADO">Cancelado</option>
+            </select>
+          </label>
+          <label className="campo">Producto
+            <select value={criterios.productoId} onChange={(e) => setCriterios({ ...criterios, productoId: e.target.value })}>
+              <option value="">Todos</option>
+              {productos.map((producto) => <option value={producto.idProducto} key={producto.idProducto}>{producto.nombreProducto}</option>)}
+            </select>
+          </label>
+          <label className="campo">Período
+            <select value={criterios.periodo} onChange={(e) => setCriterios({ ...criterios, periodo: e.target.value })}>
+              <option value="">Todo el tiempo</option>
+              <option value="7">Última semana</option>
+              <option value="30">Último mes</option>
+              <option value="365">Último año</option>
+            </select>
+          </label>
+          <div className="pedidos-filtros-acciones">
+            <button className="btn-secundario" type="button" onClick={limpiarFiltros}>Limpiar</button>
+            <button className="btn-primario" type="submit">Aplicar filtros</button>
+          </div>
         </div>
       </details>
-      <div className="pedidos-recibidos-acciones">
-        <button className="btn-secundario" type="button" onClick={limpiarFiltros}>Limpiar</button>
-        <button className="btn-primario" type="submit">Aplicar filtros</button>
-      </div>
     </form>
     {error && <div className="alerta error" role="alert">{error}</div>}
     {mensaje && <div className="alerta" role="status">{mensaje}</div>}

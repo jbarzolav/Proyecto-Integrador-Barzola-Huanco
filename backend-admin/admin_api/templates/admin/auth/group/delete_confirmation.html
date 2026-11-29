@@ -1,0 +1,52 @@
+{% extends "admin/delete_confirmation.html" %}
+
+{% block delete_confirm %}
+<section class="admin-card group-delete-card">
+  <p class="eyebrow">Confirmar eliminación</p>
+  <h2>¿Eliminar el grupo «{{ object.name }}»?</h2>
+  <p class="card-lead">Revisa el resumen antes de confirmar esta acción.</p>
+
+  {% with permisos=permisos_asignados cuentas=cuentas_asignadas %}
+    <h3 class="group-delete-section-title">Resumen</h3>
+    <dl class="group-delete-summary">
+      <div><dt>Grupo</dt><dd>{{ object.name }}</dd></div>
+      <div><dt>Permisos asignados</dt><dd>{{ permisos|length }}</dd></div>
+      <div><dt>Cuentas asignadas</dt><dd>{{ cuentas|length }}</dd></div>
+    </dl>
+
+    <div class="group-delete-details">
+      <h3>Permisos que dejará de otorgar</h3>
+      {% if permisos %}
+        <ul>{% for permiso in permisos %}<li>{{ permiso }}</li>{% endfor %}</ul>
+      {% else %}
+        <p>Este grupo no tiene permisos asignados.</p>
+      {% endif %}
+
+      <h3>Cuentas que pertenecen al grupo</h3>
+      {% if cuentas %}
+        <ul class="group-delete-accounts">
+          {% for cuenta in cuentas %}
+            <li><strong>{{ cuenta.nombre }}</strong><span>{{ cuenta.usuario }}{% if cuenta.correo %} · {{ cuenta.correo }}{% endif %}</span></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>No hay cuentas asignadas a este grupo.</p>
+      {% endif %}
+    </div>
+  {% endwith %}
+
+  <div class="group-delete-impact">
+    <h3>Qué ocurrirá</h3>
+    <p>Se eliminará el grupo y dejará de otorgar estos permisos. Las cuentas se conservarán; si otro grupo también les concede alguno de estos accesos, lo mantendrán.</p>
+  </div>
+
+  <form method="post" class="group-delete-form">
+    {% csrf_token %}
+    <input type="hidden" name="post" value="yes">
+    {% if is_popup %}<input type="hidden" name="{{ is_popup_var }}" value="1">{% endif %}
+    {% if to_field %}<input type="hidden" name="{{ to_field_var }}" value="{{ to_field }}">{% endif %}
+    <button type="submit" class="button group-delete-submit">Eliminar grupo</button>
+    <a class="button button-secondary" href="{% url 'admin:auth_group_changelist' %}">Cancelar</a>
+  </form>
+</section>
+{% endblock %}

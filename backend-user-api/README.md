@@ -86,7 +86,7 @@ Parámetros de consulta, todos opcionales y combinables:
 
 | Parámetro | Valores admitidos | Defecto |
 |-----------|-------------------|---------|
-| `tipo` | `CAMBIO_ESTADO_PEDIDO`, `NUEVA_COMPRA`, `NUEVO_MENSAJE` | los tres tipos |
+| `tipo` | Categorías `COMPRA`, `CONSULTA`, `ENCUENTRO`, `STOCK`; también admite tipos individuales | todas las categorías |
 | `estado` | `PENDIENTE`, `LEIDA` | ambos estados |
 | `desde` / `hasta` | `AAAA-MM-DD` (día completo) o `AAAA-MM-DDTHH:MM` | sin rango |
 | `page` | entero ≥ 0 | `0` |
@@ -103,7 +103,7 @@ Respuesta `200`:
 | `totalElementos` / `totalPaginas` / `tieneSiguiente` | Totales de la consulta filtrada |
 | `pendientes` | Total global de avisos pendientes del usuario |
 
-`enlace` apunta a `/pedidos/{id}` en `CAMBIO_ESTADO_PEDIDO`, a `/pedidos-recibidos#pedido-{id}` en `NUEVA_COMPRA` y a `/consultas?c={idConversacion}` en `NUEVO_MENSAJE` (en Android se usa `idPedido`/`idConversacion` para navegar).
+`COMPRA` agrupa `NUEVA_COMPRA` y `CAMBIO_ESTADO_PEDIDO`; `CONSULTA` filtra `NUEVO_MENSAJE`; `ENCUENTRO` (etiqueta visible: **Coordinación**) filtra `NUEVO_ENCUENTRO`; y `STOCK` filtra `STOCK_BAJO`. Los mensajes del chat de entrega notifican al otro participante con su nombre y también se registran para quien los envía como avisos leídos. Al abrir la bandeja se incorpora el último mensaje de cada coordinación existente para el usuario, sea propio o recibido. El estado vacío incluye avisos leídos y pendientes; en la lista se identifican como **Leída** o **Sin leer**, y los filtros permiten verlos por separado. `enlace` apunta a `/pedidos/{id}` en `CAMBIO_ESTADO_PEDIDO`, a `/pedidos-recibidos#pedido-{id}` en `NUEVA_COMPRA`, a `/consultas?c={idConversacion}` en `NUEVO_MENSAJE` y a `/entrega/{id}` en `NUEVO_ENCUENTRO`.
 
 Errores: `400` tipo o estado desconocidos, página/tamaño fuera de rango, fecha mal formada o rango `desde` posterior a `hasta`; `401` sin sesión.
 

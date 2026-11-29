@@ -7,6 +7,7 @@ import com.ejemplo.backenduserapi.dto.NotificacionesLeidasResponse;
 import com.ejemplo.backenduserapi.entity.Conversacion;
 import com.ejemplo.backenduserapi.entity.HistorialEstadoPedido;
 import com.ejemplo.backenduserapi.entity.Mensaje;
+import com.ejemplo.backenduserapi.entity.MensajeEntrega;
 import com.ejemplo.backenduserapi.entity.Notificacion;
 import com.ejemplo.backenduserapi.entity.Usuario;
 import com.ejemplo.backenduserapi.exception.AutorizacionException;
@@ -36,6 +37,8 @@ public class NotificacionService {
     public static final String NUEVA_COMPRA = "NUEVA_COMPRA";
     /** HU 53 - Aviso generado por un mensaje nuevo en una conversación. */
     public static final String NUEVO_MENSAJE = "NUEVO_MENSAJE";
+    /** Aviso generado por un nuevo mensaje en la coordinación de entrega de un pedido. */
+    public static final String NUEVO_ENCUENTRO = "NUEVO_ENCUENTRO";
     /** HU 58 - Aviso generado al cruzar el umbral de stock de una publicación. */
     public static final String STOCK_BAJO = "STOCK_BAJO";
 
@@ -46,7 +49,7 @@ public class NotificacionService {
     public static final int TAMANO_MAXIMO = 50;
 
     private static final List<String> TIPOS_CONOCIDOS =
-            List.of(CAMBIO_ESTADO_PEDIDO, NUEVA_COMPRA, NUEVO_MENSAJE, STOCK_BAJO);
+            List.of(CAMBIO_ESTADO_PEDIDO, NUEVA_COMPRA, NUEVO_MENSAJE, NUEVO_ENCUENTRO, STOCK_BAJO);
     private static final List<String> ESTADOS_CONOCIDOS = List.of(PENDIENTE, LEIDA);
 
     private final NotificacionRepository notificaciones;
@@ -103,6 +106,26 @@ public class NotificacionService {
                 destinatarioId, null, conversacion.getId(), "mensaje:" + mensaje.getId()));
     }
 
+    /** Registra el mensaje de coordinación para un participante: leído para el autor y pendiente para quien lo recibe. */
+    @Transactional
+    public void notificarEncuentro(MensajeEntrega mensaje, Long destinatarioId,
+                                   Long autorId, String nombreAutor) {
+        Long pedidoId = mensaje.getPedidoId();
+        boolean mensajePropio = destinatarioId.equals(autorId);
+        String resumen = mensajePropio
+                ? "Enviaste un mensaje para coordinar la entrega del pedido N.º " + pedidoId + "."
+                : (nombreAutor == null || nombreAutor.isBlank() ? "Tienes un nuevo mensaje" : nombreAutor + " te escribió")
+                        + " para coordinar la entrega del pedido N.º " + pedidoId + ".";
+        String claveEvento = mensajePropio
+                ? "encuentro:" + mensaje.getId() + ":autor:" + destinatarioId
+                : "encuentro:" + mensaje.getId();
+        Notificacion aviso = new Notificacion(NUEVO_ENCUENTRO, resumen,
+                LocalDateTime.ofInstant(mensaje.getFecha(), ZoneId.systemDefault()),
+                destinatarioId, pedidoId, claveEvento);
+        if (mensajePropio) aviso.marcarLeida(LocalDateTime.ofInstant(mensaje.getFecha(), ZoneId.systemDefault()));
+        guardarSiNuevo(aviso);
+    }
+
     /**
      * HU 58 - Aviso de stock bajo. La clave por producto y numero de aviso
      * evita duplicados: dos actualizaciones del mismo cruce no crean dos
@@ -137,11 +160,11 @@ public class NotificacionService {
      * HU 53 - Página de la bandeja unificada con filtros combinables, orden estable
      * por fecha y contador de pendientes de toda la bandeja del usuario autenticado.
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public BandejaNotificacionesResponse bandeja(Usuario usuario, String tipo, String estado,
             String desde, String hasta, int pagina, int size) {
         if (usuario == null) throw error(HttpStatus.UNAUTHORIZED, "Sesión requerida.");
-        List<String> tipos = (tipo == null || tipo.isBlank()) ? TIPOS_CONOCIDOS : List.of(tipoValido(tipo));
+        List<String> tipos = tiposParaFiltro(tipo);
         List<String> estados = (estado == null || estado.isBlank())
                 ? ESTADOS_CONOCIDOS : List.of(estadoValido(estado));
         if (pagina < 0) throw error(HttpStatus.BAD_REQUEST, "La página debe ser no negativa.");
@@ -201,6 +224,18 @@ public class NotificacionService {
         return tipo;
     }
 
+    /** Traduce las categorías visibles en la bandeja a los tipos persistidos. */
+    private List<String> tiposParaFiltro(String categoria) {
+        if (categoria == null || categoria.isBlank()) return TIPOS_CONOCIDOS;
+        return switch (categoria) {
+            case "COMPRA" -> List.of(NUEVA_COMPRA, CAMBIO_ESTADO_PEDIDO);
+            case "CONSULTA" -> List.of(NUEVO_MENSAJE);
+            case "ENCUENTRO" -> List.of(NUEVO_ENCUENTRO);
+            case "STOCK" -> List.of(STOCK_BAJO);
+            default -> List.of(tipoValido(categoria));
+        };
+    }
+
     private String estadoValido(String estado) {
         if (!ESTADOS_CONOCIDOS.contains(estado))
             throw error(HttpStatus.BAD_REQUEST, "Estado de notificación inválido: use "
@@ -252,12 +287,14 @@ public class NotificacionService {
                 .stream().filter(p -> p.getImagenUrl() != null && !p.getImagenUrl().isBlank())
                 .collect(Collectors.toMap(PedidoRepository.PedidoImagenProjection::getPedidoId,
                         PedidoRepository.PedidoImagenProjection::getImagenUrl, (a, b) -> a));
-        return lista.stream().map(n -> respuesta(n, imagenes.get(n.getPedidoId()))).toList();
+        return lista.stream().map(n -> respuesta(n,
+                n.getPedidoId() == null ? null : imagenes.get(n.getPedidoId()))).toList();
     }
 
     private NotificacionResponse respuesta(Notificacion notificacion, String productoImagenUrl) {
         String enlace = switch (notificacion.getTipo()) {
             case NUEVO_MENSAJE -> "/consultas?c=" + notificacion.getConversacionId();
+            case NUEVO_ENCUENTRO -> "/entrega/" + notificacion.getPedidoId();
             case CAMBIO_ESTADO_PEDIDO -> "/pedidos/" + notificacion.getPedidoId();
             case STOCK_BAJO -> "/mis-publicaciones#producto-" + notificacion.getProductoId();
             default -> "/pedidos-recibidos#pedido-" + notificacion.getPedidoId();

@@ -150,11 +150,11 @@ fun ChatbotScreen(
                             modifier = Modifier.size(52.dp),
                             colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
                                 containerColor = RojoPulgaTec,
-                                contentColor = Color.White
+                                contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
                             )
                         ) {
                             if (viewModel.enviando) {
-                                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
+                                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                             } else {
                                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar consulta")
                             }
@@ -178,8 +178,8 @@ fun ChatbotScreen(
                     enabled = !viewModel.enviando,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(16.dp),
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = RojoPulgaTecOscuro,
-                        selectedLabelColor = Color.White, selectedLeadingIconColor = Color.White)
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = RojoPulgaTec,
+                        selectedLabelColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec, selectedLeadingIconColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                 )
                 FilterChip(
                     selected = viewModel.modo == ModoChatbot.CONSULTAS_TECNICAS,
@@ -189,8 +189,8 @@ fun ChatbotScreen(
                     enabled = !viewModel.enviando,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(16.dp),
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = RojoPulgaTecOscuro,
-                        selectedLabelColor = Color.White, selectedLeadingIconColor = Color.White)
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = RojoPulgaTec,
+                        selectedLabelColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec, selectedLeadingIconColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                 )
             }
 
@@ -229,14 +229,14 @@ fun ChatbotScreen(
 @Composable
 private fun BienvenidaChatbot(modo: ModoChatbot, onElegir: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Surface(shape = RoundedCornerShape(28.dp), color = RojoPulgaTecOscuro, modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(28.dp), color = RojoPulgaTec, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(if (modo == ModoChatbot.CONSULTAS_TECNICAS) "Resuelve tus dudas técnicas" else "Encuentra lo que necesitas",
-                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White)
+                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                 Text(if (modo == ModoChatbot.CONSULTAS_TECNICAS)
                     "Pregunta sobre componentes electrónicos, compatibilidad y uso."
                     else "Cuéntame qué producto buscas, para qué lo necesitas y tu presupuesto.",
-                    style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.82f))
+                    style = MaterialTheme.typography.bodyMedium, color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec.copy(alpha = 0.82f))
             }
         }
         Text("Prueba con una de estas consultas", style = MaterialTheme.typography.titleSmall,
@@ -318,7 +318,7 @@ private fun BurbujaMensaje(
                         text = mensaje.texto,
                         color = when {
                             mensaje.esError -> MaterialTheme.colorScheme.onErrorContainer
-                            mensaje.esUsuario -> Color.White
+                            mensaje.esUsuario -> com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
                             else -> MaterialTheme.colorScheme.onSurface
                         },
                         fontSize = 16.sp,

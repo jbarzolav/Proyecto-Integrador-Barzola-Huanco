@@ -255,7 +255,7 @@ fun BuscarProductosScreen(
                 Column(Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(180))) {
                     if (!mostrarFavoritos) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().background(AzulNocheTecsup).padding(horizontal = 12.dp, vertical = 7.dp),
+                            modifier = Modifier.fillMaxWidth().background(TurquesaTecsup).padding(horizontal = 12.dp, vertical = 7.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -265,7 +265,7 @@ fun BuscarProductosScreen(
                                     foco.clearFocus()
                                     teclado?.hide()
                                 }, modifier = Modifier.size(40.dp)) {
-                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver a explorar", tint = Color.White)
+                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver a explorar", tint = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                                 }
                             } else {
                                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface,
@@ -314,21 +314,21 @@ fun BuscarProductosScreen(
                         }
                     } else {
                         Row(
-                            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondary)
+                            modifier = Modifier.fillMaxWidth().background(com.ejemplo.publicarproducto.view.theme.FondoNeutro)
                                 .padding(horizontal = 8.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             IconButton(onClick = { mostrarFavoritos = false }, modifier = Modifier.size(42.dp)) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver al catálogo",
-                                    tint = MaterialTheme.colorScheme.onSecondary)
+                                    tint = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                             }
                             Column(Modifier.weight(1f)) {
                                 Text("Favoritos", style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSecondary)
+                                    fontWeight = FontWeight.SemiBold, color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                                 Text("${viewModel.favoritos.size} productos guardados", style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.76f))
+                                    color = com.ejemplo.publicarproducto.view.theme.GrisTexto)
                             }
-                            Icon(Icons.Default.Favorite, contentDescription = null, tint = Color(0xFFE53935))
+                            Icon(Icons.Default.Favorite, contentDescription = null, tint = com.ejemplo.publicarproducto.view.theme.RojoCorazon)
                         }
                     }
 
@@ -367,7 +367,7 @@ fun BuscarProductosScreen(
                                 mostrarFavoritos = true
                                 viewModel.cargarFavoritos()
                             }, modifier = Modifier.size(42.dp)) {
-                                Icon(Icons.Default.FavoriteBorder, contentDescription = "Ver favoritos", tint = Color(0xFFE53935))
+                                Icon(Icons.Default.FavoriteBorder, contentDescription = "Ver favoritos", tint = com.ejemplo.publicarproducto.view.theme.RojoCorazon)
                             }
                         }
                     }
@@ -604,9 +604,9 @@ fun BuscarProductosScreen(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Filtrar catálogo", modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                        color = Color(0xFF292B30))
+                        color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                     IconButton(onClick = { mostrarFiltros = false }) {
-                        Icon(Icons.Default.Close, contentDescription = "Cerrar filtros", tint = Color(0xFF292B30))
+                        Icon(Icons.Default.Close, contentDescription = "Cerrar filtros", tint = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                     }
                 }
                 OutlinedTextField(
@@ -661,7 +661,7 @@ fun BuscarProductosScreen(
                     )
                 }
                 Text("Ordenar por", style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold, color = Color(0xFF292B30))
+                    fontWeight = FontWeight.SemiBold, color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                 val opcionesOrden = listOf("" to "Destacados", "precio_asc" to "Menor precio", "precio_desc" to "Mayor precio", "nombre_asc" to "Nombre A-Z")
                 opcionesOrden.chunked(2).forEach { fila ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -674,7 +674,7 @@ fun BuscarProductosScreen(
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.primary,
                                     selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                                    containerColor = Color.White, labelColor = Color(0xFF515151)
+                                    containerColor = Color.White, labelColor = com.ejemplo.publicarproducto.view.theme.GrisTextoAccesible
                                 ),
                                 border = FilterChipDefaults.filterChipBorder(
                                     enabled = true, selected = ordenFiltro == valor,
@@ -702,7 +702,7 @@ fun BuscarProductosScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF07558A), contentColor = Color.White,
+                        containerColor = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec,
                         disabledContainerColor = Color(0xFFE8E8E8), disabledContentColor = Color(0xFF777777)
                     )
                 ) { Text("Aplicar filtros") }
@@ -712,7 +712,7 @@ fun BuscarProductosScreen(
                     viewModel.aplicarFiltrosCatalogo(FiltrosCatalogo())
                     mostrarFiltros = false
                 }, modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF292B30))) { Text("Limpiar filtros") }
+                    colors = ButtonDefaults.textButtonColors(contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)) { Text("Limpiar filtros") }
             }
         }
     }
@@ -854,7 +854,7 @@ private fun FilaFavorito(
                     }
                     Spacer(Modifier.weight(1f))
                     Icon(Icons.Default.Favorite, contentDescription = "Guardado en favoritos",
-                        tint = Color(0xFFE53935), modifier = Modifier.size(18.dp))
+                        tint = com.ejemplo.publicarproducto.view.theme.RojoCorazon, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -965,7 +965,7 @@ private fun ImagenTarjetaProducto(
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.96f), CircleShape)
             ) {
                 val colorCorazon by animateColorAsState(
-                    targetValue = Color(0xFFE53935),
+                    targetValue = com.ejemplo.publicarproducto.view.theme.RojoCorazon,
                     animationSpec = tween(140),
                     label = "color de favorito"
                 )

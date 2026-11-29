@@ -166,7 +166,7 @@ fun PerfilScreen(
                             onClick = { viewModel.subirFoto() },
                             enabled = !viewModel.subiendoFoto,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = PerfilGrafito)
+                            colors = ButtonDefaults.buttonColors(containerColor = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                         ) {
                             Text(if (viewModel.subiendoFoto) "Guardando foto..." else "Actualizar foto")
                         }
@@ -204,6 +204,9 @@ fun PerfilScreen(
                         }
                         OpcionFila(Icons.Outlined.ChatBubbleOutline, "Consultas") {
                             onNavegarA(IndicesNavegacion.CONSULTAS)
+                        }
+                        OpcionFila(Icons.Outlined.ChatBubbleOutline, "Coordinación de entrega") {
+                            onNavegarA(IndicesNavegacion.COORDINACION)
                         }
                         if (estado.perfil.rol == "VENDEDOR") {
                             OpcionFila(Icons.Outlined.Inventory2, "Mis productos") {
@@ -327,7 +330,7 @@ fun PerfilScreen(
                     Spacer(Modifier.height(12.dp))
                     Button(
                         onClick = { viewModel.cargarPerfil() },
-                        colors = ButtonDefaults.buttonColors(containerColor = PerfilGrafito)
+                        colors = ButtonDefaults.buttonColors(containerColor = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                     ) {
                         Text("Reintentar")
                     }
@@ -363,8 +366,8 @@ private fun SeccionNumeroYape(usuarioId: Long) {
     }
 }
 
-private val PerfilAmarillo = Color(0xFF07558A)
-private val PerfilGrafito = Color(0xFF292B30)
+private val PerfilAmarillo = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup
+private val PerfilGrafito = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
 private val PerfilGrisSeccion = Color(0xFF777777)
 private val PerfilSeparador = Color(0xFFE2E2E2)
 
@@ -536,7 +539,7 @@ private fun FormularioActivacionVendedor(
         onClick = { viewModel.activarVendedor(onVendedorActivado) },
         enabled = !activando,
         modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.buttonColors(containerColor = PerfilAmarillo, contentColor = Color.White)
+        colors = ButtonDefaults.buttonColors(containerColor = PerfilAmarillo, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
     ) {
         Text(if (activando) "Activando tienda…" else "Activar ventas", fontWeight = FontWeight.SemiBold)
     }
@@ -627,7 +630,7 @@ private fun FormularioEdicionPerfil(viewModel: PerfilViewModel) {
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = PerfilAmarillo,
-                        contentColor = Color.White,
+                        contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec,
                         disabledContainerColor = PerfilAmarillo.copy(alpha = 0.55f),
                         disabledContentColor = Color.White.copy(alpha = 0.65f)
                     )
@@ -638,7 +641,7 @@ private fun FormularioEdicionPerfil(viewModel: PerfilViewModel) {
                     onClick = { viewModel.cancelarEdicion() },
                     enabled = !guardando,
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                 ) {
                     Text("Cancelar")
                 }

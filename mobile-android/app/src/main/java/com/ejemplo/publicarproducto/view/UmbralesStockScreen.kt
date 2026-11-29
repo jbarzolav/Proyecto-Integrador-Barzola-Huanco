@@ -93,7 +93,7 @@ fun UmbralesStockScreen(
             ) {
                 Surface(shape = CircleShape, color = Color.White, modifier = Modifier.size(46.dp)) {
                 androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
-                        androidx.compose.material3.Icon(Icons.Default.Inventory2, contentDescription = null, tint = Color(0xFF292B30))
+                        androidx.compose.material3.Icon(Icons.Default.Inventory2, contentDescription = null, tint = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                     }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -121,7 +121,7 @@ fun UmbralesStockScreen(
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(it, color = MaterialTheme.colorScheme.error)
                     Button(onClick = viewModel::cargar, modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF292B30))) { Text("Reintentar") }
+                        colors = ButtonDefaults.buttonColors(containerColor = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup)) { Text("Reintentar") }
                 }
             }
         }
@@ -134,7 +134,7 @@ fun UmbralesStockScreen(
         if (viewModel.cargando && viewModel.publicaciones.isEmpty()) {
             Column(Modifier.fillMaxWidth().padding(vertical = 22.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                CircularProgressIndicator(color = Color(0xFF292B30))
+                CircularProgressIndicator(color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                 Text("Cargando inventario…", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -192,7 +192,7 @@ fun UmbralesStockScreen(
                         )
                         aviso.idProducto?.let { id ->
                             TextButton(onClick = { onVerPublicacion(id) },
-                                colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF292B30))) {
+                                colors = ButtonDefaults.textButtonColors(contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)) {
                                 Text("Ver publicación")
                             }
                         }
@@ -301,9 +301,9 @@ private fun PublicacionUmbralCard(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(10.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Color(0xFF292B30),
-                        focusedLabelColor = Color(0xFF292B30),
-                        cursorColor = Color(0xFF292B30)
+                        focusedBorderColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec,
+                        focusedLabelColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec,
+                        cursorColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
                     )
                 )
                 Text("unidades", style = MaterialTheme.typography.bodySmall,
@@ -316,12 +316,12 @@ private fun PublicacionUmbralCard(
                     enabled = !guardando,
                     modifier = Modifier.weight(1f).height(42.dp),
                     shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF292B30))
+                    colors = ButtonDefaults.buttonColors(containerColor = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup)
                 ) { Text(if (guardando) "Guardando…" else "Guardar umbral") }
                 TextButton(onClick = onEditar,
-                    colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF292B30))) { Text("Editar") }
+                    colors = ButtonDefaults.textButtonColors(contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)) { Text("Editar") }
                 TextButton(onClick = onVer,
-                    colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF292B30))) { Text("Ver") }
+                    colors = ButtonDefaults.textButtonColors(contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)) { Text("Ver") }
             }
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

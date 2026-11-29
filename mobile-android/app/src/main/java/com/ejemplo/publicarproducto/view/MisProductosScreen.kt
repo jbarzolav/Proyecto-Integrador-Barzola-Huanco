@@ -127,18 +127,18 @@ fun MisProductosScreen(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Mis productos", style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold, color = Color(0xFF292B30))
+                        fontWeight = FontWeight.Bold, color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                     Text("Administra tu vitrina y tus publicaciones", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 IconButton(onClick = viewModel::cargarProductos, enabled = viewModel.uiState != MisProductosUiState.Loading,
-                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFE4F5F8))) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Actualizar productos", tint = Color(0xFF292B30))
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(com.ejemplo.publicarproducto.view.theme.FondoTurquesaSuave)) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Actualizar productos", tint = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                 }
             }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ResumenProducto("Publicados", viewModel.productos.size.toString(), Modifier.weight(1f), Color(0xFF292B30))
+                ResumenProducto("Publicados", viewModel.productos.size.toString(), Modifier.weight(1f), com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                 ResumenProducto("Disponibles", disponibles.toString(), Modifier.weight(1f), Color(0xFF16834A))
             }
             OutlinedTextField(
@@ -161,10 +161,10 @@ fun MisProductosScreen(
                         label = { Text(valor) },
                         shape = RoundedCornerShape(6.dp),
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = Color(0xFF07558A),
-                            selectedLabelColor = Color.White,
+                            selectedContainerColor = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup,
+                            selectedLabelColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec,
                             containerColor = Color.White,
-                            labelColor = Color(0xFF515151)
+                            labelColor = com.ejemplo.publicarproducto.view.theme.GrisTextoAccesible
                         )
                     )
                 }
@@ -175,7 +175,7 @@ fun MisProductosScreen(
         when (val state = viewModel.uiState) {
             MisProductosUiState.Loading -> item(span = StaggeredGridItemSpan.FullLine) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CircularProgressIndicator(color = Color(0xFF292B30))
+                    CircularProgressIndicator(color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                     Text("Cargando publicaciones…", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -184,7 +184,7 @@ fun MisProductosScreen(
                     item(span = StaggeredGridItemSpan.FullLine) {
                         Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(if (viewModel.productos.isEmpty()) "Aún no publicaste productos" else "No encontramos productos",
-                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color(0xFF292B30))
+                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                             Text(if (viewModel.productos.isEmpty()) "Toca el botón + para crear tu primera publicación."
                                 else "Prueba otra búsqueda o cambia el filtro.", modifier = Modifier.padding(top = 6.dp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -203,7 +203,7 @@ fun MisProductosScreen(
             is MisProductosUiState.Error -> item(span = StaggeredGridItemSpan.FullLine) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(state.mensaje, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
-                    Button(onClick = viewModel::cargarProductos, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF07558A), contentColor = Color.White)) {
+                    Button(onClick = viewModel::cargarProductos, colors = ButtonDefaults.buttonColors(containerColor = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)) {
                         Text("Reintentar")
                     }
                 }
@@ -290,11 +290,11 @@ private fun ProductoItem(
                     modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
                         .clip(RoundedCornerShape(6.dp)).background(Color.White.copy(alpha = 0.96f))
                 ) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "Más opciones de ${producto.nombre.orEmpty()}", tint = Color(0xFF292B30))
+                    Icon(Icons.Default.MoreVert, contentDescription = "Más opciones de ${producto.nombre.orEmpty()}", tint = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                 }
                 if (fotos.size > 1) {
                     Surface(Modifier.align(Alignment.BottomStart).padding(8.dp), shape = RoundedCornerShape(4.dp),
-                        color = Color(0xFF292B30).copy(alpha = 0.82f)) {
+                        color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec.copy(alpha = 0.82f)) {
                         Text("${pager.currentPage + 1}/${fotos.size}", color = Color.White,
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp))
@@ -313,10 +313,10 @@ private fun ProductoItem(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 OutlinedButton(onClick = onVerDetalle, enabled = producto.id != null,
                     modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 9.dp),
-                    shape = RoundedCornerShape(6.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF07558A))) { Text("Ver") }
+                    shape = RoundedCornerShape(6.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)) { Text("Ver") }
                 Button(onClick = onEditar, enabled = producto.id != null,
                     modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 9.dp),
-                    shape = RoundedCornerShape(6.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF07558A), contentColor = Color.White)) {
+                    shape = RoundedCornerShape(6.dp), colors = ButtonDefaults.buttonColors(containerColor = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)) {
                     Text("Editar", maxLines = 1)
                 }
             }
@@ -332,12 +332,12 @@ private fun ProductoItem(
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(producto.nombre.orEmpty(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                    color = Color(0xFF292B30))
+                    color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                 Text("S/ ${producto.precio ?: "0.00"} · Stock: ${producto.stock ?: 0}",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
                 Button(onClick = { opcionesAbiertas = false; onEditar() }, modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(6.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF07558A), contentColor = Color.White)) {
+                    shape = RoundedCornerShape(6.dp), colors = ButtonDefaults.buttonColors(containerColor = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)) {
                     Text("Editar publicación")
                 }
             }

@@ -18,12 +18,14 @@ data class DestinoNavegacion(
     val confirmandoCompra: Boolean = false,
     val pedidoId: Long? = null,
     val conversacionPendienteId: Long? = null,
-    val conversacionActivaId: Long? = null
+    val conversacionActivaId: Long? = null,
+    val abrirChatCoordinacion: Boolean = false
 ) {
     fun serializar(): List<Long> = listOf(
         pestana.toLong(), productoId ?: -1L, edicionId ?: -1L,
         if (publicando) 1L else 0L, if (confirmandoCompra) 1L else 0L,
-        pedidoId ?: -1L, conversacionPendienteId ?: -1L, conversacionActivaId ?: -1L
+        pedidoId ?: -1L, conversacionPendienteId ?: -1L, conversacionActivaId ?: -1L,
+        if (abrirChatCoordinacion) 1L else 0L
     )
 
     val clave: String get() = when {
@@ -38,8 +40,8 @@ data class DestinoNavegacion(
     }
 
     companion object {
-        fun restaurar(valores: List<Long>, inicio: Int): DestinoNavegacion? {
-            if (inicio + 8 > valores.size) return null
+        fun restaurar(valores: List<Long>, inicio: Int, tamano: Int = 9): DestinoNavegacion? {
+            if (inicio + tamano > valores.size) return null
             fun id(indice: Int) = valores[inicio + indice].takeIf { it >= 0L }
             return DestinoNavegacion(
                 pestana = valores[inicio].toInt(),
@@ -49,7 +51,8 @@ data class DestinoNavegacion(
                 confirmandoCompra = valores[inicio + 4] == 1L,
                 pedidoId = id(5),
                 conversacionPendienteId = id(6),
-                conversacionActivaId = id(7)
+                conversacionActivaId = id(7),
+                abrirChatCoordinacion = tamano >= 9 && valores[inicio + 8] == 1L
             )
         }
     }
@@ -77,6 +80,10 @@ class EstadoNavegacion {
     var conversacionPendienteId by mutableStateOf<Long?>(null)
         private set
     var conversacionActivaId by mutableStateOf<Long?>(null)
+        private set
+    var abrirChatCoordinacion by mutableStateOf(false)
+        private set
+    var pedidoVentaChatPendienteId by mutableStateOf<Long?>(null)
         private set
 
     private val anteriores = mutableStateListOf<DestinoNavegacion>()
@@ -145,11 +152,16 @@ class EstadoNavegacion {
 
     fun cerrarConfirmacionCompra() { if (!volverAtras()) confirmandoCompra = false }
 
-    fun abrirPedido(id: Long) {
+    fun abrirPedido(id: Long, abrirChat: Boolean = false) {
         guardarActual()
         limpiarSubpantallas()
         pedidoDetalleId = id
+        abrirChatCoordinacion = abrirChat
     }
+
+    fun consumirAperturaChatCoordinacion() { abrirChatCoordinacion = false }
+    fun abrirChatVentaPedido(id: Long) { pedidoVentaChatPendienteId = id }
+    fun consumirChatVentaPedido() { pedidoVentaChatPendienteId = null }
 
     fun cerrarPedido() { if (!volverAtras()) pedidoDetalleId = null }
 
@@ -188,7 +200,7 @@ class EstadoNavegacion {
 
     private fun actual() = DestinoNavegacion(
         pestana, productoDetalleId, productoEnEdicionId, publicando, confirmandoCompra,
-        pedidoDetalleId, conversacionPendienteId, conversacionActivaId
+        pedidoDetalleId, conversacionPendienteId, conversacionActivaId, abrirChatCoordinacion
     )
 
     private fun aplicar(destino: DestinoNavegacion) {
@@ -200,6 +212,7 @@ class EstadoNavegacion {
         pedidoDetalleId = destino.pedidoId
         conversacionPendienteId = destino.conversacionPendienteId
         conversacionActivaId = destino.conversacionActivaId
+        abrirChatCoordinacion = destino.abrirChatCoordinacion
     }
 
     private fun limpiarSubpantallas() {
@@ -210,6 +223,8 @@ class EstadoNavegacion {
         pedidoDetalleId = null
         conversacionPendienteId = null
         conversacionActivaId = null
+        abrirChatCoordinacion = false
+        pedidoVentaChatPendienteId = null
     }
 
     private fun serializar(): List<Long> = buildList {
@@ -225,11 +240,12 @@ class EstadoNavegacion {
                 val estado = EstadoNavegacion()
                 if (valores.size >= 9) {
                     val cantidad = valores[0].toInt().coerceAtLeast(0)
-                    DestinoNavegacion.restaurar(valores, 1)?.let(estado::aplicar)
-                    var inicio = 9
+                    val tamanoDestino = if (valores.size >= 1 + (cantidad + 1) * 9) 9 else 8
+                    DestinoNavegacion.restaurar(valores, 1, tamanoDestino)?.let(estado::aplicar)
+                    var inicio = 1 + tamanoDestino
                     repeat(cantidad) {
-                        DestinoNavegacion.restaurar(valores, inicio)?.let(estado.anteriores::add)
-                        inicio += 8
+                        DestinoNavegacion.restaurar(valores, inicio, tamanoDestino)?.let(estado.anteriores::add)
+                        inicio += tamanoDestino
                     }
                 }
                 estado

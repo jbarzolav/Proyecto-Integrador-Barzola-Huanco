@@ -250,14 +250,14 @@ private fun MetricaCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = if (destacado) RojoPulgaTecOscuro else MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(containerColor = if (destacado) com.ejemplo.publicarproducto.view.theme.TurquesaTecsup else MaterialTheme.colorScheme.surface),
         border = if (destacado) null else BorderStroke(1.dp, RojoPulgaTecSuave)
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(titulo, style = MaterialTheme.typography.titleSmall,
-                color = if (destacado) Color.White.copy(alpha = 0.82f) else RojoPulgaTecOscuro)
+                color = if (destacado) com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec else com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
             Text(valor, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                color = if (destacado) Color.White else RojoPulgaTecOscuro)
+                color = if (destacado) com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec else com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
             if (comparativa != null) {
                 Text(
                     tendenciaVisible(comparativa.tendencia) + " · " + variacionVisible(comparativa.variacionPorcentual),
@@ -268,14 +268,14 @@ private fun MetricaCard(
                 Text(
                     "Diferencia: " + (if (esMoneda) "S/ ${moneda(diferencia)}" else diferencia?.toPlainString() ?: "0"),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (destacado) Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (destacado) com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             if (anterior != null) {
                 Text(
                     "Periodo anterior: " + (if (esMoneda) "S/ ${moneda(anterior)}" else anterior.toPlainString()),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (destacado) Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (destacado) com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -298,7 +298,7 @@ private fun ProductoVendidoFila(posicion: Int, producto: ProductoVendidoResponse
             Surface(shape = CircleShape, color = if (posicion == 1) RojoPulgaTec else RojoPulgaTecSuave, modifier = Modifier.size(42.dp)) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(posicion.toString(), fontWeight = FontWeight.Bold,
-                        color = if (posicion == 1) Color.White else RojoPulgaTecOscuro)
+                        color = if (posicion == 1) Color.White else com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

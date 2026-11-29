@@ -303,6 +303,29 @@ interface PedidoDao {
     @Query("DELETE FROM pedidos WHERE usuarioId = :usuarioId")
     suspend fun borrarPedidosUsuario(usuarioId: Long)
 
+    /** Reemplaza una sola bandeja (compras o ventas) desde su respuesta propia del servidor. */
+    @Query("DELETE FROM pedidos WHERE usuarioId = :usuarioId AND ambito = :ambito")
+    suspend fun borrarPedidosUsuarioAmbito(usuarioId: Long, ambito: String)
+
+    @Query("DELETE FROM detalles_pedido WHERE usuarioId = :usuarioId AND ambito = :ambito")
+    suspend fun borrarDetallesUsuarioAmbito(usuarioId: Long, ambito: String)
+
+    @Query("""
+        DELETE FROM pedido_resenas
+        WHERE usuarioId = :usuarioId AND idPedido IN (
+            SELECT idPedido FROM pedidos WHERE usuarioId = :usuarioId AND ambito = :ambito
+        )
+    """)
+    suspend fun borrarResenasDePedidos(usuarioId: Long, ambito: String)
+
+    @Query("""
+        DELETE FROM pedido_calificaciones
+        WHERE usuarioId = :usuarioId AND idPedido IN (
+            SELECT idPedido FROM pedidos WHERE usuarioId = :usuarioId AND ambito = :ambito
+        )
+    """)
+    suspend fun borrarCalificacionesDePedidos(usuarioId: Long, ambito: String)
+
     @Query("DELETE FROM detalles_pedido WHERE usuarioId = :usuarioId AND idPedido = :idPedido AND ambito = :ambito")
     suspend fun borrarDetalles(usuarioId: Long, idPedido: Long, ambito: String)
 

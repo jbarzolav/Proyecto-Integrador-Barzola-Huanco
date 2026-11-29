@@ -5,11 +5,11 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-// Por defecto, Android Emulator accede al host mediante 10.0.2.2.
-// Para un teléfono físico, define PULGATEC_BASE_URL con la IP LAN del PC.
+// El valor por defecto apunta al backend público HTTPS en AWS para que funcione desde cualquier teléfono.
+// PULGATEC_BASE_URL o -PpulgatecBaseUrl permiten sobreescribirlo para desarrollo local.
 val pulgatecBaseUrl = providers.gradleProperty("pulgatecBaseUrl")
     .orElse(providers.environmentVariable("PULGATEC_BASE_URL"))
-    .getOrElse("http://10.0.2.2:9000/")
+    .getOrElse("https://18.224.165.185/")
 val pulgatecAdminBaseUrl = providers.gradleProperty("pulgatecAdminBaseUrl")
     .orElse(providers.environmentVariable("PULGATEC_ADMIN_BASE_URL"))
     .getOrElse("http://10.0.2.2:8001/")

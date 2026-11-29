@@ -70,7 +70,7 @@ class MisPedidosViewModel : BaseOfflineViewModel() {
     /** Compras que cumplen los filtros aplicados (misma lista si no hay). */
     val pedidosFiltrados: List<PedidoResponse>
         get() = filtrosAplicados.filtrar(pedidos).sortedWith(
-            compareBy<PedidoResponse> { it.fecha.orEmpty() }.thenBy { it.idPedido ?: 0L }
+            compareByDescending<PedidoResponse> { it.fecha.orEmpty() }.thenByDescending { it.idPedido ?: 0L }
         )
 
     init {
@@ -121,6 +121,13 @@ class MisPedidosViewModel : BaseOfflineViewModel() {
         )
         errorFiltro = candidatos.errorDeValidacion()
         if (errorFiltro == null) filtrosAplicados = candidatos
+    }
+
+    /** Cambia al instante la pestaña de estado sin aplicar borradores avanzados. */
+    fun filtrarEstadoRapido(valor: String) {
+        filtroEstado = valor
+        filtrosAplicados = filtrosAplicados.copy(estado = valor)
+        errorFiltro = null
     }
 
     /** Limpia el borrador, los filtros aplicados y el error. */
@@ -180,6 +187,62 @@ class MisPedidosViewModel : BaseOfflineViewModel() {
                 throw e
             } catch (e: Exception) {
                 if (usuario == usuarioId) mensaje = "No se pudo actualizar la reseña. Inténtalo de nuevo."
+            } finally {
+                if (usuario == usuarioId) guardando = false
+            }
+        }
+    }
+
+    /** HU 41 - Califica una compra propia y refresca su copia en Room. */
+    fun calificarPedido(idPedido: Long, valor: Int) {
+        if (guardando || valor !in 1..5) return
+        val usuario = usuarioId
+        guardando = true
+        mensaje = null
+        viewModelScope.launch {
+            try {
+                when (val resultado = contenedor.pedidos.calificarPedido(idPedido, valor)) {
+                    is ResultadoApi.Exito -> {
+                        if (usuario == usuarioId) {
+                            mensaje = "Calificación guardada correctamente."
+                            contenedor.pedidos.refrescarCompras(usuario)
+                        }
+                    }
+                    is ResultadoApi.Error -> if (usuario == usuarioId) mensaje = resultado.mensaje
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (usuario == usuarioId) mensaje = "No se pudo guardar la calificación. Inténtalo de nuevo."
+            } finally {
+                if (usuario == usuarioId) guardando = false
+            }
+        }
+    }
+
+    /** HU 42 - Publica una reseña de producto o vendedor para una compra propia. */
+    fun resenarPedido(idPedido: Long, destino: String, texto: String) {
+        val normalizado = texto.trim()
+        if (guardando || normalizado.isEmpty() || normalizado.length > 1000 ||
+            destino !in setOf("PRODUCTO", "VENDEDOR")) return
+        val usuario = usuarioId
+        guardando = true
+        mensaje = null
+        viewModelScope.launch {
+            try {
+                when (val resultado = contenedor.pedidos.resenarPedido(idPedido, destino, normalizado)) {
+                    is ResultadoApi.Exito -> {
+                        if (usuario == usuarioId) {
+                            mensaje = "Reseña publicada correctamente."
+                            contenedor.pedidos.refrescarCompras(usuario)
+                        }
+                    }
+                    is ResultadoApi.Error -> if (usuario == usuarioId) mensaje = resultado.mensaje
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (usuario == usuarioId) mensaje = "No se pudo publicar la reseña. Inténtalo de nuevo."
             } finally {
                 if (usuario == usuarioId) guardando = false
             }

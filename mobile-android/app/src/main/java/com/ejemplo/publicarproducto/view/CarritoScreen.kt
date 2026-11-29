@@ -58,11 +58,11 @@ import com.ejemplo.publicarproducto.view.theme.RojoTextoOscuro
 import com.ejemplo.publicarproducto.view.theme.FondoNeutro
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
 
-private val AzulCarrito = Color(0xFF062D53)
-private val AzulAccionCarrito = Color(0xFF07558A)
-private val TurquesaCarrito = Color(0xFF08B5D2)
-private val CremaCarrito = Color(0xFFE4F5F8)
-private val BordeCarrito = Color(0xFFE5E5E5)
+private val AzulCarrito = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
+private val AzulAccionCarrito = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup
+private val TurquesaCarrito = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup
+private val CremaCarrito = com.ejemplo.publicarproducto.view.theme.FondoTurquesaSuave
+private val BordeCarrito = com.ejemplo.publicarproducto.view.theme.GrisBorde
 
 /**
  * HU 12 - Pantalla del carrito: ítems con controles [-] / [+],
@@ -149,7 +149,7 @@ fun CarritoScreen(
                     onClick = { viewModel.cargarCarrito() },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RectangleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = AzulAccionCarrito, contentColor = Color.White)
+                    colors = ButtonDefaults.buttonColors(containerColor = AzulAccionCarrito, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                 ) {
                     Text("Reintentar")
                 }
@@ -185,7 +185,7 @@ fun CarritoScreen(
                                 onClick = onConfirmarCompra,
                                 modifier = Modifier.fillMaxWidth().height(52.dp),
                                 shape = RectangleShape,
-                                colors = ButtonDefaults.buttonColors(containerColor = AzulAccionCarrito, contentColor = Color.White)
+                                colors = ButtonDefaults.buttonColors(containerColor = AzulAccionCarrito, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                             ) {
                                 Text("Continuar con la compra")
                             }

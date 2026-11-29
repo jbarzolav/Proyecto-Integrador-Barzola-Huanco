@@ -32,6 +32,9 @@ internal fun resumenNotificacionVisible(aviso: NotificacionResponse): String {
     if (aviso.tipo == "NUEVO_MENSAJE") {
         return aviso.resumen ?: "Nuevo mensaje en una consulta."
     }
+    if (aviso.tipo == "NUEVO_ENCUENTRO") {
+        return aviso.resumen ?: "Nuevo mensaje para coordinar la entrega."
+    }
     // HU 58 - El aviso de stock bajo identifica la publicación del vendedor.
     if (aviso.tipo == "STOCK_BAJO") {
         return aviso.resumen

@@ -60,6 +60,7 @@ import androidx.compose.ui.graphics.Color
 private val TIPOS = listOf(
     null to "Todos",
     "NUEVO_MENSAJE" to "Mensajes",
+    "NUEVO_ENCUENTRO" to "Coordinación",
     "CAMBIO_ESTADO_PEDIDO" to "Cambios de estado",
     "NUEVA_COMPRA" to "Nuevas compras",
     // HU 58 - Avisos de stock bajo de las publicaciones del vendedor.
@@ -116,6 +117,7 @@ fun BandejaNotificacionesScreen(
     onVerPedido: (Long) -> Unit,
     onVerVentas: () -> Unit,
     onVerConversacion: (Long) -> Unit,
+    onVerCoordinacion: (Long) -> Unit = onVerPedido,
     onVerPublicacion: (Long) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -184,7 +186,7 @@ fun BandejaNotificacionesScreen(
                     onClick = { model.filtrar(model.tipo, estado, model.presetFecha) }, label = { Text(titulo) },
                     shape = RoundedCornerShape(50.dp),
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = RojoPulgaTec,
-                        selectedLabelColor = Color.White))
+                        selectedLabelColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec))
             }
         }
         OutlinedButton(
@@ -227,6 +229,7 @@ fun BandejaNotificacionesScreen(
                 onVerDetalle = {
                     when (aviso.tipo) {
                         "NUEVO_MENSAJE" -> aviso.idConversacion?.let(onVerConversacion)
+                        "NUEVO_ENCUENTRO" -> aviso.idPedido?.let(onVerCoordinacion)
                         "NUEVA_COMPRA" -> onVerVentas()
                         // HU 58 - El aviso de stock bajo lleva a la publicación.
                         "STOCK_BAJO" -> aviso.productoId?.let(onVerPublicacion)
@@ -265,6 +268,7 @@ private fun AvisoTarjeta(
     val pendiente = aviso.estado == "PENDIENTE"
     val (titulo, icono, accion) = when (aviso.tipo) {
         "NUEVO_MENSAJE" -> Triple("Mensaje", Icons.Default.Email, "Ver conversacion")
+        "NUEVO_ENCUENTRO" -> Triple("Coordinación", Icons.Default.ChatBubbleOutline, "Abrir chat")
         "NUEVA_COMPRA" -> Triple("Nueva compra", Icons.Default.ShoppingCart, "Ver ventas")
         "STOCK_BAJO" -> Triple("Stock bajo", Icons.Default.Warning, "Ver producto")
         else -> Triple("Estado del pedido", Icons.Default.Info, "Ver pedido")

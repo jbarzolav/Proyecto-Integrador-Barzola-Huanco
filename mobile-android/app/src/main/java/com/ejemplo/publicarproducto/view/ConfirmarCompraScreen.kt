@@ -66,6 +66,7 @@ import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
 @Composable
 fun ConfirmarCompraScreen(
     onVolver: () -> Unit,
+    onAbrirCoordinacion: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ConfirmarCompraViewModel = viewModel()
 ) {
@@ -147,7 +148,7 @@ fun ConfirmarCompraScreen(
                         onClick = { viewModel.cargarResumen() },
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium,
-                        colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTecOscuro)
+                        colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)
                     ) {
                         Text("Reintentar")
                     }
@@ -155,7 +156,7 @@ fun ConfirmarCompraScreen(
 
                 ConfirmarCompraUiState.Success -> {
                     if (viewModel.items.isEmpty()) {
-                        Surface(color = androidx.compose.ui.graphics.Color(0xFFE4F5F8), shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
+                        Surface(color = com.ejemplo.publicarproducto.view.theme.FondoTurquesaSuave, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
                             Text("Tu carrito está vacío: agrega productos antes de confirmar la compra.",
                                 color = RojoPulgaTecOscuro, modifier = Modifier.padding(18.dp))
                         }
@@ -166,7 +167,8 @@ fun ConfirmarCompraScreen(
                             imagenesProductos = viewModel.imagenesProductos,
                             recargar = viewModel::cargarResumen,
                             volver = onVolver,
-                            cuenta = viewModel.cuentaActual
+                            cuenta = viewModel.cuentaActual,
+                            onAbrirCoordinacion = onAbrirCoordinacion
                         )
                     }
                 }
@@ -270,7 +272,7 @@ private fun ComprobantePedido(
                 onClick = onVolver,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = MaterialTheme.shapes.medium,
-                colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTecOscuro)
+                colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)
             ) {
                 Text("Volver al inicio")
             }

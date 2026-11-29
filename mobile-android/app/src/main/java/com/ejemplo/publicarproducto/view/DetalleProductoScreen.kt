@@ -139,14 +139,14 @@ fun DetalleProductoScreen(
                                 text = "Cantidad",
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp,
-                                color = Color(0xFF292B30)
+                                color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
                             )
 
                             Button(
                                 onClick = { viewModel.cambiarCantidad(-1) },
                                 enabled = viewModel.cantidad > 1,
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF07558A), contentColor = Color.White),
+                                colors = ButtonDefaults.buttonColors(containerColor = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec),
                                 shape = RoundedCornerShape(6.dp)
                             ) {
                                 Text("−")
@@ -156,14 +156,14 @@ fun DetalleProductoScreen(
                                 text = "${viewModel.cantidad}",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 18.sp,
-                                color = Color(0xFF292B30)
+                                color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
                             )
 
                             Button(
                                 onClick = { viewModel.cambiarCantidad(1) },
                                 enabled = viewModel.cantidad < (disponibilidad.stock ?: 0),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF07558A), contentColor = Color.White),
+                                colors = ButtonDefaults.buttonColors(containerColor = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec),
                                 shape = RoundedCornerShape(6.dp)
                             ) {
                                 Text("+")
@@ -177,7 +177,7 @@ fun DetalleProductoScreen(
                             onClick = { viewModel.agregarAlCarrito() },
                             enabled = esDisponibleReal && !viewModel.agregandoCarrito,
                             modifier = Modifier.fillMaxWidth().height(52.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF07558A), contentColor = Color.White),
+                            colors = ButtonDefaults.buttonColors(containerColor = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec),
                             shape = RoundedCornerShape(6.dp)
                         ) {
                             Text(
@@ -213,7 +213,7 @@ fun DetalleProductoScreen(
                 DetalleProductoUiState.Loading -> {
                     CircularProgressIndicator(
                         modifier = Modifier.align(Alignment.CenterHorizontally),
-                        color = Color(0xFF292B30)
+                        color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
                     )
                 }
 
@@ -227,7 +227,7 @@ fun DetalleProductoScreen(
                     Button(
                         onClick = { viewModel.cargarProducto(productoId) },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF07558A), contentColor = Color.White)
+                        colors = ButtonDefaults.buttonColors(containerColor = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                     ) {
                         Text("Reintentar")
                     }
@@ -289,7 +289,7 @@ private fun DetalleContenido(
                 Text(
                     "${pagerState.currentPage + 1}/${imagenes.size}",
                     modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp)
-                    .background(Color(0xFF292B30).copy(alpha = 0.88f), RoundedCornerShape(4.dp))
+                    .background(com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec.copy(alpha = 0.88f), RoundedCornerShape(4.dp))
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                     color = Color.White,
                     style = MaterialTheme.typography.labelMedium
@@ -392,7 +392,7 @@ private fun DetalleContenido(
         text = producto.nombre.orEmpty(),
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.Bold,
-        color = Color(0xFF292B30)
+        color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
     )
 
     producto.vendedorNombre?.takeIf(String::isNotBlank)?.let { vendedor ->
@@ -408,7 +408,7 @@ private fun DetalleContenido(
         text = "S/ ${producto.precio ?: "0.00"}",
         fontSize = 30.sp,
         fontWeight = FontWeight.ExtraBold,
-        color = Color(0xFF292B30)
+        color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
     )
 
     val esDisponibleReal = disponibilidad.disponible && (disponibilidad.stock > 0) && disponibilidad.estado != "AGOTADO" && disponibilidad.estado != "RETIRADO" && disponibilidad.estado != "INACTIVO"
@@ -436,7 +436,7 @@ private fun DetalleContenido(
         text = "Descripción",
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
-        color = Color(0xFF292B30)
+        color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
     )
 
     Text(text = producto.descripcion.orEmpty(), color = Color(0xFF444444), lineHeight = 22.sp,
@@ -465,7 +465,7 @@ private fun DetalleContenido(
             onClick = viewModel::agregarFavorito,
             enabled = !viewModel.cargandoFavorito && !viewModel.guardandoFavorito && !viewModel.esFavorito,
             modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF07558A), contentColor = Color.White),
+            colors = ButtonDefaults.buttonColors(containerColor = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec),
             shape = RoundedCornerShape(6.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -483,7 +483,7 @@ private fun DetalleContenido(
         viewModel.avisoFavorito?.let { mensaje ->
             Text(
                 text = mensaje,
-                color = if (mensaje.startsWith("Producto guardado")) Color(0xFF292B30)
+                color = if (mensaje.startsWith("Producto guardado")) com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
                 else MaterialTheme.colorScheme.error
             )
         }
@@ -497,7 +497,7 @@ private fun BotonVolverDetalle(onVolver: () -> Unit, modifier: Modifier = Modifi
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Volver",
-                tint = Color(0xFF292B30)
+                tint = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
             )
         }
     }
@@ -506,7 +506,7 @@ private fun BotonVolverDetalle(onVolver: () -> Unit, modifier: Modifier = Modifi
 @Composable
 private fun ResumenCalificacionesVendedor(viewModel: DetalleProductoViewModel) {
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Calificaciones del vendedor", fontWeight = FontWeight.Bold, color = Color(0xFF292B30))
+            Text("Calificaciones del vendedor", fontWeight = FontWeight.Bold, color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
             when {
                 viewModel.cargandoResumenCalificaciones -> Text("Cargando calificaciones…")
                 viewModel.errorResumenCalificaciones != null -> Text(
@@ -540,13 +540,13 @@ private fun ResumenCalificacionesVendedor(viewModel: DetalleProductoViewModel) {
                                     .weight(1f)
                                     .height(8.dp)
                                     .clip(RoundedCornerShape(2.dp))
-                                    .background(Color(0xFFF3F5F6))
+                                    .background(com.ejemplo.publicarproducto.view.theme.FondoNeutro)
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth(fraccion)
                                         .height(8.dp)
-                                        .background(Color(0xFF08B5D2))
+                                        .background(com.ejemplo.publicarproducto.view.theme.TurquesaTecsup)
                                 )
                             }
                             Text(total.toString(), fontSize = 12.sp, modifier = Modifier.width(20.dp))
@@ -564,7 +564,7 @@ private fun ResenasProducto(viewModel: DetalleProductoViewModel) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text("Reseñas de compradores", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-            color = Color(0xFF292B30))
+            color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
         when {
             viewModel.cargandoResenasProducto -> Text("Cargando reseñas…")
             viewModel.errorResenasProducto != null -> Text(
@@ -577,7 +577,7 @@ private fun ResenasProducto(viewModel: DetalleProductoViewModel) {
                         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(resena.nombreAutor.ifBlank { "Usuario" }, fontWeight = FontWeight.SemiBold, color = Color(0xFF292B30))
+                        Text(resena.nombreAutor.ifBlank { "Usuario" }, fontWeight = FontWeight.SemiBold, color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                         val calificacion = resena.calificacion?.let { "$it / 5 estrellas" } ?: "Sin calificación"
                         val fecha = resena.fecha.take(10)
                         Text(
@@ -587,7 +587,7 @@ private fun ResenasProducto(viewModel: DetalleProductoViewModel) {
                         )
                         Text(resena.texto, color = MaterialTheme.colorScheme.onSurface, lineHeight = 22.sp)
                     }
-                    if (indice < viewModel.resenasProducto.lastIndex) HorizontalDivider(color = Color(0xFFE5E5E5))
+                    if (indice < viewModel.resenasProducto.lastIndex) HorizontalDivider(color = com.ejemplo.publicarproducto.view.theme.GrisBorde)
             }
         }
     }

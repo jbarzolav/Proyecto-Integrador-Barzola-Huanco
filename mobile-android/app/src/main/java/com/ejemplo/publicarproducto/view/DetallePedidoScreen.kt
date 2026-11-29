@@ -49,6 +49,7 @@ import com.ejemplo.publicarproducto.view.components.IndicadorOffline
 import com.ejemplo.publicarproducto.view.components.fechaHoraPedidoVisible
 import com.ejemplo.publicarproducto.view.components.estadoPedidoVisible
 import com.ejemplo.publicarproducto.viewmodel.DetallePedidoViewModel
+import com.ejemplo.publicarproducto.viewmodel.MisPedidosViewModel
 import com.ejemplo.publicarproducto.view.theme.AzulNocheTecsup
 import com.ejemplo.publicarproducto.view.theme.TurquesaTecsup
 import com.ejemplo.publicarproducto.view.theme.FondoNeutro
@@ -61,9 +62,17 @@ fun DetallePedidoScreen(
     idPedido: Long,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: DetallePedidoViewModel = viewModel()
+    viewModel: DetallePedidoViewModel = viewModel(),
+    comprasViewModel: MisPedidosViewModel = viewModel(),
+    abrirChatCoordinacion: Boolean = false,
+    onChatCoordinacionAbierto: () -> Unit = {}
 ) {
     LaunchedEffect(idPedido) { viewModel.cargar(idPedido) }
+    LaunchedEffect(idPedido) {
+        if (comprasViewModel.pedidos.none { it.idPedido == idPedido } && !comprasViewModel.cargando) {
+            comprasViewModel.cargar()
+        }
+    }
     LaunchedEffect(viewModel.pedido?.detalles) {
         viewModel.pedido?.detalles.orEmpty().forEach { viewModel.cargarImagenProducto(it.idProducto) }
     }
@@ -108,9 +117,17 @@ fun DetallePedidoScreen(
                 val pedido = viewModel.pedido!!
                 ResumenEstadoCompra(pedido)
                 ProductosDeCompra(pedido, viewModel.imagenesProductos)
+                comprasViewModel.pedidos.firstOrNull { it.idPedido == idPedido }?.let { pedidoConExperiencia ->
+                    ExperienciaPedidoSection(pedidoConExperiencia, comprasViewModel)
+                }
 
                 // Pago y coordinación están separados del comprobante de productos.
-                CoordinarEntrega(idPedido, vendedor = false)
+                CoordinarEntrega(
+                    idPedido,
+                    vendedor = false,
+                    abrirChatInicial = abrirChatCoordinacion,
+                    onChatInicialAbierto = onChatCoordinacionAbierto
+                )
 
                 viewModel.mensajeCancelacion?.let { mensaje ->
                     Text(

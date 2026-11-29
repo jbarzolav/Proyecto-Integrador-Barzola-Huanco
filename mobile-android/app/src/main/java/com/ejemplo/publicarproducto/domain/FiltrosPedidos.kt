@@ -3,6 +3,25 @@ package com.ejemplo.publicarproducto.domain
 import com.ejemplo.publicarproducto.model.PedidoResponse
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.text.Normalizer
+
+/** Normaliza las variantes de estado recibidas del API y de los filtros. */
+fun claveEstadoPedido(estado: String?): String = Normalizer
+    .normalize(estado.orEmpty().trim(), Normalizer.Form.NFD)
+    .replace("\\p{Mn}+".toRegex(), "")
+    .replace('-', '_').replace(' ', '_')
+    .replace("_+".toRegex(), "_")
+    .uppercase()
+    .let { clave ->
+        when (clave) {
+            "CANCELADA" -> "CANCELADO"
+            "ENTREGADOS" -> "ENTREGADO"
+            "ENPROCESO" -> "EN_PROCESO"
+            "POR_CONFIRMAR" -> "REGISTRADO"
+            "TODOS" -> ""
+            else -> clave
+        }
+    }
 
 /**
  * Valida que una fecha de filtro tenga el formato AAAA-MM-DD real.
@@ -92,7 +111,7 @@ data class FiltrosPedidos(
         val maximoAplicado = maximo
         return pedidos.filter { pedido ->
             val fecha = pedido.fecha?.take(10)
-            (estado.isBlank() || pedido.estado.equals(estado, ignoreCase = true)) &&
+            (estado.isBlank() || claveEstadoPedido(pedido.estado) == claveEstadoPedido(estado)) &&
                 (desde.isBlank() || (fecha != null && fecha >= desde)) &&
                 (hasta.isBlank() || (fecha != null && fecha <= hasta)) &&
                 (minimoAplicado == null || pedido.total?.let { it.compareTo(minimoAplicado) >= 0 } == true) &&

@@ -46,10 +46,10 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val GrafitoConsultas = Color(0xFF292B30)
-private val CremaConsultas = Color(0xFFE4F5F8)
-private val BordeCalidoConsultas = Color(0xFFE5E5E5)
-private val EnlaceCalidoConsultas = Color(0xFF725400)
+private val GrafitoConsultas = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
+private val CremaConsultas = com.ejemplo.publicarproducto.view.theme.FondoTurquesaSuave
+private val BordeCalidoConsultas = com.ejemplo.publicarproducto.view.theme.GrisBorde
+private val EnlaceCalidoConsultas = com.ejemplo.publicarproducto.view.theme.TurquesaTexto
 
 private fun fechaHoraChatVisible(fecha: String): String = runCatching {
     Instant.parse(fecha).atZone(ZoneId.systemDefault())
@@ -137,7 +137,7 @@ private fun FormularioMensaje(model: ConsultasViewModel, productoId: Long?, conv
                     )
                 ) {
                     if (model.enviando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar mensaje", tint = Color.White)
+                    else Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar mensaje", tint = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                 }
             }
             if (model.enviando || model.cargando) {
@@ -445,18 +445,18 @@ fun ConsultasScreen(
                             modifier = Modifier.widthIn(max = maxWidth * 0.84f),
                             shape = if (propio) RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp)
                                 else RoundedCornerShape(22.dp, 22.dp, 22.dp, 6.dp),
-                                color = if (propio) GrafitoConsultas else MaterialTheme.colorScheme.surface
+                                color = if (propio) com.ejemplo.publicarproducto.view.theme.TurquesaTecsup else MaterialTheme.colorScheme.surface
                         ) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
                                     text = "${if (propio) "Tú" else if (esVendedor) "Cliente" else "Vendedor"} · ${fechaHoraChatVisible(m.fecha)}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (propio) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (propio) com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = m.contenido,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = if (propio) Color.White else MaterialTheme.colorScheme.onSurface
+                                    color = if (propio) com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }

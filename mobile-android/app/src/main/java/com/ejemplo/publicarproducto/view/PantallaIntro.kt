@@ -43,7 +43,7 @@ fun PantallaIntro(onFinalizar: () -> Unit) {
     Box(
         modifier = Modifier.fillMaxSize().background(
             Brush.verticalGradient(
-                listOf(Color(0xFF062D53), Color(0xFF07558A), Color(0xFF08B5D2))
+                listOf(com.ejemplo.publicarproducto.view.theme.TurquesaGradienteInicio, com.ejemplo.publicarproducto.view.theme.TurquesaTecsup, com.ejemplo.publicarproducto.view.theme.FondoTurquesaSuave)
             )
         ),
         contentAlignment = Alignment.Center
@@ -68,12 +68,12 @@ fun PantallaIntro(onFinalizar: () -> Unit) {
             Text(
                 "PULGATEC",
                 fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF202124)
+                color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 "Compra y vende sin complicarte",
-                color = Color(0xFF062D53)
+                color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
             )
         }
     }

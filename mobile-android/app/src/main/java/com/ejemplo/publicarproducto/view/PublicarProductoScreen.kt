@@ -77,7 +77,7 @@ private val ESTADOS = listOf(
     "INACTIVO"
 )
 
-private val PublicarAccion = AzulNocheTecsup
+private val PublicarAccion = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup
 private val PublicarGrafito = TextoPrincipal
 private val PublicarGris = GrisTexto
 private val PublicarBorde = GrisBorde
@@ -261,7 +261,7 @@ fun PublicarProductoScreen(
                 onClick = viewModel::publicar,
                 enabled = viewModel.uiState != PublicarUiState.Loading,
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(containerColor = PublicarAccion, contentColor = Color.White)
+                colors = ButtonDefaults.buttonColors(containerColor = PublicarAccion, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
             ) {
                 Text(
                     if (viewModel.uiState == PublicarUiState.Loading) {
@@ -371,20 +371,20 @@ private fun FotosProductoSection(
                                     IconButton(
                                         onClick = { onQuitar(foto) },
                                         modifier = Modifier.align(Alignment.TopEnd).padding(3.dp).size(26.dp)
-                                            .clip(CircleShape).background(AzulNocheTecsup)
+                                            .clip(CircleShape).background(com.ejemplo.publicarproducto.view.theme.TurquesaTecsup)
                                     ) {
                                         Icon(Icons.Default.Close, contentDescription = "Quitar foto",
-                                            tint = Color.White, modifier = Modifier.size(15.dp))
+                                            tint = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec, modifier = Modifier.size(15.dp))
                                     }
                                 } else {
-                                    Text("✓", color = Color.White, fontWeight = FontWeight.Bold,
+                                    Text("✓", color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec, fontWeight = FontWeight.Bold,
                                         modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)
-                                            .clip(CircleShape).background(AzulNocheTecsup).padding(horizontal = 6.dp, vertical = 2.dp))
+                                            .clip(CircleShape).background(com.ejemplo.publicarproducto.view.theme.TurquesaTecsup).padding(horizontal = 6.dp, vertical = 2.dp))
                                 }
                                 if (indice == 0) {
-                                    Text("Principal", color = Color.White, style = MaterialTheme.typography.labelSmall,
+                                    Text("Principal", color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec, style = MaterialTheme.typography.labelSmall,
                                         modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()
-                                            .background(AzulNocheTecsup.copy(alpha = 0.82f)).padding(horizontal = 5.dp, vertical = 2.dp))
+                                            .background(com.ejemplo.publicarproducto.view.theme.TurquesaTecsup.copy(alpha = 0.92f)).padding(horizontal = 5.dp, vertical = 2.dp))
                                 }
                             }
                         } else {
@@ -398,7 +398,7 @@ private fun FotosProductoSection(
 
         Text(
             if (pendiente) "${cantidadSubida} de ${fotos.size} fotos guardadas. Puedes reintentar para completar la galería."
-            else "La primera foto será la portada. Puedes elegir hasta 10 fotos.",
+            else "La primera foto será la portada. Puedes elegir hasta 5 fotos.",
             style = MaterialTheme.typography.bodySmall,
             color = PublicarGris
         )

@@ -26,7 +26,7 @@ data class FiltrosVentas(
 
     fun filtrar(pedidos: List<PedidoVendedorResponse>): List<PedidoVendedorResponse> = pedidos.filter { pedido ->
         val fecha = pedido.fecha?.take(10)
-        (estado.isBlank() || pedido.estado.equals(estado, ignoreCase = true)) &&
+        (estado.isBlank() || claveEstadoPedido(pedido.estado) == claveEstadoPedido(estado)) &&
             (desde.isBlank() || (fecha != null && fecha >= desde)) &&
             (hasta.isBlank() || (fecha != null && fecha <= hasta)) &&
             (productoId.isBlank() || pedido.productos.any { it.idProducto?.toString() == productoId })

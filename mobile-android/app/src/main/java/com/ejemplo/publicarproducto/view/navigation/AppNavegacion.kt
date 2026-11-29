@@ -81,6 +81,7 @@ import com.ejemplo.publicarproducto.view.BuscarProductosScreen
 import com.ejemplo.publicarproducto.view.CarritoScreen
 import com.ejemplo.publicarproducto.view.ChatbotScreen
 import com.ejemplo.publicarproducto.view.ConfirmarCompraScreen
+import com.ejemplo.publicarproducto.view.CoordinacionesScreen
 import com.ejemplo.publicarproducto.view.ConsultasScreen
 import com.ejemplo.publicarproducto.view.DetallePedidoScreen
 import com.ejemplo.publicarproducto.view.DetalleProductoScreen
@@ -131,9 +132,11 @@ fun AppNavegacion(
 
     val pestanasPermitidas = remember(usuario.id, usuario.rol) { pestanasPermitidas(usuario) }
     val tecladoAbierto = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    val puedeComprar = usuario.permisos.contains("COMPRAR")
-    val puedeUsarAsistente = usuario.rol == "CLIENTE" && puedeComprar
     val puedePublicar = usuario.permisos.contains("GESTIONAR_PRODUCTOS")
+    // La cuenta VENDEDOR también conserva el permiso COMPRAR. El asistente
+    // acompaña ambos usos de la cuenta y queda disponible en todas las pestañas.
+    val puedeComprar = usuario.permisos.contains("COMPRAR")
+    val puedeUsarAsistente = puedeComprar || puedePublicar
     val avisoMensaje = avisosConversacionViewModel.avisoMensaje
     val contexto = LocalContext.current
     var mostrarAccesos by remember(usuario.id) {
@@ -269,7 +272,8 @@ fun AppNavegacion(
                     contentColor = MaterialTheme.colorScheme.onSurface
                 ) {
                     pestanasPermitidas.forEach { item ->
-                        val seleccionado = estado.pestana == item.indice
+                        val seleccionado = estado.pestana == item.indice ||
+                            (estado.pestana == IndicesNavegacion.COORDINACION && item.indice == IndicesNavegacion.PERFIL)
                         val escalaIcono by animateFloatAsState(
                             targetValue = if (seleccionado) 1.12f else 1f,
                             animationSpec = spring(dampingRatio = 0.62f, stiffness = 520f),
@@ -325,18 +329,23 @@ fun AppNavegacion(
             }
         },
         floatingActionButton = {
-            if (estado.enPantallaPrincipal && !tecladoAbierto) {
-                when {
-                    puedePublicar && estado.pestana in setOf(IndicesNavegacion.INICIO, IndicesNavegacion.PRODUCTOS) ->
+            if (estado.enPantallaPrincipal && !tecladoAbierto && estado.pestana != IndicesNavegacion.CHATBOT) {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (puedePublicar && estado.pestana in setOf(IndicesNavegacion.INICIO, IndicesNavegacion.PRODUCTOS)) {
                         ExtendedFloatingActionButton(
                             onClick = { estado.abrirPublicacion() },
                             icon = { Icon(Icons.Default.Add, contentDescription = null) },
                             text = { Text("Publicar") },
-                            containerColor = Color(0xFF07558A),
-                            contentColor = Color.White
+                            containerColor = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup,
+                            contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
                         )
-                    puedeUsarAsistente && estado.pestana == IndicesNavegacion.INICIO ->
+                    }
+                    if (puedeUsarAsistente) {
                         PulgaAsistenteFab(onClick = { estado.abrirDestino(IndicesNavegacion.CHATBOT) })
+                    }
                 }
             }
         }
@@ -390,6 +399,7 @@ fun AppNavegacion(
             destino.confirmandoCompra -> {
                 ConfirmarCompraScreen(
                     onVolver = { estado.cerrarConfirmacionCompra() },
+                    onAbrirCoordinacion = { id -> estado.abrirPedido(id) },
                     modifier = Modifier.padding(padding)
                 )
             }
@@ -399,7 +409,9 @@ fun AppNavegacion(
                 DetallePedidoScreen(
                     idPedido = destino.pedidoId!!,
                     onVolver = { estado.cerrarPedido() },
-                    modifier = Modifier.padding(padding)
+                    modifier = Modifier.padding(padding),
+                    abrirChatCoordinacion = destino.abrirChatCoordinacion,
+                    onChatCoordinacionAbierto = estado::consumirAperturaChatCoordinacion
                 )
             }
 
@@ -417,6 +429,14 @@ fun AppNavegacion(
                 // HU 53/54 - bandeja unificada con filtros y lectura de avisos
                 IndicesNavegacion.NOTIFICACIONES -> BandejaNotificacionesScreen(
                     onVerPedido = { id -> estado.abrirPedido(id) },
+                    onVerCoordinacion = { id ->
+                        if (usuario.rol == "VENDEDOR") {
+                            estado.abrirDestino(IndicesNavegacion.VENTAS)
+                            estado.abrirChatVentaPedido(id)
+                        } else {
+                            estado.abrirPedido(id, abrirChat = true)
+                        }
+                    },
                     onVerVentas = { estado.abrirDestino(IndicesNavegacion.VENTAS) },
                     onVerConversacion = { id ->
                         estado.abrirDestino(IndicesNavegacion.CONSULTAS)
@@ -500,7 +520,17 @@ fun AppNavegacion(
                 )
 
                 // HU 48 - pedidos recibidos con solo los productos del vendedor.
-                IndicesNavegacion.VENTAS -> PedidosRecibidosScreen(modifier = Modifier.padding(padding))
+                IndicesNavegacion.VENTAS -> PedidosRecibidosScreen(
+                    modifier = Modifier.padding(padding),
+                    pedidoAChat = estado.pedidoVentaChatPendienteId,
+                    onChatAbierto = estado::consumirChatVentaPedido
+                )
+
+                // Coordinación es una bandeja propia, separada del historial y de ventas.
+                IndicesNavegacion.COORDINACION -> CoordinacionesScreen(
+                    usuarioId = usuario.id,
+                    modifier = Modifier.padding(padding)
+                )
 
                 // HU 57 - métricas de ventas del vendedor.
                 IndicesNavegacion.METRICAS -> MetricasVentasScreen(modifier = Modifier.padding(padding))
@@ -601,8 +631,8 @@ private fun PulgaAsistenteFab(onClick: () -> Unit) {
 
     FloatingActionButton(
         onClick = onClick,
-        containerColor = Color(0xFF22242A),
-        contentColor = Color.White
+        containerColor = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup,
+        contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
     ) {
         Image(
             painter = painterResource(R.drawable.ic_asistente_pulga),

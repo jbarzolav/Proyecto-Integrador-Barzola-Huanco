@@ -51,5 +51,7 @@ data class ResumenChatEntregaDto(
     val productos: List<String> = emptyList(),
     val ultimoMensaje: String?,
     val fechaUltimoMensaje: String?,
-    val mensajePropio: Boolean = false
+    val mensajePropio: Boolean = false,
+    // Disponible en el backend para los filtros por período de la coordinación.
+    val fechaPedido: String? = null
 )

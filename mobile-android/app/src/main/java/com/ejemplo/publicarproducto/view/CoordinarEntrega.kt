@@ -24,10 +24,22 @@ import com.ejemplo.publicarproducto.view.theme.TurquesaTecsup
  * Presentación abierta para el comprador y controles agrupados para el vendedor.
  */
 @Composable
-fun CoordinarEntrega(id: Long, vendedor: Boolean) {
+fun CoordinarEntrega(
+    id: Long,
+    vendedor: Boolean,
+    abrirChatInicial: Boolean = false,
+    onChatInicialAbierto: () -> Unit = {}
+) {
     val vm: EntregaViewModel = viewModel(key = "entrega-$vendedor-$id")
-    LaunchedEffect(id) { vm.cargar(id) }
     var abierto by remember(id) { mutableStateOf(false) }
+    LaunchedEffect(id) { vm.cargar(id) }
+    LaunchedEffect(id, abrirChatInicial) {
+        if (abrirChatInicial) {
+            abierto = true
+            vm.abrirChat(id)
+            onChatInicialAbierto()
+        }
+    }
     var confirmandoCobro by remember(id) { mutableStateOf(false) }
     var rechazando by remember(id) { mutableStateOf(false) }
     var motivo by remember(id) { mutableStateOf("") }

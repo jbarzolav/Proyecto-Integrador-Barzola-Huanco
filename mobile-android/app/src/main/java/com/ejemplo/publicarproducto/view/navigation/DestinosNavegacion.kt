@@ -37,6 +37,7 @@ object IndicesNavegacion {
     const val NOTIFICACIONES = 11
     const val METRICAS = 12
     const val UMBRALES = 13
+    const val COORDINACION = 14
 
     /**
      * R10 - Todos los destinos válidos de la aplicación.
@@ -46,7 +47,7 @@ object IndicesNavegacion {
      */
     val TODOS: Set<Int> = setOf(
         INICIO, PRODUCTOS, CARRITO, CHATBOT, ROLES, AUDITORIA, PERFIL,
-        CONSULTAS, PEDIDOS, VENTAS, NOTIFICACIONES, METRICAS, UMBRALES
+        CONSULTAS, PEDIDOS, VENTAS, NOTIFICACIONES, METRICAS, UMBRALES, COORDINACION
     )
 }
 

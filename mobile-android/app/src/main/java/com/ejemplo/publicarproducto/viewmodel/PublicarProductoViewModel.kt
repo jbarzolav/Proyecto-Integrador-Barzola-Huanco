@@ -37,7 +37,7 @@ class PublicarProductoViewModel(application: Application) :
     AndroidViewModel(application) {
 
     companion object {
-        const val MAX_IMAGENES = 10
+        const val MAX_IMAGENES = 5
     }
 
     /** Repositorio de productos (se resuelve en cada llamada). */
@@ -120,7 +120,7 @@ class PublicarProductoViewModel(application: Application) :
         imagenesUri = seleccion
         erroresCampo = when {
             formatoInvalido -> erroresCampo + ("imagen" to "Usa fotos JPG, JPEG o PNG.")
-            excedioLimite -> erroresCampo + ("imagen" to "Puedes agregar hasta 10 fotos por producto.")
+            excedioLimite -> erroresCampo + ("imagen" to "Puedes agregar hasta 5 fotos por producto.")
             else -> erroresCampo - "imagen"
         }
         if (imagenesUri.isNotEmpty()) uiState = PublicarUiState.Idle

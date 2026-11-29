@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -23,6 +24,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
@@ -57,7 +60,9 @@ import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
 @Composable
 fun PedidosRecibidosScreen(
     modifier: Modifier = Modifier,
-    viewModel: PedidosRecibidosViewModel = viewModel()
+    viewModel: PedidosRecibidosViewModel = viewModel(),
+    pedidoAChat: Long? = null,
+    onChatAbierto: () -> Unit = {}
 ) {
     // R6 - Antes esta pantalla repetía cada 15 s una llamada a
     // `cargarNotificaciones()`, que ya era un no-op: los avisos se observan
@@ -67,9 +72,30 @@ fun PedidosRecibidosScreen(
     LaunchedEffect(Unit) {
         if (viewModel.pedidos.isEmpty() && !viewModel.cargando) viewModel.cargar()
     }
+    LaunchedEffect(pedidoAChat) {
+        pedidoAChat?.let {
+            viewModel.limpiarFiltros()
+            viewModel.enfocarPedido(it)
+        }
+    }
     var mostrarFiltros by rememberSaveable { mutableStateOf(false) }
     var mostrarAvisos by rememberSaveable { mutableStateOf(false) }
+    var estadoCola by rememberSaveable { mutableStateOf("TODOS") }
     val resultados = viewModel.pedidosFiltrados
+    val filtrosCola = listOf(
+        "TODOS" to "Todos",
+        "REGISTRADO" to "Por confirmar",
+        "EN_PROCESO" to "En proceso",
+        "ENTREGADO" to "Entregados",
+        "CANCELADO" to "Cancelados"
+    )
+    val conteoCola = filtrosCola.associate { (estado, _) ->
+        estado to if (estado == "TODOS") viewModel.pedidos.size
+        else viewModel.pedidos.count { claveEstadoPedido(it.estado) == claveEstadoPedido(estado) }
+    }
+    val resultadosCola = resultados.filter { pedido ->
+        estadoCola == "TODOS" || claveEstadoPedido(pedido.estado) == claveEstadoPedido(estadoCola)
+    }
     val activos = viewModel.filtrosAplicados
     val resumen = listOfNotNull(
         activos.estado.takeIf { it.isNotBlank() }?.let(::estadoPedidoVisible),
@@ -80,9 +106,15 @@ fun PedidosRecibidosScreen(
                 .firstOrNull { it.idProducto?.toString() == id }?.nombreProducto ?: "Producto no disponible"
         }
     )
-    val pedidosOrdenados = remember(resultados, viewModel.pedidoEnfocadoId) {
-        resultados.sortedWith(compareByDescending<PedidoVendedorResponse> { it.idPedido == viewModel.pedidoEnfocadoId }
-            .thenByDescending { it.fecha.orEmpty() }.thenByDescending { it.idPedido })
+    val pedidosOrdenados = remember(resultadosCola, viewModel.pedidoEnfocadoId) {
+        resultadosCola.sortedWith(
+            compareByDescending<PedidoVendedorResponse> { it.idPedido == viewModel.pedidoEnfocadoId }
+                .thenBy { prioridadColaPedido(it.estado) }
+                // FIFO dentro de cada prioridad: los pedidos más antiguos
+                // de esa cola quedan primero para no perderlos de vista.
+                .thenBy { it.fecha.orEmpty() }
+                .thenBy { it.idPedido }
+        )
     }
     val listaState = rememberLazyListState()
     LaunchedEffect(viewModel.pedidoEnfocadoId, pedidosOrdenados) {
@@ -111,6 +143,19 @@ fun PedidosRecibidosScreen(
                 colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)
             ) { Text(if (mostrarFiltros) "Cerrar" else "Filtrar") }
         }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(filtrosCola, key = { it.first }) { (estado, etiqueta) ->
+                FilterChip(
+                    selected = estadoCola == estado,
+                    onClick = { estadoCola = estado },
+                    label = { Text("$etiqueta · ${conteoCola[estado] ?: 0}") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = RojoPulgaTec,
+                        selectedLabelColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
+                    )
+                )
+            }
+        }
         Card(
             shape = MaterialTheme.shapes.large,
             colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
@@ -131,19 +176,13 @@ fun PedidosRecibidosScreen(
                     Text("Sigue y gestiona tus ventas", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f))
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(if (viewModel.cargando) "—" else resultados.size.toString(),
+                    Text(if (viewModel.cargando) "—" else pedidosOrdenados.size.toString(),
                         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                    Text(if (resultados.size == 1) "pedido" else "pedidos", style = MaterialTheme.typography.labelSmall,
+                    Text(if (pedidosOrdenados.size == 1) "pedido" else "pedidos", style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f))
                 }
             }
         }
-        CoordinacionesEntregaSection(
-            onAbrirPedido = { id ->
-                viewModel.limpiarFiltros()
-                viewModel.enfocarPedido(id)
-            }
-        )
         if (resumen.isNotEmpty()) Card(Modifier.fillMaxWidth()) {
             Row(Modifier.padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(resumen.joinToString(" · "), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
@@ -220,18 +259,36 @@ fun PedidosRecibidosScreen(
                 Text("No hay pedidos que coincidan con los filtros.")
             }
             else -> items(pedidosOrdenados, key = { "pedido-${it.idPedido}" }) { pedido ->
-                PedidoRecibidoCard(pedido, viewModel)
+                PedidoRecibidoCard(
+                    pedido,
+                    viewModel,
+                    abrirChat = pedido.idPedido == pedidoAChat,
+                    onChatAbierto = onChatAbierto
+                )
             }
         }
     }
 }
 
+/** Los pedidos por atender y en preparación preceden a los estados finales. */
+private fun prioridadColaPedido(estado: String): Int = when (estado.uppercase()) {
+    "REGISTRADO" -> 0
+    "EN_PROCESO" -> 1
+    "ENTREGADO", "CANCELADO" -> 2
+    else -> 3
+}
+
 @Composable
-private fun PedidoRecibidoCard(pedido: PedidoVendedorResponse, viewModel: PedidosRecibidosViewModel) {
+private fun PedidoRecibidoCard(
+    pedido: PedidoVendedorResponse,
+    viewModel: PedidosRecibidosViewModel,
+    abrirChat: Boolean = false,
+    onChatAbierto: () -> Unit = {}
+) {
     var menuAbierto by remember(pedido.idPedido) { mutableStateOf(false) }
     var seleccionado by remember(pedido.idPedido) { mutableStateOf("") }
     val permitidos = pedido.estadosPermitidos.orEmpty()
-    var detalle by rememberSaveable(pedido.idPedido) { mutableStateOf(false) }
+    var detalle by rememberSaveable(pedido.idPedido) { mutableStateOf(abrirChat) }
     LaunchedEffect(viewModel.pedidoEnfocadoId) {
         if (viewModel.pedidoEnfocadoId == pedido.idPedido) detalle = true
     }
@@ -289,7 +346,12 @@ private fun PedidoRecibidoCard(pedido: PedidoVendedorResponse, viewModel: Pedido
                 Text("Actualizado: ${fechaHoraPedidoVisible(pedido.fechaActualizacion ?: pedido.fecha)}",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 HorizontalDivider()
-                CoordinarEntrega(pedido.idPedido, vendedor = true)
+                CoordinarEntrega(
+                    pedido.idPedido,
+                    vendedor = true,
+                    abrirChatInicial = abrirChat,
+                    onChatInicialAbierto = onChatAbierto
+                )
                 if (permitidos.isNotEmpty()) {
                     Text("Cambiar estado del pedido", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Box {

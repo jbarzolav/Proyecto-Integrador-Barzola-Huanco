@@ -28,8 +28,9 @@ import com.ejemplo.publicarproducto.view.theme.FondoTurquesaSuave
 import com.ejemplo.publicarproducto.view.theme.GrisBorde
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
 import java.math.BigDecimal
+import kotlinx.coroutines.delay
 
-private val AzulAccionPago = AzulNocheTecsup
+private val AzulAccionPago = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup
 private val AcentoPago = FondoTurquesaSuave
 private val BordePago = GrisBorde
 
@@ -39,7 +40,8 @@ fun PagoPorVendedor(
     imagenesProductos: Map<Long, String?>,
     recargar: () -> Unit,
     volver: () -> Unit,
-    cuenta: Long
+    cuenta: Long,
+    onAbrirCoordinacion: (Long) -> Unit
 ) {
     val vm: PagoGrupoViewModel = viewModel(key = "pagar-$cuenta")
     var vendedor by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -51,6 +53,20 @@ fun PagoPorVendedor(
 
     LaunchedEffect(Unit) { if (vm.pago == null) idActual?.let(vm::refrescar) }
     val pago = vm.pago
+
+    // Tras enviar el código Yape, el vendedor debe confirmar el cobro.
+    // Actualiza el comprobante mientras esta pantalla siga abierta para que
+    // la coordinación aparezca en cuanto el backend habilite el chat.
+    LaunchedEffect(pago?.idPedido, pago?.estadoPago, pago?.codigoOperacion) {
+        val esperandoConfirmacion = pago?.metodoPago != "EFECTIVO" &&
+            !pago?.codigoOperacion.isNullOrBlank() && pago?.estadoPago == "PENDIENTE_YAPE"
+        if (esperandoConfirmacion) {
+            while (true) {
+                delay(8_000)
+                vm.refrescar(pago.idPedido)
+            }
+        }
+    }
 
     LaunchedEffect(pago?.idPedido) {
         pago?.let {
@@ -153,8 +169,8 @@ fun PagoPorVendedor(
                                 label = { Text(etiqueta) },
                                 shape = RoundedCornerShape(50.dp),
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = AzulNocheTecsup,
-                                    selectedLabelColor = Color.White
+                                    selectedContainerColor = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup,
+                                    selectedLabelColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
                                 )
                             )
                         }
@@ -179,7 +195,7 @@ fun PagoPorVendedor(
                     Button(
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium,
-                        colors = ButtonDefaults.buttonColors(containerColor = AzulAccionPago),
+                        colors = ButtonDefaults.buttonColors(containerColor = AzulAccionPago, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec),
                         enabled = elegidos.isNotEmpty() && !vm.ocupado,
                         onClick = {
                             vendedor?.let { id ->
@@ -287,7 +303,7 @@ fun PagoPorVendedor(
                                     enabled = !vm.ocupado && codigo.length == 3 && !pago.telefonoYape.isNullOrBlank(),
                                     onClick = { vm.pagarYape(pago, codigo, comentario.trim().ifBlank { null }) },
                                     shape = MaterialTheme.shapes.medium,
-                                    colors = ButtonDefaults.buttonColors(containerColor = AzulAccionPago)
+                                    colors = ButtonDefaults.buttonColors(containerColor = AzulAccionPago, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                                 ) {
                                     Text("Enviar comprobante al vendedor")
                                 }
@@ -341,6 +357,24 @@ fun PagoPorVendedor(
                 border = androidx.compose.foundation.BorderStroke(1.dp, BordePago),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)) {
                 Text("Actualizar estado del pago")
+            }
+            val coordinacionDisponible = pago.estadoPago == "PAGADO" ||
+                (pago.metodoPago == "EFECTIVO" && pago.estadoPago == "PENDIENTE_EFECTIVO")
+            if (coordinacionDisponible) {
+                Button(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { onAbrirCoordinacion(pago.idPedido) },
+                    shape = MaterialTheme.shapes.medium,
+                    colors = ButtonDefaults.buttonColors(containerColor = AzulAccionPago, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
+                ) {
+                    Text("Coordinar entrega")
+                }
+            } else if (!pago.codigoOperacion.isNullOrBlank() && pago.estadoPago != "RECHAZADO") {
+                Text(
+                    "El chat de coordinación se habilitará cuando el vendedor confirme el pago. Revisaremos el estado automáticamente.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             if (pago.estadoPago in listOf("RECHAZADO", "PENDIENTE", "PENDIENTE_YAPE", "PENDIENTE_EFECTIVO")) {
                 TextButton(enabled = !vm.ocupado, onClick = { vm.reintentar(pago.idPedido) },

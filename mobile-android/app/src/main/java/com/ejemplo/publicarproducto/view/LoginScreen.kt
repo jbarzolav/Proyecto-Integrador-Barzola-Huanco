@@ -63,7 +63,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 private val SuperficieLogin = CiruelaSuperficie
 private val TextoLogin = com.ejemplo.publicarproducto.view.theme.TextoPrincipal
-private val AzulLogin = Color(0xFF07558A)
+private val AzulLogin = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup
 private val FormaPanelLogin = GenericShape { size, _ ->
     val bajada = size.height * 0.065f
     val radioInferior = minOf(size.width, size.height) * 0.075f
@@ -108,9 +108,9 @@ fun LoginScreen(
         val altoPantalla = maxHeight
         val fondoPulga = Brush.verticalGradient(
             colorStops = arrayOf(
-                0f to Color(0xFF062D53),
-                0.48f to Color(0xFF07558A),
-                1f to Color(0xFF08B5D2)
+                0f to com.ejemplo.publicarproducto.view.theme.TurquesaGradienteInicio,
+                0.48f to com.ejemplo.publicarproducto.view.theme.TurquesaTecsup,
+                1f to com.ejemplo.publicarproducto.view.theme.FondoTurquesaSuave
             )
         )
         Box(Modifier.fillMaxSize().background(fondoPulga))
@@ -196,12 +196,12 @@ private fun HeroPulgaTec(
                     "Compra. Vende. Conecta.",
                     style = if (horizontal) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF202124)
+                    color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
                 )
                 Text(
                     "Todo lo que buscas, cerca de ti.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF062D53)
+                    color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
                 )
             }
         }
@@ -309,9 +309,9 @@ private fun FormularioLogin(
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AzulLogin,
-                    contentColor = Color.White,
-                    disabledContainerColor = Color(0xFF06436D),
-                    disabledContentColor = Color.White
+                    contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec,
+                    disabledContainerColor = com.ejemplo.publicarproducto.view.theme.TurquesaBordeSuave,
+                    disabledContentColor = com.ejemplo.publicarproducto.view.theme.GrisTextoAccesible
                 )
             ) {
                 Text(if (cargando) "Iniciando sesión..." else "Iniciar sesión", fontWeight = FontWeight.SemiBold)
@@ -345,6 +345,6 @@ private fun coloresCampoLogin() = OutlinedTextFieldDefaults.colors(
     focusedLabelColor = AzulLogin,
     unfocusedLabelColor = Color(0xFF68717E),
     cursorColor = AzulLogin,
-    focusedContainerColor = Color(0xFFF3F5F6),
-    unfocusedContainerColor = Color(0xFFF3F5F6)
+    focusedContainerColor = com.ejemplo.publicarproducto.view.theme.FondoNeutro,
+    unfocusedContainerColor = com.ejemplo.publicarproducto.view.theme.FondoNeutro
 )

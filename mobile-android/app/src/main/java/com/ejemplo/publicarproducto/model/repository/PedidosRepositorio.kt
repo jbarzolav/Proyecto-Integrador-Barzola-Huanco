@@ -49,7 +49,8 @@ class PedidosRepositorio(
         bd.pedidoDao().observarResenasUsuario(usuarioId),
         bd.pedidoDao().observarCalificacionesUsuario(usuarioId)
     ) { pedidos, detalles, resenas, calificaciones ->
-        pedidos.map { pedido ->
+        // Una fila local heredada/corrupta nunca debe exponer compras de otra cuenta.
+        pedidos.filter { it.clienteId == usuarioId }.map { pedido ->
             Mapeadores.aDto(
                 pedido = pedido,
                 detalles = detalles.filter { it.idPedido == pedido.idPedido && it.ambito == Ambitos.COMPRAS },
@@ -94,12 +95,25 @@ class PedidosRepositorio(
         val resultado = ejecutarPeticion { api.listarMisPedidos() }
         if (resultado is ResultadoApi.Exito) {
             val ahora = System.currentTimeMillis()
+            // `/api/pedidos/me` ya está limitado por el Bearer en el backend.
+            // Validamos también la identidad en el cliente para no atribuir
+            // por error una respuesta ajena a la cuenta activa en la caché.
+            val comprasPropias = resultado.valor.filter { it.clienteId == usuarioId }
             bd.withTransaction {
                 val pendientes = bd.pedidoDao()
                     .listarPedidos(usuarioId, Ambitos.COMPRAS)
+                    .filter { it.clienteId == usuarioId }
                     .mapNotNull { pedido -> pedido.estadoPendienteLocal?.let { pedido.idPedido to it } }
                     .toMap()
-                val pedidos = resultado.valor.mapNotNull { pedido ->
+                // Reemplazar esta bandeja limpia cualquier fila antigua que
+                // haya quedado asociada a esta cuenta desde una respuesta
+                // contaminada, y elimina también sus líneas y reseñas locales.
+                bd.pedidoDao().borrarDetallesUsuarioAmbito(usuarioId, Ambitos.COMPRAS)
+                bd.pedidoDao().borrarResenasDePedidos(usuarioId, Ambitos.COMPRAS)
+                bd.pedidoDao().borrarCalificacionesDePedidos(usuarioId, Ambitos.COMPRAS)
+                bd.pedidoDao().borrarPedidosUsuarioAmbito(usuarioId, Ambitos.COMPRAS)
+
+                val pedidos = comprasPropias.mapNotNull { pedido ->
                     Mapeadores.aEntidad(
                         dto = pedido,
                         usuarioId = usuarioId,
@@ -110,7 +124,7 @@ class PedidosRepositorio(
                 }
                 bd.pedidoDao().guardarPedidos(pedidos)
                 val productos = mutableListOf<com.ejemplo.publicarproducto.model.local.EntidadProducto>()
-                resultado.valor.forEach { pedido ->
+                comprasPropias.forEach { pedido ->
                     val idPedido = pedido.idPedido ?: return@forEach
                     bd.pedidoDao().borrarDetalles(usuarioId, idPedido, Ambitos.COMPRAS)
                     bd.pedidoDao().insertarDetalles(

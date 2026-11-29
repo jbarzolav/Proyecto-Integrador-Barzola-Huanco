@@ -131,6 +131,12 @@ object NotificacionesSistema {
                 )
             }
 
+            "NUEVO_ENCUENTRO" -> TextoNotificacion(
+                titulo = "Nuevo mensaje para coordinar",
+                mensaje = numeroPedido?.let { "Tienes un mensaje nuevo sobre la entrega del pedido $it." }
+                    ?: "Tienes un mensaje nuevo para coordinar una entrega."
+            )
+
             "STOCK_BAJO" -> {
                 val detalle = Regex(
                     """Stock bajo en ["“](.+?)["”]: quedan (\d+) unidades""",

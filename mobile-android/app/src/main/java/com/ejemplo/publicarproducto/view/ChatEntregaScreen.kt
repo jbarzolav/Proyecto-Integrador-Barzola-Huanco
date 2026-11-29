@@ -42,19 +42,26 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private val GrafitoChat = Color(0xFF292B30)
-private val AmarilloChat = Color(0xFFE4F5F8)
-private val AmarilloChatBorde = Color(0xFFE6C84F)
+private val GrafitoChat = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
+private val AmarilloChat = com.ejemplo.publicarproducto.view.theme.FondoTurquesaSuave
+private val AmarilloChatBorde = com.ejemplo.publicarproducto.view.theme.TurquesaBordeSuave
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChatEntregaScreen(id: Long, vendedor: Boolean, vm: EntregaViewModel, onCerrar: () -> Unit) {
+fun ChatEntregaScreen(
+    id: Long,
+    vendedor: Boolean,
+    vm: EntregaViewModel,
+    onCerrar: () -> Unit,
+    usuarioId: Long? = null
+) {
     var encuentro by rememberSaveable(id) { mutableStateOf(false) }
 
+    val esVendedor = usuarioId?.let { vm.hilo?.vendedorId == it } ?: vendedor
     val nombreCliente = vm.hilo?.nombreComprador?.takeIf { it.isNotBlank() } ?: "Cliente"
     val nombreVendedor = vm.hilo?.nombreVendedor?.takeIf { it.isNotBlank() } ?: "Vendedor"
-    val otroNombre = if (vendedor) nombreCliente else nombreVendedor
-    val rolOtro = if (vendedor) "Cliente / Comprador" else "Vendedor"
+    val otroNombre = if (esVendedor) nombreCliente else nombreVendedor
+    val rolOtro = if (esVendedor) "Cliente / Comprador" else "Vendedor"
 
     val lista = rememberLazyListState()
     val propuesta = remember(vm.mensajes) {
@@ -261,7 +268,7 @@ fun ChatEntregaScreen(id: Long, vendedor: Boolean, vm: EntregaViewModel, onCerra
                             }
                         }
                         items(vm.mensajes, key = { it.id }) { mensaje ->
-                            val propio = mensaje.autorId == (if (vendedor) vm.hilo?.vendedorId else vm.hilo?.compradorId)
+                            val propio = mensaje.autorId == (if (esVendedor) vm.hilo?.vendedorId else vm.hilo?.compradorId)
                             val emisor = if (propio) "Tú" else otroNombre
 
                             BoxWithConstraints(
@@ -271,17 +278,17 @@ fun ChatEntregaScreen(id: Long, vendedor: Boolean, vm: EntregaViewModel, onCerra
                                 Surface(
                                     Modifier.widthIn(max = maxWidth * 0.84f),
                                     shape = MaterialTheme.shapes.medium,
-                                color = if (propio) GrafitoChat else Color(0xFFFFFEFA)
+                                color = if (propio) com.ejemplo.publicarproducto.view.theme.TurquesaTecsup else Color(0xFFFFFEFA)
                                 ) {
                                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(
                                             emisor,
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (propio) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = if (propio) com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                         Text(mensaje.texto, style = MaterialTheme.typography.bodyMedium,
-                                            color = if (propio) Color.White else MaterialTheme.colorScheme.onSurface)
+                                            color = if (propio) com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec else MaterialTheme.colorScheme.onSurface)
                                         Text(
                                             runCatching {
                                                 Instant.parse(mensaje.fecha)
@@ -289,7 +296,7 @@ fun ChatEntregaScreen(id: Long, vendedor: Boolean, vm: EntregaViewModel, onCerra
                                                     .format(DateTimeFormatter.ofPattern("dd/MM · HH:mm"))
                                             }.getOrDefault(""),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = if (propio) Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            color = if (propio) com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.align(Alignment.End)
                                         )
                                     }

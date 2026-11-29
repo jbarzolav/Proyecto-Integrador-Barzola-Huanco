@@ -862,6 +862,8 @@ private fun TarjetaProductoListado(
             )
             Column(Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(producto.nombre.orEmpty(), style = MaterialTheme.typography.bodyMedium,
+                    minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = MaterialTheme.typography.bodyMedium.lineHeight)
                 producto.vendedorNombre?.takeIf(String::isNotBlank)?.let { vendedor ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Vendido por ", style = MaterialTheme.typography.labelSmall,
@@ -872,8 +874,6 @@ private fun TarjetaProductoListado(
                             color = AzulNocheTecsup, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                Text(producto.nombre.orEmpty(), style = MaterialTheme.typography.bodyMedium,
-                    minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = MaterialTheme.typography.bodyMedium.lineHeight)
                 Text("S/ ${producto.precio ?: "0.00"}", style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

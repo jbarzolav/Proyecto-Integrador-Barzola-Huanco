@@ -395,6 +395,15 @@ private fun DetalleContenido(
         color = Color(0xFF292B30)
     )
 
+    producto.vendedorNombre?.takeIf(String::isNotBlank)?.let { vendedor ->
+        Text(
+            text = "Vendido por $vendedor",
+            style = MaterialTheme.typography.bodyMedium,
+            color = com.ejemplo.publicarproducto.view.theme.AzulNocheTecsup,
+            fontWeight = FontWeight.Medium
+        )
+    }
+
     Text(
         text = "S/ ${producto.precio ?: "0.00"}",
         fontSize = 30.sp,

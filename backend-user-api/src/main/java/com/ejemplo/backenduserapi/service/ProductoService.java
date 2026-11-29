@@ -97,9 +97,11 @@ public class ProductoService {
      */
     @Transactional(readOnly = true)
     public Producto obtenerPorId(Long id) {
-        return productoRepository.findById(id)
+        Producto producto = productoRepository.findById(id)
                 .orElseThrow(() -> new ProductoNoEncontradoException(
                         "No encontramos esta publicación."));
+        completarNombresVendedor(List.of(producto));
+        return producto;
     }
 
     // ------------------------------------------------------------------

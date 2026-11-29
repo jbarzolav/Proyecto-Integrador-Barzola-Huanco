@@ -5,10 +5,10 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
-    port: 3001,
+    port: 3000,
     strictPort: true,
     // En desarrollo, canaliza las llamadas al backend para evitar bloqueos CORS
-    // entre localhost:3001 y 127.0.0.1:9000 en el navegador.
+    // entre localhost:3000 y 127.0.0.1:9000 en el navegador.
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:9000',

@@ -19,7 +19,7 @@ npm install
 npm run dev
 ```
 
-La web queda en `http://localhost:3001/` y canaliza las llamadas a la API local. Para
+La web queda en `http://localhost:3000/` y canaliza las llamadas a la API local. Para
 usar otra URL de Spring, configura `VITE_API_URL`.
 
 ## Compilar

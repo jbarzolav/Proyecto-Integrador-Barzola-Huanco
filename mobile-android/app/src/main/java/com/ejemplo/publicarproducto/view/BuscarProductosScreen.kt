@@ -13,6 +13,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateContentSize
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -46,6 +47,8 @@ import androidx.compose.material.icons.filled.Style
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -77,6 +80,7 @@ import com.ejemplo.publicarproducto.model.ProductoResponse
 import com.ejemplo.publicarproducto.model.repository.FiltrosCatalogo
 import com.ejemplo.publicarproducto.model.remote.ConfiguracionServidor
 import com.ejemplo.publicarproducto.view.theme.AzulNocheTecsup
+import com.ejemplo.publicarproducto.view.theme.FondoNeutro
 import com.ejemplo.publicarproducto.view.theme.TurquesaTecsup
 import com.ejemplo.publicarproducto.viewmodel.*
 import java.math.BigDecimal
@@ -211,6 +215,35 @@ fun BuscarProductosScreen(
             mostrarFavoritos -> StaggeredGridCells.Fixed(1)
             maxWidth < 340.dp -> StaggeredGridCells.Fixed(1)
             else -> StaggeredGridCells.Adaptive(156.dp)
+        }
+        if (!mostrarFavoritos && !busquedaActiva) {
+            Canvas(Modifier.matchParentSize()) {
+                drawRect(FondoNeutro)
+                val tercioPantalla = size.height * 0.35f
+                val curva = Path().apply {
+                    moveTo(0f, 0f)
+                    lineTo(size.width, 0f)
+                    lineTo(size.width, tercioPantalla * 0.60f)
+                    cubicTo(
+                        size.width, tercioPantalla * 1.15f,
+                        0f, tercioPantalla * 1.15f,
+                        0f, tercioPantalla * 0.60f
+                    )
+                    close()
+                }
+                drawPath(
+                    path = curva,
+                    brush = Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0f to AzulNocheTecsup.copy(alpha = 0.18f),
+                            0.42f to TurquesaTecsup.copy(alpha = 0.24f),
+                            1f to Color.Transparent
+                        ),
+                        startY = 0f,
+                        endY = tercioPantalla * 1.08f
+                    )
+                )
+            }
         }
         Column(Modifier.fillMaxSize()) {
             AnimatedVisibility(

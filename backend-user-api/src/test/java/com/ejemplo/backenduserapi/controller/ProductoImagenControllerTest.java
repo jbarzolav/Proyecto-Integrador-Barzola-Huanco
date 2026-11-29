@@ -12,6 +12,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -82,6 +84,46 @@ class ProductoImagenControllerTest extends SesionControllerTest {
                 .andExpect(jsonPath("$.imagenes.length()").value(2))
                 .andExpect(jsonPath("$.imagenes[0]").value(org.hamcrest.Matchers.containsString("primera.png")))
                 .andExpect(jsonPath("$.imagenes[1]").value(org.hamcrest.Matchers.containsString("segunda.png")));
+    }
+
+    @Test
+    void admiteDiezFotosPorProductoYRechazaLaSiguiente() throws Exception {
+        Long idProducto = crearProductoDePrueba(1L);
+        for (int indice = 1; indice <= 10; indice++) {
+            mockMvc.perform(multipart("/api/productos/{idProducto}/imagenes", idProducto)
+                            .file(archivoValido()).with(comoVendedor(1L)).param("vendedorId", "1"))
+                    .andExpect(status().isCreated());
+        }
+
+        mockMvc.perform(multipart("/api/productos/{idProducto}/imagenes", idProducto)
+                        .file(archivoValido()).with(comoVendedor(1L)).param("vendedorId", "1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.messages[0]").value(org.hamcrest.Matchers.containsString("hasta 10")));
+    }
+
+    @Test
+    void evitaSobrescribirFotosConElMismoNombre() throws Exception {
+        Long idProducto = crearProductoDePrueba(1L);
+        mockMvc.perform(multipart("/api/productos/{idProducto}/imagenes", idProducto)
+                        .file(archivoValido()).with(comoVendedor(1L)).param("vendedorId", "1"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(multipart("/api/productos/{idProducto}/imagenes", idProducto)
+                        .file(archivoValido()).with(comoVendedor(1L)).param("vendedorId", "1"))
+                .andExpect(status().isCreated());
+
+        Producto actualizado = productoRepository.findById(idProducto).orElseThrow();
+        assertNotEquals(actualizado.getImagenes().get(0), actualizado.getImagenes().get(1));
+    }
+
+    @Test
+    void rechazaUnaFotoQueSuperaCincoMegabytes() throws Exception {
+        Long idProducto = crearProductoDePrueba(1L);
+        MockMultipartFile demasiadoGrande = new MockMultipartFile(
+                "file", "grande.png", MediaType.IMAGE_PNG_VALUE, new byte[5 * 1024 * 1024 + 1]);
+
+        mockMvc.perform(multipart("/api/productos/{idProducto}/imagenes", idProducto)
+                        .file(demasiadoGrande).with(comoVendedor(1L)).param("vendedorId", "1"))
+                .andExpect(status().isBadRequest());
     }
 
     // 2. Producto inexistente -> 404

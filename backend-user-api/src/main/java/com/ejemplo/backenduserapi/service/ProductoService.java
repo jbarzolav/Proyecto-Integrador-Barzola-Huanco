@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -44,6 +45,7 @@ public class ProductoService {
 
     private static final String RUTA_PUBLICA_IMAGENES = "/imagenes/";
     private static final int MAX_IMAGENES_POR_PRODUCTO = 10;
+    private static final long TAMANO_MAXIMO_IMAGEN_BYTES = 5L * 1024 * 1024;
 
     private final ProductoRepository productoRepository;
     private final PerfilVendedorRepository perfilesVendedor;
@@ -110,7 +112,7 @@ public class ProductoService {
     @Transactional
     public Producto agregarImagen(Long idProducto, MultipartFile file, Long vendedorId) {
 
-        Producto producto = obtenerProductoDelVendedor(idProducto, vendedorId);
+        Producto producto = obtenerProductoDelVendedorParaActualizar(idProducto, vendedorId);
 
         if (producto.getImagenes().size() >= MAX_IMAGENES_POR_PRODUCTO) {
             throw new ImagenInvalidaException("Cada producto admite hasta 10 fotos.");
@@ -132,6 +134,9 @@ public class ProductoService {
 
         if (file == null || file.isEmpty()) {
             throw new ImagenInvalidaException("La imagen no puede estar vacía");
+        }
+        if (file.getSize() > TAMANO_MAXIMO_IMAGEN_BYTES) {
+            throw new ImagenInvalidaException("Cada foto puede pesar como máximo 5 MB.");
         }
 
         String nombre = Optional.ofNullable(file.getOriginalFilename())
@@ -157,7 +162,7 @@ public class ProductoService {
                     .orElse("imagen.png")
                     .replaceAll("[^a-zA-Z0-9._-]", "_");
 
-            String nombreGuardado = System.currentTimeMillis() + "_" + original;
+            String nombreGuardado = UUID.randomUUID() + "_" + original;
 
             Files.createDirectories(carpetaImagenes);
             file.transferTo(carpetaImagenes.resolve(nombreGuardado));

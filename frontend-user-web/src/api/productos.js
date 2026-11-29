@@ -72,7 +72,7 @@ export async function subirImagenProducto(idProducto, file, vendedorId) {
 }
 
 // HU 02 - Sube las fotos en secuencia para mantener compatibilidad con el endpoint actual.
-export async function subirImagenesProducto(idProducto, files, vendedorId) {
+export async function subirImagenesProducto(idProducto, files, vendedorId, onFotoSubida) {
   let producto
   for (const file of files) {
     const formData = new FormData()
@@ -80,6 +80,7 @@ export async function subirImagenesProducto(idProducto, files, vendedorId) {
     formData.append('vendedorId', String(vendedorId))
     const { data } = await apiArchivos.post(`/${idProducto}/imagenes`, formData)
     producto = data
+    onFotoSubida?.(file, producto)
   }
   return producto
 }

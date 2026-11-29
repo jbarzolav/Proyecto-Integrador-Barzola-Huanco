@@ -255,6 +255,7 @@ public class ProductoService {
                 productoRepository.findByNombreContainingIgnoreCaseAndEstado(
                         nombre.trim(), "DISPONIBLE");
 
+        completarNombresVendedor(productos);
         return ordenarProductos(productos, sort);
     }
 

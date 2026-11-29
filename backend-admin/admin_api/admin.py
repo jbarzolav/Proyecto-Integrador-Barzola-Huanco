@@ -557,8 +557,11 @@ class ConversacionCompartidaAdmin(ConsultaCompartidaAdmin):
         "id", "cliente", "vendedor", "producto", "cantidad_mensajes", "fecha_creacion_local"
     )
     search_fields = ("cliente__correo", "vendedor__correo", "producto__nombre")
+    list_filter = ("cliente__correo", "vendedor__correo", "producto__nombre", "fecha_creacion")
+    sortable_by = ("fecha_creacion_local",)
     # La PK sigue resolviendo empates internamente; así el usuario ve un solo
-    # criterio de orden y no los índices 1/2 que agrega Django.
+    # criterio de orden de fecha; los filtros permiten encontrar conversaciones
+    # por cliente, vendedor, producto o fecha.
     ordering = ("-fecha_creacion",)
     fields = ("cliente", "vendedor", "producto", "fecha_creacion", "historial_mensajes")
     readonly_fields = fields

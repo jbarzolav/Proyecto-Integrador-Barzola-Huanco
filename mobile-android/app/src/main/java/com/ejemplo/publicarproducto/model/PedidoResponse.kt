@@ -75,5 +75,6 @@ data class DetallePedidoResponse(
     val nombreProducto: String?,
     val cantidad: Int?,
     val precioUnitario: BigDecimal?,
-    val subtotal: BigDecimal?
+    val subtotal: BigDecimal?,
+    val imagenUrl: String? = null
 )

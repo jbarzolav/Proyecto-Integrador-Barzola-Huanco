@@ -131,6 +131,7 @@ data class EntidadDetallePedido(
     val ambito: String,
     val idProducto: Long,
     val nombreProducto: String?,
+    val imagenUrl: String? = null,
     val cantidad: Int?,
     val precioUnitario: String?,
     val subtotal: String?,

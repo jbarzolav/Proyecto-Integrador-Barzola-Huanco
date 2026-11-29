@@ -140,7 +140,25 @@ class PedidosRecibidosViewModel : BaseOfflineViewModel() {
         viewModelScope.launch {
             try {
                 when (val resultado = contenedor.pedidos.refrescarVentas(usuario)) {
-                    is ResultadoApi.Exito -> if (usuario == usuarioId) sinConexion = false
+                    is ResultadoApi.Exito -> if (usuario == usuarioId) {
+                        sinConexion = false
+                        // Al abrir/actualizar Ventas también buscamos avisos
+                        // nuevos para publicarlos en la bandeja del sistema.
+                        try {
+                            contenedor.notificaciones.refrescar(
+                                usuarioId = usuario,
+                                tipo = null,
+                                estado = null,
+                                desde = null,
+                                hasta = null,
+                                pagina = 0
+                            )
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            // La carga de ventas no depende del refresco de avisos.
+                        }
+                    }
                     is ResultadoApi.Error -> {
                         if (usuario != usuarioId) return@launch
                         if (resultado.temporal) sinConexion = true else error = resultado.mensaje

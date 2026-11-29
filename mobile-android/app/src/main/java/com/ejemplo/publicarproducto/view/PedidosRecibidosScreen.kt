@@ -44,10 +44,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import com.ejemplo.publicarproducto.model.PedidoVendedorResponse
+import com.ejemplo.publicarproducto.model.remote.ConfiguracionServidor
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
 import com.ejemplo.publicarproducto.view.theme.CoralPulgaTecVivo
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
@@ -70,7 +74,9 @@ fun PedidosRecibidosScreen(
     // que el bucle solo consumía recursos sin aportar nada. Se elimina y el
     // aviso sigue llegando solo cuando cambia la copia local.
     LaunchedEffect(Unit) {
-        if (viewModel.pedidos.isEmpty() && !viewModel.cargando) viewModel.cargar()
+        // También refresca ventas ya guardadas: versiones anteriores podían
+        // haberlas almacenado sin imagen y esa caché impedía actualizar las fotos.
+        if (!viewModel.cargando) viewModel.cargar()
     }
     LaunchedEffect(pedidoAChat) {
         pedidoAChat?.let {
@@ -289,6 +295,7 @@ private fun PedidoRecibidoCard(
     var seleccionado by remember(pedido.idPedido) { mutableStateOf("") }
     val permitidos = pedido.estadosPermitidos.orEmpty()
     var detalle by rememberSaveable(pedido.idPedido) { mutableStateOf(abrirChat) }
+    var abrirChatSolicitado by rememberSaveable(pedido.idPedido) { mutableStateOf(false) }
     LaunchedEffect(viewModel.pedidoEnfocadoId) {
         if (viewModel.pedidoEnfocadoId == pedido.idPedido) detalle = true
     }
@@ -328,19 +335,67 @@ private fun PedidoRecibidoCard(
                 )
             }
 
-            OutlinedButton(onClick = { detalle = !detalle }, modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, RojoPulgaTec),
-                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)) {
-                Text(if (detalle) "Ocultar gestión" else "Ver pedido y gestionar")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = { detalle = !detalle }, modifier = Modifier.weight(1f),
+                    shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, RojoPulgaTec),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)) {
+                    Text(if (detalle) "Ocultar productos" else "Ver productos · ${pedido.productos.size}")
+                }
+                Box(Modifier.weight(1f)) {
+                    CoordinarEntrega(
+                        pedido.idPedido,
+                        vendedor = true,
+                        compacto = true,
+                        onChatInicialAbierto = onChatAbierto,
+                        onAbrirChat = {
+                            detalle = true
+                            abrirChatSolicitado = true
+                        }
+                    )
+                }
             }
 
             if (detalle) {
                 HorizontalDivider()
                 Text("Productos incluidos", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 pedido.productos.forEach { producto ->
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("${producto.nombreProducto.orEmpty()} × ${producto.cantidad ?: 0}", modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                        Text("S/ ${producto.subtotal?.setScale(2)?.toPlainString() ?: "0.00"}")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val imagenUrl = ConfiguracionServidor.urlImagen(producto.imagenUrl)
+                        if (imagenUrl == null) {
+                            Surface(
+                                modifier = Modifier.size(58.dp),
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    androidx.compose.material3.Icon(
+                                        Icons.Default.Inventory2,
+                                        contentDescription = "Sin imagen disponible",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        } else {
+                            AsyncImage(
+                                model = imagenUrl,
+                                contentDescription = producto.nombreProducto?.let { "Imagen de $it" },
+                                modifier = Modifier.size(58.dp).clip(RoundedCornerShape(8.dp)),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(producto.nombreProducto.orEmpty(), fontWeight = FontWeight.SemiBold,
+                                maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text("Cantidad: ${producto.cantidad ?: 0}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text("S/ ${producto.subtotal?.setScale(2)?.toPlainString() ?: "0.00"}",
+                            fontWeight = FontWeight.SemiBold)
                     }
                 }
                 Text("Actualizado: ${fechaHoraPedidoVisible(pedido.fechaActualizacion ?: pedido.fecha)}",
@@ -349,8 +404,12 @@ private fun PedidoRecibidoCard(
                 CoordinarEntrega(
                     pedido.idPedido,
                     vendedor = true,
-                    abrirChatInicial = abrirChat,
-                    onChatInicialAbierto = onChatAbierto
+                    abrirChatInicial = abrirChat || abrirChatSolicitado,
+                    onChatInicialAbierto = {
+                        abrirChatSolicitado = false
+                        onChatAbierto()
+                    },
+                    mostrarBotonChat = false
                 )
                 if (permitidos.isNotEmpty()) {
                     Text("Cambiar estado del pedido", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)

@@ -65,7 +65,9 @@ object NotificacionesSistema {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val manager = NotificationManagerCompat.from(context)
-        nuevos.takeLast(5).forEach { aviso ->
+        // Publica todos los eventos nuevos: limitar a cinco y avanzar el cursor
+        // al último ID dejaba compras sin notificar si llegaban varias juntas.
+        nuevos.forEach { aviso ->
             val id = aviso.idNotificacion ?: return@forEach
             val texto = textoPara(aviso)
             val notificacion = NotificationCompat.Builder(context, CANAL)
@@ -91,9 +93,11 @@ object NotificacionesSistema {
 
         return when (aviso.tipo?.uppercase()) {
             "NUEVA_COMPRA" -> TextoNotificacion(
-                titulo = "¡Tienes una nueva venta!",
-                mensaje = numeroPedido?.let { "Te llegó el pedido $it. Revisa los productos y coordina la entrega." }
-                    ?: "Te llegó un pedido nuevo. Revisa tus ventas para ver los productos."
+                titulo = "¡Compra recibida!",
+                mensaje = resumen.ifBlank {
+                    numeroPedido?.let { "Te llegó el pedido $it. Revisa Ventas para ver los productos." }
+                        ?: "Te llegó un pedido nuevo. Revisa Ventas para ver los productos."
+                }
             )
 
             "CAMBIO_ESTADO_PEDIDO" -> {

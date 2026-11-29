@@ -156,13 +156,26 @@ class PedidosRepositorio(
     suspend fun refrescarVentas(usuarioId: Long): ResultadoApi<List<PedidoVendedorResponse>> {
         val resultado = ejecutarPeticion { api.listarPedidosRecibidos() }
         if (resultado is ResultadoApi.Exito) {
+            // El backend nuevo incluye la foto en cada línea. Si el servidor
+            // todavía devuelve pedidos antiguos sin imagen, recuperamos la
+            // foto pública del producto antes de actualizar la caché local.
+            val pedidosConImagenes = resultado.valor.map { pedido ->
+                pedido.copy(productos = pedido.productos.map { detalle ->
+                    if (!detalle.imagenUrl.isNullOrBlank() || detalle.idProducto == null) {
+                        detalle
+                    } else {
+                        val imagen = buscarImagenProducto(detalle.idProducto)
+                        if (imagen.isNullOrBlank()) detalle else detalle.copy(imagenUrl = imagen)
+                    }
+                })
+            }
             val ahora = System.currentTimeMillis()
             bd.withTransaction {
                 val pendientes = bd.pedidoDao()
                     .listarPedidos(usuarioId, Ambitos.VENTAS)
                     .mapNotNull { pedido -> pedido.estadoPendienteLocal?.let { pedido.idPedido to it } }
                     .toMap()
-                val pedidos = resultado.valor.map { pedido ->
+                val pedidos = pedidosConImagenes.map { pedido ->
                     Mapeadores.aEntidad(
                         dto = pedido,
                         usuarioId = usuarioId,
@@ -172,7 +185,7 @@ class PedidosRepositorio(
                 }
                 bd.pedidoDao().guardarPedidos(pedidos)
                 val productos = mutableListOf<com.ejemplo.publicarproducto.model.local.EntidadProducto>()
-                resultado.valor.forEach { pedido ->
+                pedidosConImagenes.forEach { pedido ->
                     bd.pedidoDao().borrarDetalles(usuarioId, pedido.idPedido, Ambitos.VENTAS)
                     bd.pedidoDao().insertarDetalles(
                         Mapeadores.aEntidadesDetalle(
@@ -189,6 +202,21 @@ class PedidosRepositorio(
             }
         }
         return resultado
+    }
+
+    private suspend fun buscarImagenProducto(idProducto: Long): String? {
+        return try {
+            val respuesta = api.obtenerProducto(idProducto)
+            if (!respuesta.isSuccessful) null
+            else respuesta.body()?.let { producto ->
+                producto.imagenUrl?.takeIf(String::isNotBlank)
+                    ?: producto.imagenes.orEmpty().firstOrNull(String::isNotBlank)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /** Descarga el detalle real del pedido y actualiza Room. */

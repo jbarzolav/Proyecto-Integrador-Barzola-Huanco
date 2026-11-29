@@ -58,8 +58,8 @@ import coil.compose.AsyncImage
  * HU 58 - Panel de umbrales de stock y avisos de stock bajo del vendedor.
  *
  * El aviso se emite SOLO en el cruce descendente del umbral y se rearma tras
- * una reposición. Al configurar un umbral con el stock ya por debajo no se
- * genera un aviso inmediato: el panel muestra el estado "Stock bajo".
+ * una reposición. Si se configura un umbral que el stock actual ya alcanzó,
+ * el backend emite el aviso inicial y el panel muestra el estado "Stock bajo".
  */
 @Composable
 fun UmbralesStockScreen(

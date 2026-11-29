@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,7 +28,10 @@ fun CoordinarEntrega(
     id: Long,
     vendedor: Boolean,
     abrirChatInicial: Boolean = false,
-    onChatInicialAbierto: () -> Unit = {}
+    onChatInicialAbierto: () -> Unit = {},
+    compacto: Boolean = false,
+    mostrarBotonChat: Boolean = true,
+    onAbrirChat: () -> Unit = {}
 ) {
     val vm: EntregaViewModel = viewModel(key = "entrega-$vendedor-$id")
     var abierto by remember(id) { mutableStateOf(false) }
@@ -52,7 +55,25 @@ fun CoordinarEntrega(
 
     val pago = vm.resumen
 
-    if (pago != null) {
+    if (compacto && pago == null) {
+        OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Coordinar")
+        }
+    } else if (compacto && pago != null) {
+        val puedeCoordinar = pago.estadoPago == "PAGADO" ||
+            (pago.metodoPago == "EFECTIVO" && pago.estadoPago == "PENDIENTE_EFECTIVO")
+        OutlinedButton(
+            onClick = onAbrirChat,
+            enabled = puedeCoordinar && !vm.ocupado,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Coordinar")
+        }
+    } else if (pago != null) {
         // El comprador ve la información integrada en la página; el vendedor conserva
         // un bloque de herramientas para las acciones de cobro y coordinación.
         Surface(
@@ -222,14 +243,14 @@ fun CoordinarEntrega(
                 }
 
                 // Botón de Chat y Punto de encuentro
-                if (pago.estadoPago == "PAGADO" || (pago.metodoPago == "EFECTIVO" && pago.estadoPago == "PENDIENTE_EFECTIVO")) {
+                if (mostrarBotonChat && (pago.estadoPago == "PAGADO" || (pago.metodoPago == "EFECTIVO" && pago.estadoPago == "PENDIENTE_EFECTIVO"))) {
                     Button(
                         onClick = { abierto = true; vm.abrirChat(id) },
                         enabled = !vm.ocupado,
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.large
                     ) {
-                        Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(if (vendedor) "Chat y punto de encuentro" else "Coordinar entrega")
                     }

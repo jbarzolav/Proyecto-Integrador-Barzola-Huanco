@@ -13,14 +13,21 @@ public class DetallePedidoResponse {
     private final Integer cantidad;
     private final BigDecimal precioUnitario;
     private final BigDecimal subtotal;
+    private final String imagenUrl;
 
     public DetallePedidoResponse(Long idProducto, String nombreProducto, Integer cantidad,
                                  BigDecimal precioUnitario, BigDecimal subtotal) {
+        this(idProducto, nombreProducto, cantidad, precioUnitario, subtotal, null);
+    }
+
+    public DetallePedidoResponse(Long idProducto, String nombreProducto, Integer cantidad,
+                                 BigDecimal precioUnitario, BigDecimal subtotal, String imagenUrl) {
         this.idProducto = idProducto;
         this.nombreProducto = nombreProducto;
         this.cantidad = cantidad;
         this.precioUnitario = precioUnitario;
         this.subtotal = subtotal;
+        this.imagenUrl = imagenUrl;
     }
 
     public Long getIdProducto() {
@@ -41,5 +48,9 @@ public class DetallePedidoResponse {
 
     public BigDecimal getSubtotal() {
         return subtotal;
+    }
+
+    public String getImagenUrl() {
+        return imagenUrl;
     }
 }

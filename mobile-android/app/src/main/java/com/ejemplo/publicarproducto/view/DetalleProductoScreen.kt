@@ -425,6 +425,15 @@ private fun DetalleContenido(
                 }
             )
             HorizontalDivider(color = Color(0xFFE7E7E7))
+            FilaDetalle(
+                "Unidades disponibles",
+                when {
+                    disponibilidad.estado == "RETIRADO" || disponibilidad.estado == "INACTIVO" -> "No disponible"
+                    esDisponibleReal -> "${disponibilidad.stock} unidades"
+                    else -> "0 unidades"
+                }
+            )
+            HorizontalDivider(color = Color(0xFFE7E7E7))
             FilaDetalle("Categoría", producto.categoria.orEmpty().ifBlank { "Sin categoría" })
     }
 

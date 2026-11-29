@@ -81,10 +81,31 @@ public class NotificacionService {
                 .distinct()
                 .forEach(vendedorId -> {
                     String clave = "compra:" + pedido.getId() + ":" + vendedorId;
+                    List<String> productos = pedido.getDetalles().stream()
+                            .filter(detalle -> vendedorId.equals(detalle.getProducto().getVendedorId()))
+                            .map(detalle -> nombreProductoParaAviso(detalle.getProducto().getNombre())
+                                    + " × " + detalle.getCantidad())
+                            .limit(3)
+                            .toList();
+                    long productosAdicionales = pedido.getDetalles().stream()
+                            .filter(detalle -> vendedorId.equals(detalle.getProducto().getVendedorId()))
+                            .count() - productos.size();
+                    String resumenProductos = String.join(", ", productos);
+                    if (productosAdicionales > 0) {
+                        resumenProductos += " y " + productosAdicionales + " producto(s) más";
+                    }
+                    String resumen = "¡Compra recibida! " + resumenProductos
+                            + ". Revisa Ventas para ver el pedido.";
                     guardarSiNuevo(new Notificacion(NUEVA_COMPRA,
-                            "Nueva compra recibida · N.º de compra: " + pedido.getId() + ".",
+                            resumen,
                             pedido.getFecha(), vendedorId, pedido.getId(), clave));
                 });
+    }
+
+    private String nombreProductoParaAviso(String nombre) {
+        if (nombre == null || nombre.isBlank()) return "Producto";
+        String limpio = nombre.trim();
+        return limpio.length() <= 72 ? limpio : limpio.substring(0, 69).trim() + "…";
     }
 
     /**

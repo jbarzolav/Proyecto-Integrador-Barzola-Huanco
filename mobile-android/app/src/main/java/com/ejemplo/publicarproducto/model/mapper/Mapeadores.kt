@@ -161,6 +161,7 @@ object Mapeadores {
             ambito = ambito,
             idProducto = idProducto,
             nombreProducto = detalle.nombreProducto,
+            imagenUrl = detalle.imagenUrl,
             cantidad = detalle.cantidad,
             precioUnitario = detalle.precioUnitario?.toPlainString(),
             subtotal = detalle.subtotal?.toPlainString(),
@@ -223,6 +224,7 @@ object Mapeadores {
     fun aDtoDetalle(entidad: EntidadDetallePedido): DetallePedidoResponse = DetallePedidoResponse(
         idProducto = entidad.idProducto,
         nombreProducto = entidad.nombreProducto,
+        imagenUrl = entidad.imagenUrl,
         cantidad = entidad.cantidad,
         precioUnitario = entidad.precioUnitario?.toBigDecimalOrNull(),
         subtotal = entidad.subtotal?.toBigDecimalOrNull()

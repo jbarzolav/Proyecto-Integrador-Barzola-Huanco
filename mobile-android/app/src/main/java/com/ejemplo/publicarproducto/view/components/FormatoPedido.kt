@@ -26,7 +26,8 @@ internal fun fechaHoraPedidoVisible(valor: String?): String {
 
 internal fun resumenNotificacionVisible(aviso: NotificacionResponse): String {
     if (aviso.tipo == "NUEVA_COMPRA") {
-        return "Recibiste una nueva compra."
+        return aviso.resumen?.takeIf(String::isNotBlank)
+            ?: "¡Compra recibida! Revisa Ventas para ver los productos."
     }
     // HU 53 - El aviso de mensaje ya llega redactado por el backend.
     if (aviso.tipo == "NUEVO_MENSAJE") {

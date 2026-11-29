@@ -12,7 +12,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  */
 object MigracionesRoom {
 
-    const val VERSION_ACTUAL = 3
+    const val VERSION_ACTUAL = 4
 
     /**
      * v1 -> v2: la lectura de un aviso puede quedar guardada en el dispositivo
@@ -76,6 +76,13 @@ object MigracionesRoom {
         }
     }
 
+    /** v3 -> v4: conserva la foto principal de cada producto comprado. */
+    val MIGRACION_3_4 = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE detalles_pedido ADD COLUMN imagenUrl TEXT")
+        }
+    }
+
     /** Migraciones que se aplican al abrir la base local. */
-    val TODAS: Array<Migration> = arrayOf(MIGRACION_1_2, MIGRACION_2_3)
+    val TODAS: Array<Migration> = arrayOf(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
 }

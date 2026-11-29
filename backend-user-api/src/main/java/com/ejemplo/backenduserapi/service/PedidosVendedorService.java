@@ -87,6 +87,7 @@ public class PedidosVendedorService {
 
     private DetallePedidoResponse detalleResponse(DetallePedido detalle) {
         return new DetallePedidoResponse(detalle.getProducto().getId(), detalle.getProducto().getNombre(),
-                detalle.getCantidad(), detalle.getPrecioUnitario(), detalle.getSubtotal());
+                detalle.getCantidad(), detalle.getPrecioUnitario(), detalle.getSubtotal(),
+                detalle.getProducto().getImagenUrl());
     }
 }

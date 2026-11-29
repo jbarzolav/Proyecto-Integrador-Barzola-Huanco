@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import ExperienciaCompra from './ExperienciaCompra.jsx'
-import { cancelarPedido, obtenerDetallePedido, obtenerExperienciaPedido } from '../api/productos.js'
+import {
+  cancelarPedido,
+  obtenerDetallePedido,
+  obtenerExperienciaPedido,
+  obtenerProducto,
+  obtenerResumenCalificacionesVendedor,
+  urlImagen,
+} from '../api/productos.js'
 import { estadoPedidoVisible, fechaHoraPedidoVisible, numeroPedidoVisible } from '../utils/formatoPedidos.js'
 import PagoPedido from './PagoPedido.jsx'
 
@@ -13,6 +20,7 @@ import PagoPedido from './PagoPedido.jsx'
 export default function DetallePedido() {
   const { idPedido } = useParams()
   const [pedido, setPedido] = useState(null)
+  const [datosProductos, setDatosProductos] = useState({})
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [errorCancelacion, setErrorCancelacion] = useState('')
@@ -24,7 +32,33 @@ export default function DetallePedido() {
     setCargando(true)
     setError('')
     obtenerDetallePedido(idPedido)
-      .then(data => { if (vigente) setPedido(data) })
+      .then(async data => {
+        if (!vigente) return
+        setPedido(data)
+        const cacheProductos = new Map()
+        const complementos = await Promise.all((data.detalles || []).map(async detalle => {
+          if (detalle.idProducto == null) return [null, null]
+          if (!cacheProductos.has(detalle.idProducto)) {
+            cacheProductos.set(detalle.idProducto, (async () => {
+              try {
+                const producto = await obtenerProducto(detalle.idProducto)
+                let vendedorNombre = ''
+                if (producto.vendedorId != null) {
+                  try {
+                    const vendedor = await obtenerResumenCalificacionesVendedor(producto.vendedorId)
+                    vendedorNombre = vendedor.nombreComercial?.trim() || vendedor.nombre?.trim() || ''
+                  } catch { /* La foto y el nombre del producto siguen disponibles si falla el resumen. */ }
+                }
+                return { imagen: urlImagen(producto.imagenUrl), vendedorNombre }
+              } catch {
+                return { imagen: null, vendedorNombre: '' }
+              }
+            })())
+          }
+          return [detalle.idProducto, await cacheProductos.get(detalle.idProducto)]
+        }))
+        if (vigente) setDatosProductos(Object.fromEntries(complementos.filter(([id]) => id != null)))
+      })
       .catch(e => { if (vigente) setError(e?.response?.data?.messages?.[0] || 'No se pudo cargar el detalle del pedido.') })
       .finally(() => { if (vigente) setCargando(false) })
     return () => { vigente = false }
@@ -80,11 +114,23 @@ export default function DetallePedido() {
         <tbody>
           {pedido.detalles.map((detalle, indice) => <tr key={`${detalle.idProducto}-${indice}`}>
             <td>
-              {detalle.idProducto != null ? (
-                <Link className="pedido-enlace-producto" to={`/producto/${detalle.idProducto}`}>
-                  {detalle.nombreProducto} <span aria-hidden="true">→</span>
-                </Link>
-              ) : detalle.nombreProducto}
+              <div className="pedido-producto-resumen">
+                {detalle.idProducto != null && <Link className="pedido-producto-miniatura"
+                  to={`/producto/${detalle.idProducto}`} aria-label={`Ver ${detalle.nombreProducto}`}>
+                  {datosProductos[detalle.idProducto]?.imagen
+                    ? <img src={datosProductos[detalle.idProducto].imagen} alt={detalle.nombreProducto} loading="lazy" />
+                    : <span aria-hidden="true">Sin foto</span>}
+                </Link>}
+                <div className="pedido-producto-datos">
+                  {detalle.idProducto != null ? (
+                    <Link className="pedido-enlace-producto" to={`/producto/${detalle.idProducto}`}>
+                      {detalle.nombreProducto} <span aria-hidden="true">→</span>
+                    </Link>
+                  ) : detalle.nombreProducto}
+                  {datosProductos[detalle.idProducto]?.vendedorNombre &&
+                    <span className="pedido-producto-vendedor">Vendido por {datosProductos[detalle.idProducto].vendedorNombre}</span>}
+                </div>
+              </div>
             </td>
             <td>{detalle.cantidad}</td>
             <td>S/ {Number(detalle.precioUnitario).toFixed(2)}</td>

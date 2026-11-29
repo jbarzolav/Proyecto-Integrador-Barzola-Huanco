@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { listarBandeja, marcarNotificacionLeida, marcarTodasComoLeidas } from '../api/notificaciones.js'
 import { listarConversaciones } from '../api/conversaciones.js'
-import { obtenerProducto, urlImagen } from '../api/productos.js'
+import {
+  obtenerDetallePedido,
+  obtenerProducto,
+  obtenerResumenCalificacionesVendedor,
+  urlImagen,
+} from '../api/productos.js'
 import { obtenerResumenEntregaPedido } from '../api/pagos.js'
 import { fechaHoraPedidoVisible, resumenNotificacionVisible } from '../utils/formatoPedidos.js'
 
@@ -78,7 +83,9 @@ export default function BandejaNotificaciones() {
           try { conversaciones = await listarConversaciones() } catch { /* Las notificaciones siguen disponibles sin miniaturas. */ }
         }
         const resumenesPedido = new Map()
+        const detallesPedido = new Map()
         const detallesProducto = new Map()
+        const vendedores = new Map()
         const productos = await Promise.all(avisos.map(async aviso => {
           let producto = null
           let productoId = aviso.productoId
@@ -97,7 +104,15 @@ export default function BandejaNotificaciones() {
               resumenesPedido.set(aviso.idPedido, obtenerResumenEntregaPedido(aviso.idPedido).catch(() => null))
             }
             const resumen = await resumenesPedido.get(aviso.idPedido)
-            productoId = resumen?.lineas?.[0]?.productoId
+            let linea = resumen?.lineas?.[0]
+            if (!linea) {
+              if (!detallesPedido.has(aviso.idPedido)) {
+                detallesPedido.set(aviso.idPedido, obtenerDetallePedido(aviso.idPedido).catch(() => null))
+              }
+              linea = (await detallesPedido.get(aviso.idPedido))?.detalles?.[0]
+              if (linea?.nombreProducto) producto = { nombre: linea.nombreProducto }
+            }
+            productoId = linea?.productoId ?? linea?.idProducto
           }
           if (!productoId) return [aviso.idNotificacion, null]
           if (!producto || !producto.imagen) {
@@ -105,10 +120,20 @@ export default function BandejaNotificaciones() {
               detallesProducto.set(productoId, obtenerProducto(productoId).catch(() => null))
             }
             const detalle = await detallesProducto.get(productoId)
-            if (!detalle) return [aviso.idNotificacion, null]
+            if (!detalle) return [aviso.idNotificacion, producto ? { ...producto, productoId } : null]
+            let vendedorNombre = ''
+            if (detalle.vendedorId != null) {
+              if (!vendedores.has(detalle.vendedorId)) {
+                vendedores.set(detalle.vendedorId,
+                  obtenerResumenCalificacionesVendedor(detalle.vendedorId).catch(() => null))
+              }
+              const vendedor = await vendedores.get(detalle.vendedorId)
+              vendedorNombre = vendedor?.nombreComercial?.trim() || vendedor?.nombre?.trim() || ''
+            }
             producto = {
               nombre: producto?.nombre || detalle.nombre,
               imagen: producto?.imagen || urlImagen(detalle.imagenUrl),
+              vendedorNombre,
             }
           }
           return [aviso.idNotificacion, { ...producto, productoId }]
@@ -220,6 +245,16 @@ export default function BandejaNotificaciones() {
         </Link>}
         <div className="bandeja-aviso-texto">
           <p>{resumenNotificacionVisible(aviso)}</p>
+          {productosAvisos[aviso.idNotificacion]?.nombre && <div className="bandeja-producto-datos">
+            {productosAvisos[aviso.idNotificacion].productoId != null
+              ? <Link className="bandeja-producto-nombre" to={`/producto/${productosAvisos[aviso.idNotificacion].productoId}`}
+                onClick={evento => abrirDetalle(evento, aviso, `/producto/${productosAvisos[aviso.idNotificacion].productoId}`)}>
+                {productosAvisos[aviso.idNotificacion].nombre}
+              </Link>
+              : <strong className="bandeja-producto-nombre">{productosAvisos[aviso.idNotificacion].nombre}</strong>}
+            {productosAvisos[aviso.idNotificacion].vendedorNombre &&
+              <span>Vendido por {productosAvisos[aviso.idNotificacion].vendedorNombre}</span>}
+          </div>}
           <div className="bandeja-aviso-meta">
             {aviso.estado === 'PENDIENTE' && <span className="bandeja-estado">Sin leer</span>}
             <span>{fechaHoraPedidoVisible(aviso.fecha)}</span>

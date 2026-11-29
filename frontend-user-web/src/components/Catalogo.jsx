@@ -58,9 +58,19 @@ export function tarjetaProducto(producto, { puedeGuardar, esFavorito, guardando,
                     onClick={() => (esFavorito ? alQuitar : alGuardar)(producto)}
                     disabled={guardando}
                     aria-pressed={esFavorito}
-                    aria-label={`Favorito: ${producto.nombre}`}
+                    aria-label={esFavorito
+                        ? `Quitar ${producto.nombre} de favoritos`
+                        : `Guardar ${producto.nombre} en favoritos`}
+                    title={esFavorito ? 'Quitar de favoritos' : 'Guardar en favoritos'}
                 >
-                    {esFavorito ? "Guardado" : "Guardar"}
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"
+                            fill={esFavorito ? 'currentColor' : 'none'}
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round" />
+                    </svg>
                 </button>
             )}
             {!puedeGuardar && alQuitar && (
@@ -69,9 +79,18 @@ export function tarjetaProducto(producto, { puedeGuardar, esFavorito, guardando,
                     className="catalogo-favorito"
                     onClick={() => alQuitar(producto)}
                     disabled={guardando}
+                    aria-pressed="true"
                     aria-label={`Quitar ${producto.nombre} de favoritos`}
+                    title={guardando ? 'Quitando de favoritos…' : 'Quitar de favoritos'}
                 >
-                    {guardando ? 'Quitando…' : 'Quitar de favoritos'}
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"
+                            fill="currentColor"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round" />
+                    </svg>
                 </button>
             )}
         </article>

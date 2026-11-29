@@ -1,6 +1,6 @@
 export function mensajeErrorApi(error, fallback = 'No se pudo completar la solicitud.') {
   if (!error?.response || error.code === 'ERR_NETWORK') {
-    return 'No se pudo conectar con Spring. Verifica que el servicio esté activo y permita solicitudes desde localhost:3000 (CORS).'
+    return 'No se pudo conectar con Spring. Verifica que el servicio esté activo en el puerto 9000.'
   }
 
   const mensajes = error.response.data?.messages

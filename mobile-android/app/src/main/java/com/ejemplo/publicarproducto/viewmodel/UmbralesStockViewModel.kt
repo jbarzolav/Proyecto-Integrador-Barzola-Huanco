@@ -108,7 +108,7 @@ class UmbralesStockViewModel : BaseOfflineViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (usuario == usuarioId) error = e.message ?: "No se pudieron cargar los umbrales de stock."
+                if (usuario == usuarioId) error = "No se pudieron cargar los avisos de stock. Inténtalo de nuevo."
             } finally {
                 if (usuario == usuarioId) cargando = false
             }
@@ -146,7 +146,7 @@ class UmbralesStockViewModel : BaseOfflineViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (usuario == usuarioId) error = e.message ?: "No se pudo guardar el umbral de stock."
+                if (usuario == usuarioId) error = "No se pudo guardar el aviso de stock. Inténtalo de nuevo."
             } finally {
                 if (usuario == usuarioId) guardandoId = null
             }

@@ -1,6 +1,7 @@
 package com.ejemplo.publicarproducto.view.components
 
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -9,20 +10,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.ejemplo.publicarproducto.view.theme.AzulNocheTecsup
+import com.ejemplo.publicarproducto.view.theme.TurquesaTecsup
+import com.ejemplo.publicarproducto.view.theme.VerdeExito
+import com.ejemplo.publicarproducto.view.theme.VerdeExitoFondo
+import com.ejemplo.publicarproducto.view.theme.RojoError
+import com.ejemplo.publicarproducto.view.theme.RojoErrorFondo
 
 @Composable
 fun EstadoPedidoBadge(estado: String?, modifier: Modifier = Modifier) {
-    val color = when (estado) {
-        "ENTREGADO" -> MaterialTheme.colorScheme.primaryContainer
-        "CANCELADO" -> MaterialTheme.colorScheme.errorContainer
-        else -> MaterialTheme.colorScheme.secondaryContainer
+    val (fondo, tinta) = when (estado) {
+        "ENTREGADO" -> VerdeExitoFondo to VerdeExito
+        "CANCELADO" -> RojoErrorFondo to RojoError
+        else -> TurquesaTecsup.copy(alpha = 0.14f) to AzulNocheTecsup
     }
-    Surface(modifier = modifier, color = color, shape = RoundedCornerShape(50)) {
+    Surface(modifier = modifier, color = fondo, shape = RectangleShape) {
         Text(
             text = estadoPedidoVisible(estado),
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            color = tinta
         )
     }
 }

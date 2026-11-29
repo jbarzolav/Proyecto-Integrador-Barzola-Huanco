@@ -15,8 +15,6 @@ data class ProductoResponse(
     val estado: String?,
     val imagenUrl: String?,
     val vendedorId: Long?,
-    /** HU 19 - true si la publicación está destacada (vendedor Premium). */
-    val esDestacado: Boolean = false,
     /** Galería de fotos del producto, con compatibilidad con respuestas antiguas. */
     val imagenes: List<String>? = null
 )

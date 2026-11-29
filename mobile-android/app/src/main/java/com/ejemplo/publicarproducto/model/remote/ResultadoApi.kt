@@ -51,7 +51,7 @@ suspend fun <T> ejecutarPeticion(bloque: suspend () -> Response<T>): ResultadoAp
 } catch (e: Exception) {
     ResultadoApi.Error(
         codigo = null,
-        mensaje = e.message ?: "No hay conexión con el servidor.",
+        mensaje = "No hay conexión. Inténtalo de nuevo.",
         temporal = true
     )
 }
@@ -59,7 +59,7 @@ suspend fun <T> ejecutarPeticion(bloque: suspend () -> Response<T>): ResultadoAp
 private fun mensajeDeError(respuesta: Response<*>): String = runCatching {
     Gson().fromJson(respuesta.errorBody()?.string(), ErrorResponse::class.java)
         ?.messages?.firstOrNull()
-}.getOrNull() ?: "Error ${respuesta.code()} del servidor."
+}.getOrNull() ?: "No se pudo completar la operación. Inténtalo de nuevo."
 
 /**
  * Variante de `ejecutarPeticion` para los flujos de producto y favoritos,

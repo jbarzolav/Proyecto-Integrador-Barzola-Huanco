@@ -5,12 +5,14 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-val pulgatecApiUrl = (project.findProperty("pulgatecApiUrl") as String?)
-    ?: System.getenv("PULGATEC_API_URL")
-    ?: "http://10.0.2.2:9000/"
-val pulgatecAdminApiUrl = (project.findProperty("pulgatecAdminApiUrl") as String?)
-    ?: System.getenv("PULGATEC_ADMIN_API_URL")
-    ?: "http://10.0.2.2:8001/"
+// Por defecto, Android Emulator accede al host mediante 10.0.2.2.
+// Para un teléfono físico, define PULGATEC_BASE_URL con la IP LAN del PC.
+val pulgatecBaseUrl = providers.gradleProperty("pulgatecBaseUrl")
+    .orElse(providers.environmentVariable("PULGATEC_BASE_URL"))
+    .getOrElse("http://10.0.2.2:9000/")
+val pulgatecAdminBaseUrl = providers.gradleProperty("pulgatecAdminBaseUrl")
+    .orElse(providers.environmentVariable("PULGATEC_ADMIN_BASE_URL"))
+    .getOrElse("http://10.0.2.2:8001/")
 
 android {
     namespace = "com.ejemplo.publicarproducto"
@@ -25,8 +27,10 @@ android {
         versionName = "1.0"
         // AUD-33 - Desde el emulador, 10.0.2.2 apunta a esta computadora.
         // En un teléfono físico usa la IP LAN actual de esta computadora.
-        buildConfigField("String", "BASE_URL", "\"${pulgatecApiUrl.trimEnd('/')}/\"")
-        buildConfigField("String", "ADMIN_BASE_URL", "\"${pulgatecAdminApiUrl.trimEnd('/')}/\"")
+        // AUD-33 - URL base configurable del backend de usuario (Spring).
+        // El backend de administración (Django) conserva su propia URL.
+        buildConfigField("String", "BASE_URL", "\"$pulgatecBaseUrl\"")
+        buildConfigField("String", "ADMIN_BASE_URL", "\"$pulgatecAdminBaseUrl\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // ---------------------------------------------------------------

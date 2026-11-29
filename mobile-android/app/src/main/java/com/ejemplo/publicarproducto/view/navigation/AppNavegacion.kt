@@ -90,7 +90,6 @@ import com.ejemplo.publicarproducto.view.MisPedidosScreen
 import com.ejemplo.publicarproducto.view.MisProductosScreen
 import com.ejemplo.publicarproducto.view.PerfilScreen
 import com.ejemplo.publicarproducto.view.PedidosRecibidosScreen
-import com.ejemplo.publicarproducto.view.PlanPremiumScreen
 import com.ejemplo.publicarproducto.view.PublicarProductoScreen
 import com.ejemplo.publicarproducto.view.UmbralesStockScreen
 import com.ejemplo.publicarproducto.viewmodel.AvisosConversacionViewModel
@@ -115,7 +114,8 @@ fun AppNavegacion(
     avisosConversacionViewModel: AvisosConversacionViewModel,
     onCerrarSesion: () -> Unit = {},
     abrirNotificaciones: Boolean = false,
-    onNotificacionesAbiertas: () -> Unit = {}
+    onNotificacionesAbiertas: () -> Unit = {},
+    onOnboardingCompletado: () -> Unit = {}
 ) {
     val estado = rememberEstadoNavegacion(usuario.id to usuario.rol)
     val estadosPantalla = rememberSaveableStateHolder()
@@ -146,6 +146,7 @@ fun AppNavegacion(
         contexto.getSharedPreferences("pulgatec_onboarding", android.content.Context.MODE_PRIVATE)
             .edit().putBoolean("completado_${usuario.id}", true).apply()
         mostrarAccesos = false
+        onOnboardingCompletado()
     }
 
     // HU39 - Avisa en la navegación cuando llega un mensaje de otro participante.
@@ -478,8 +479,7 @@ fun AppNavegacion(
                 // HU24 - Historial exclusivo para el rol administrativo.
                 IndicesNavegacion.AUDITORIA -> AuditoriaScreen(modifier = Modifier.padding(padding))
 
-                // HU 27 - Mi perfil (con los accesos a Premium y a la zona
-                // del vendedor que antes estaban en la barra inferior).
+                // HU 27 - Mi perfil y accesos de cuenta / zona del vendedor.
                 IndicesNavegacion.PERFIL -> PerfilScreen(
                     onNavegarA = { estado.abrirDestino(it) },
                     onCerrarSesion = onCerrarSesion,
@@ -507,11 +507,6 @@ fun AppNavegacion(
                     modifier = Modifier.padding(padding),
                     onEditarPublicacion = { id -> estado.abrirEdicion(id) },
                     onVerPublicacion = { id -> estado.abrirProducto(id) }
-                )
-
-                // HU 18 - beneficios Premium
-                IndicesNavegacion.PREMIUM -> PlanPremiumScreen(
-                    modifier = Modifier.padding(padding)
                 )
 
                 // R10 - Fallback seguro: un índice desconocido vuelve a Inicio

@@ -39,6 +39,7 @@ public class ProductoService {
             Set.of("DISPONIBLE", "AGOTADO", "INACTIVO", "RETIRADO");
 
     private static final String RUTA_PUBLICA_IMAGENES = "/imagenes/";
+    private static final int MAX_IMAGENES_POR_PRODUCTO = 10;
 
     private final ProductoRepository productoRepository;
 
@@ -89,7 +90,7 @@ public class ProductoService {
     public Producto obtenerPorId(Long id) {
         return productoRepository.findById(id)
                 .orElseThrow(() -> new ProductoNoEncontradoException(
-                        "Producto no encontrado con id " + id));
+                        "No encontramos esta publicación."));
     }
 
     // ------------------------------------------------------------------
@@ -99,6 +100,10 @@ public class ProductoService {
     public Producto agregarImagen(Long idProducto, MultipartFile file, Long vendedorId) {
 
         Producto producto = obtenerProductoDelVendedor(idProducto, vendedorId);
+
+        if (producto.getImagenes().size() >= MAX_IMAGENES_POR_PRODUCTO) {
+            throw new ImagenInvalidaException("Cada producto admite hasta 10 fotos.");
+        }
 
         validarImagen(file);
 
@@ -328,7 +333,7 @@ public class ProductoService {
 
         Producto producto = productoRepository.findById(idProducto)
                 .orElseThrow(() -> new ProductoNoEncontradoException(
-                        "Producto no encontrado con id " + idProducto));
+                        "No encontramos esta publicación."));
 
         boolean disponible = "DISPONIBLE".equalsIgnoreCase(producto.getEstado())
                 && producto.getStock() != null
@@ -356,7 +361,7 @@ public class ProductoService {
 
         Producto producto = productoRepository.findById(idProducto)
                 .orElseThrow(() -> new ProductoNoEncontradoException(
-                        "Producto no encontrado con id " + idProducto));
+                        "No encontramos esta publicación."));
 
         if (producto.getVendedorId() == null || !producto.getVendedorId().equals(vendedorId)) {
             throw new PropietarioInvalidoException("El producto no pertenece al vendedor");
@@ -373,7 +378,7 @@ public class ProductoService {
 
         Producto producto = productoRepository.buscarParaActualizar(idProducto)
                 .orElseThrow(() -> new ProductoNoEncontradoException(
-                        "Producto no encontrado con id " + idProducto));
+                        "No encontramos esta publicación."));
 
         if (producto.getVendedorId() == null || !producto.getVendedorId().equals(vendedorId)) {
             throw new PropietarioInvalidoException("El producto no pertenece al vendedor");

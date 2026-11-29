@@ -21,10 +21,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import com.ejemplo.publicarproducto.view.LoginScreen
 import com.ejemplo.publicarproducto.view.PantallaIntro
-import com.ejemplo.publicarproducto.view.PreferenciasInicialesScreen
 import com.ejemplo.publicarproducto.view.RecuperacionScreen
 import com.ejemplo.publicarproducto.view.RegistroScreen
 import com.ejemplo.publicarproducto.view.components.DialogoCerrarSesion
@@ -60,17 +58,6 @@ fun PantallaRaiz(
     var mostrarDialogoLogout by remember { mutableStateOf(false) }
     var introMostrada by remember { mutableStateOf(recuperando || registrando) }
     val usuario = sesionViewModel.usuario
-    val contexto = LocalContext.current
-    val preferencias = remember(usuario?.id) {
-        contexto.getSharedPreferences("pulgatec_preferencias", android.content.Context.MODE_PRIVATE)
-    }
-    val necesitaPreferencias = usuario?.rol in setOf("CLIENTE", "VENDEDOR")
-    var preferenciasCompletadas by remember(usuario?.id) {
-        mutableStateOf(
-            usuario == null || !necesitaPreferencias ||
-                preferencias.getBoolean("intereses_completados_${usuario.id}", false)
-        )
-    }
     LaunchedEffect(recuperando, registrando) {
         if (recuperando || registrando) introMostrada = true
     }
@@ -79,7 +66,6 @@ fun PantallaRaiz(
         sesionViewModel.validando -> RutaRaiz("validando")
         registrando -> RutaRaiz("registro")
         usuario == null -> RutaRaiz("login")
-        necesitaPreferencias && !preferenciasCompletadas -> RutaRaiz("preferencias", usuario)
         else -> RutaRaiz("app", usuario)
     }
     val estadosRaiz = rememberSaveableStateHolder()
@@ -141,31 +127,13 @@ fun PantallaRaiz(
                             onCrearCuenta = { onEstadoRegistro(true) }
                         )
 
-                        "preferencias" -> {
-                            val usuarioPreferencias = requireNotNull(ruta.usuario)
-                            PreferenciasInicialesScreen(
-                            rol = usuarioPreferencias.rol,
-                            seleccionInicial = preferencias.getStringSet("categorias_${usuarioPreferencias.id}", emptySet()).orEmpty(),
-                            onContinuar = { categorias ->
-                                preferencias.edit()
-                                    .putStringSet("categorias_${usuarioPreferencias.id}", categorias)
-                                    .putBoolean("intereses_completados_${usuarioPreferencias.id}", true)
-                                    .apply()
-                                // Esta selección reemplaza la bienvenida antigua de accesos rápidos.
-                                contexto.getSharedPreferences("pulgatec_onboarding", android.content.Context.MODE_PRIVATE)
-                                    .edit().putBoolean("completado_${usuarioPreferencias.id}", true).apply()
-                                preferenciasCompletadas = true
-                                onPreferenciasCompletadas()
-                            }
-                            )
-                        }
-
                         else -> AppNavegacion(
                             usuario = requireNotNull(ruta.usuario),
                             sesionViewModel = sesionViewModel,
                             avisosConversacionViewModel = avisosConversacionViewModel,
                             abrirNotificaciones = abrirNotificaciones,
                             onNotificacionesAbiertas = onNotificacionesAbiertas,
+                            onOnboardingCompletado = onPreferenciasCompletadas,
                             onCerrarSesion = {
                                 sesionViewModel.reiniciarEstadoLogout()
                                 mostrarDialogoLogout = true

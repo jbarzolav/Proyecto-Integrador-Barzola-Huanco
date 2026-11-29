@@ -2,6 +2,7 @@ package com.ejemplo.publicarproducto.view
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material3.*
@@ -15,10 +16,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ejemplo.publicarproducto.viewmodel.EntregaViewModel
+import com.ejemplo.publicarproducto.view.theme.AzulNocheTecsup
+import com.ejemplo.publicarproducto.view.theme.TurquesaTecsup
 
 /**
  * Detalle del cobro y de la entrega de un pedido (HU 63 / HU 64 / HU 65).
- * Diseño: Tarjeta flotante blanca, contenedor de resumen en color destacado y botones ordenados.
+ * Presentación abierta para el comprador y controles agrupados para el vendedor.
  */
 @Composable
 fun CoordinarEntrega(id: Long, vendedor: Boolean) {
@@ -38,12 +41,13 @@ fun CoordinarEntrega(id: Long, vendedor: Boolean) {
     val pago = vm.resumen
 
     if (pago != null) {
-        // Tarjeta flotante de fondo blanco para entrega y cobro
+        // El comprador ve la información integrada en la página; el vendedor conserva
+        // un bloque de herramientas para las acciones de cobro y coordinación.
         Surface(
-            color = Color.White,
-            shape = RoundedCornerShape(12.dp),
-            shadowElevation = 4.dp,
-            tonalElevation = 2.dp,
+            color = if (vendedor) Color.White else Color.Transparent,
+            shape = if (vendedor) RoundedCornerShape(8.dp) else RectangleShape,
+            shadowElevation = if (vendedor) 2.dp else 0.dp,
+            tonalElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 4.dp)
@@ -57,8 +61,8 @@ fun CoordinarEntrega(id: Long, vendedor: Boolean) {
                 // El comprador ya ve el número y el total en su resumen: aquí solo necesita
                 // entender cómo pagó y qué sigue con la entrega. El vendedor conserva sus datos operativos.
                 Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = RoundedCornerShape(14.dp),
+                    color = if (vendedor) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                    shape = if (vendedor) RoundedCornerShape(8.dp) else RectangleShape,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (vendedor) {
@@ -68,7 +72,7 @@ fun CoordinarEntrega(id: Long, vendedor: Boolean) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Pedido #${pago.codigoPedido}", fontWeight = FontWeight.Bold,
+                                Text("Pago de la compra", fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer)
                                 pago.metodoPago?.let {
@@ -84,11 +88,11 @@ fun CoordinarEntrega(id: Long, vendedor: Boolean) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("Pago y entrega", fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                color = AzulNocheTecsup)
                             Text(
                                 "${if (pago.metodoPago == "EFECTIVO") "Efectivo" else "Yape"} · ${estadoPagoVisible(pago.estadoPago)}",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -150,7 +154,7 @@ fun CoordinarEntrega(id: Long, vendedor: Boolean) {
                         AlertDialog(
                             onDismissRequest = { confirmandoCobro = false },
                             title = { Text(if (pago.estadoPago == "PENDIENTE_EFECTIVO") "Cobro en efectivo" else "Confirmar cobro Yape") },
-                            text = { Text("Confirma que recibiste ${pago.moneda} ${pago.total} del pedido ${pago.codigoPedido}. El pedido quedará como pagado.") },
+                            text = { Text("Confirma que recibiste ${pago.moneda} ${pago.total}. La compra quedará como pagada.") },
                             confirmButton = { TextButton(enabled = !vm.ocupado, onClick = { confirmandoCobro = false; vm.confirmarCobro(pago) }) { Text("Confirmar") } },
                             dismissButton = { TextButton(onClick = { confirmandoCobro = false }) { Text("Volver") } }
                         )

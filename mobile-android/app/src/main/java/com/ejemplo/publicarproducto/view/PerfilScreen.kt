@@ -43,7 +43,6 @@ import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.ManageAccounts
-import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -215,9 +214,6 @@ fun PerfilScreen(
 
                     SeparadorPerfil()
                     SeccionPerfil("Descubre") {
-                        OpcionFila(Icons.Outlined.WorkspacePremium, "Plan Premium") {
-                            onNavegarA(IndicesNavegacion.PREMIUM)
-                        }
                         OpcionFila(Icons.AutoMirrored.Outlined.MenuBook, "Guía rápida") {
                             onAbrirGuia()
                         }
@@ -770,7 +766,7 @@ private fun DatosFila(etiqueta: String, valor: String) {
 
 /**
  * Fila de acceso desde "Mi perfil" a una pantalla que antes estaba en la
- * barra inferior (Premium) o en la zona del vendedor (Ventas, Métricas,
+ * barra inferior o en la zona del vendedor (Ventas, Métricas,
  * Umbrales). Solo presenta el enlace: quién navega es AppNavegacion.
  */
 @Composable

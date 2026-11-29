@@ -38,7 +38,7 @@ class FavoritosRepositorio(
     suspend fun listarFavoritos(): ResultadoApi<List<ProductoResponse>> =
         ejecutarPeticion(
             excepcion = { "No hay conexión para cargar tus favoritos." },
-            porCodigo = { "Error $it: no se pudieron cargar tus favoritos." },
+            porCodigo = { "No se pudieron cargar tus favoritos. Inténtalo de nuevo." },
             vacio = { emptyList() }
         ) { api.listarFavoritos() }
 
@@ -49,7 +49,7 @@ class FavoritosRepositorio(
     ): ResultadoApi<FavoritoResponse> =
         ejecutarPeticion(
             excepcion = { "No hay conexión para consultar tus favoritos." },
-            porCodigo = { "Error $it: no se pudo consultar el estado del favorito." }
+            porCodigo = { "No se pudo consultar el favorito. Inténtalo de nuevo." }
         ) { api.consultarEstadoFavorito(idProducto) }
 
     // ------------------------------------------------------------------ HU 31
@@ -63,7 +63,7 @@ class FavoritosRepositorio(
     suspend fun agregarFavorito(idProducto: Long): ResultadoApi<FavoritoResponse> {
         val resultado = ejecutarPeticion(
             excepcion = { "No hay conexión para guardar el favorito." },
-            porCodigo = { "Error $it: no se pudo guardar el favorito." }
+            porCodigo = { "No se pudo guardar el favorito. Inténtalo de nuevo." }
         ) { api.agregarFavorito(idProducto) }
 
         if (resultado is ResultadoApi.Exito && resultado.valor.favorito != true) {
@@ -98,7 +98,7 @@ class FavoritosRepositorio(
                 val codigo = respuesta.code()
                 ResultadoApi.Error(
                     codigo = codigo,
-                    mensaje = "Error $codigo: no se pudo quitar el favorito.",
+                    mensaje = "No se pudo quitar el favorito. Inténtalo de nuevo.",
                     temporal = codigo >= 500 || codigo == 408 || codigo == 429
                 )
             }

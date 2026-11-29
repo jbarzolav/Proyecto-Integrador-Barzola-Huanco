@@ -58,7 +58,7 @@ class AuthRepositorio(
                     // Mismo mensaje genérico: no revela si el correo existe.
                     401 -> "Correo o contraseña incorrectos."
                     400 -> "Revisa los datos ingresados."
-                    else -> "Ocurrió un error (HTTP $codigo). Inténtalo de nuevo."
+                    else -> "Ocurrió un error. Inténtalo de nuevo."
                 }
             },
             leerMensajes = { it == 400 }
@@ -79,7 +79,7 @@ class AuthRepositorio(
                 when (codigo) {
                     // 409 correo duplicado y 400 validaciones traen messages.
                     400, 409 -> "Revisa los datos ingresados."
-                    else -> "Ocurrió un error (HTTP $codigo). Inténtalo de nuevo."
+                    else -> "Ocurrió un error. Inténtalo de nuevo."
                 }
             },
             leerMensajes = { it == 400 || it == 409 }
@@ -186,7 +186,7 @@ class AuthRepositorio(
         ejecutarPeticion(
             sinRed = "No hay conexión con el servidor.",
             fallo = "Ocurrió un error inesperado. Inténtalo de nuevo.",
-            porCodigo = { "No se pudo actualizar el perfil (HTTP $it)." }
+            porCodigo = { "No se pudo actualizar el perfil. Inténtalo de nuevo." }
         ) { api.actualizarPerfil(request) }
 
     /** Activa ventas en la cuenta actual y actualiza rol/permisos sin perder el token. */
@@ -200,7 +200,7 @@ class AuthRepositorio(
                     401 -> "Tu sesión ha vencido. Inicia sesión nuevamente."
                     409 -> "Esta cuenta ya tiene activadas las funciones de vendedor."
                     404 -> "El backend conectado no reconoce la activación de ventas. Reinicia backend-user-api con la versión actualizada."
-                    else -> "No se pudo activar el perfil de vendedor (HTTP $codigo)."
+                    else -> "No se pudo activar el perfil de vendedor. Inténtalo de nuevo."
                 }
             },
             leerMensajes = { it == 400 || it == 409 }
@@ -224,7 +224,7 @@ class AuthRepositorio(
         return ejecutarPeticion(
             sinRed = "No hay conexión con el servidor o no se pudo leer la imagen.",
             fallo = "No se pudo actualizar la foto. Inténtalo de nuevo.",
-            porCodigo = { "No se pudo actualizar la foto (HTTP $it)." }
+            porCodigo = { "No se pudo actualizar la foto. Inténtalo de nuevo." }
         ) { api.actualizarFotoPerfil(archivo) }
     }
 
@@ -240,7 +240,7 @@ class AuthRepositorio(
         ejecutarPeticion(
             sinRed = "No hay conexión con el servidor.",
             fallo = "Ocurrió un error inesperado. Inténtalo de nuevo.",
-            porCodigo = { "No se pudo guardar (HTTP $it)." }
+            porCodigo = { "No se pudo guardar la información. Inténtalo de nuevo." }
         ) { api.guardarPerfilVendedor(request) }
 
     // ------------------------------------------------------------ HU 21

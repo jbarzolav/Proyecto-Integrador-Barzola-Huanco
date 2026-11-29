@@ -126,9 +126,7 @@ class DetalleProductoViewModel : ViewModel() {
             when (resultado) {
                 is ResultadoApi.Exito -> {
                     val item = resultado.valor
-                    mensajeCarrito =
-                        "✓ Se actualizó el carrito: ${item.cantidad} unidad(es) " +
-                                "(subtotal S/ ${item.subtotal})"
+                    mensajeCarrito = "Agregado al carrito"
                 }
 
                 is ResultadoApi.Error -> errorCarrito = resultado.mensaje
@@ -194,9 +192,9 @@ class DetalleProductoViewModel : ViewModel() {
                                 resultadoDisponibilidad.codigo == null ->
                                 resultadoDisponibilidad.mensaje
 
-                            codigo == 404 -> "Producto no encontrado (id $idProducto)."
+                            codigo == 404 -> "Este producto ya no está disponible."
 
-                            else -> "Error $codigo: no se pudo cargar el detalle."
+                            else -> "No se pudo cargar el producto. Inténtalo de nuevo."
                         }
                     )
                 }

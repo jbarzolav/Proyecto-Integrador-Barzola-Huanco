@@ -372,7 +372,7 @@ class PedidosRepositorio(
     suspend fun confirmarCompra(claveIdempotencia: String? = null): ResultadoApi<PedidoResponse> =
         ejecutarPeticion(
             excepcion = { MENSAJE_MANTENIMIENTO },
-            porCodigo = { "Error $it: no se pudo registrar el pedido." },
+            porCodigo = { "No se pudo registrar la compra. Inténtalo de nuevo." },
             leerMensajes = { true },
             formatearMensajes = { lista -> lista.firstOrNull().orEmpty() }
         ) { api.confirmarCompra(claveIdempotencia) }
@@ -385,8 +385,8 @@ class PedidosRepositorio(
         valor: Int,
     ): ResultadoApi<PedidoResponse> =
         ejecutarPeticion(
-            excepcion = { e -> e.message ?: "No se pudo guardar la calificación." },
-            porCodigo = { "Error $it: no se pudo registrar el pedido." },
+            excepcion = { "No se pudo guardar la calificación. Inténtalo de nuevo." },
+            porCodigo = { "No se pudo guardar la calificación. Inténtalo de nuevo." },
             leerMensajes = { true },
             formatearMensajes = { lista -> lista.firstOrNull().orEmpty() }
         ) { api.calificarPedido(idPedido, CalificacionRequest(valor)) }
@@ -400,8 +400,8 @@ class PedidosRepositorio(
         texto: String,
     ): ResultadoApi<PedidoResponse> =
         ejecutarPeticion(
-            excepcion = { e -> e.message ?: "No se pudo publicar la reseña." },
-            porCodigo = { "Error $it: no se pudo registrar el pedido." },
+            excepcion = { "No se pudo publicar la reseña. Inténtalo de nuevo." },
+            porCodigo = { "No se pudo publicar la reseña. Inténtalo de nuevo." },
             leerMensajes = { true },
             formatearMensajes = { lista -> lista.firstOrNull().orEmpty() }
         ) { api.resenarPedido(idPedido, ResenaRequest(destino, texto)) }
@@ -446,7 +446,7 @@ internal suspend fun editarResenaConApi(
     } catch (e: Exception) {
         return ResultadoApi.Error(
             codigo = null,
-            mensaje = e.message ?: "No se pudo actualizar la reseña.",
+            mensaje = "No se pudo actualizar la reseña.",
             temporal = true
         )
     }
@@ -462,7 +462,7 @@ internal suspend fun editarResenaConApi(
             // sin afirmar que la reseña se guardó.
             ResultadoApi.Error(
                 codigo = null,
-                mensaje = e.message ?: "No se pudo actualizar la reseña.",
+                mensaje = "No se pudo actualizar la reseña.",
                 temporal = false
             )
         }
@@ -481,7 +481,7 @@ private fun mensajeDeEdicion(respuesta: Response<*>): String = try {
     val cuerpo = respuesta.errorBody()?.string()
     Gson().fromJson(cuerpo, ErrorResponse::class.java)
         ?.messages?.firstOrNull()
-        ?: "Error ${respuesta.code()} al consultar pedidos."
+        ?: "No se pudieron consultar las compras. Inténtalo de nuevo."
 } catch (_: Exception) {
-    "Error ${respuesta.code()} al consultar pedidos."
+    "No se pudieron consultar las compras. Inténtalo de nuevo."
 }

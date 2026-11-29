@@ -220,7 +220,7 @@ public class AlertaStockService {
         }
         Producto producto = productos.findById(idProducto)
                 .orElseThrow(() -> new ProductoNoEncontradoException(
-                        "Producto no encontrado con id " + idProducto));
+                        "No encontramos esta publicación."));
         if (producto.getVendedorId() == null || !producto.getVendedorId().equals(vendedor.getId())) {
             throw new PropietarioInvalidoException("El producto no pertenece al vendedor");
         }

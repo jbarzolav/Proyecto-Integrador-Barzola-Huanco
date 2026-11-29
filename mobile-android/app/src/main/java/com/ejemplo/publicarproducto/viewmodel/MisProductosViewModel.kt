@@ -3,7 +3,6 @@ package com.ejemplo.publicarproducto.viewmodel
 import com.ejemplo.publicarproducto.domain.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -21,7 +20,6 @@ sealed interface MisProductosUiState {
 
 /**
  * HU 05 - Publicaciones propias del vendedor.
- * HU 19 - Activar o desactivar el destacado (plan Premium activo).
  *
  * El ViewModel no habla con Retrofit: delega en [ProductosRepositorio].
  */
@@ -54,24 +52,4 @@ class MisProductosViewModel : ViewModel() {
         }
     }
 
-    private val operaciones = mutableStateMapOf<Long, Boolean>()
-    private val errores = mutableStateMapOf<Long, String>()
-    fun guardando(id: Long?) = id != null && operaciones.containsKey(id)
-    fun errorDestacado(id: Long?) = id?.let { errores[it] }
-
-    fun gestionarDestacado(idProducto: Long, destacado: Boolean) {
-        if (guardando(idProducto)) return
-        operaciones[idProducto] = true
-        errores.remove(idProducto)
-        viewModelScope.launch {
-            try {
-                when (val resultado = repositorio.gestionarDestacado(idProducto, destacado)) {
-                    is ResultadoApi.Exito -> productos = productos.map { if (it.id == idProducto) resultado.valor else it }
-                    is ResultadoApi.Error -> errores[idProducto] = resultado.mensaje
-                }
-            } finally {
-                operaciones.remove(idProducto)
-            }
-        }
-    }
 }

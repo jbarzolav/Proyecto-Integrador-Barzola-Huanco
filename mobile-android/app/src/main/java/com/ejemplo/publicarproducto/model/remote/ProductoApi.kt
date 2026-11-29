@@ -4,7 +4,6 @@ import com.ejemplo.publicarproducto.model.CarritoTotalResponse
 import com.ejemplo.publicarproducto.model.CalificacionesVendedorResumenResponse
 import com.ejemplo.publicarproducto.model.ChatbotRequest
 import com.ejemplo.publicarproducto.model.ChatbotResponse
-import com.ejemplo.publicarproducto.model.DestacarRequest
 import com.ejemplo.publicarproducto.model.DisponibilidadProductoResponse
 import com.ejemplo.publicarproducto.model.EstadoProductoRequest
 import com.ejemplo.publicarproducto.model.FavoritoResponse
@@ -25,7 +24,6 @@ import com.ejemplo.publicarproducto.model.CalificacionRequest
 import com.ejemplo.publicarproducto.model.ResenaRequest
 import com.ejemplo.publicarproducto.model.ResenaResponse
 import com.ejemplo.publicarproducto.model.ResenaEdicionRequest
-import com.ejemplo.publicarproducto.model.PlanPremiumResponse
 import com.ejemplo.publicarproducto.model.ProductoRequest
 import com.ejemplo.publicarproducto.model.ProductoResponse
 import com.ejemplo.publicarproducto.model.PaginaCatalogoResponse
@@ -180,16 +178,6 @@ interface ProductoApi {
         @Query("vendedorId") vendedorId: Long
     ): Response<ProductoResponse>
 
-    // HU 19 - PATCH /api/productos/{idProducto}/destacado?vendedorId=1
-    // Activa (true) o desactiva (false) el destacado; solo cambia el
-    // indicador. Solo vendedores con plan Premium activo.
-    @PATCH("api/productos/{idProducto}/destacado")
-    suspend fun gestionarDestacado(
-        @Path("idProducto") idProducto: Long,
-        @Body request: DestacarRequest,
-        @Query("vendedorId") vendedorId: Long
-    ): Response<ProductoResponse>
-
     /**
      * HU 02 - Asocia la imagen real del producto.
      * POST /api/productos/{idProducto}/imagenes (multipart/form-data)
@@ -298,10 +286,6 @@ interface ProductoApi {
     ): Response<ChatbotResponse>
 
 
-
-    // HU 18 - GET /api/planes/premium
-    @GET("api/planes/premium")
-    suspend fun consultarPlanPremium(): Response<PlanPremiumResponse>
 
     // ------------------------------------------------------------------
     // HU 57 - Métricas de ventas del vendedor.

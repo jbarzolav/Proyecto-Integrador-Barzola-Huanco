@@ -24,8 +24,8 @@ sealed interface RegistroUiState {
  * HU 26 - Registro de cuenta.
  *
  * Valida antes de llamar al backend, maneja 201/400/409 y errores de
- * red, y evita el doble envío. La contraseña solo vive en memoria y el
- * rol lo asigna siempre el backend (CLIENTE).
+ * red, y evita el doble envío. Permite pedir el perfil vendedor en la misma
+ * cuenta; el backend valida los datos comerciales y asigna el rol.
  */
 class RegistroViewModel : ViewModel() {
 
@@ -44,6 +44,21 @@ class RegistroViewModel : ViewModel() {
     var confirmacion by mutableStateOf("")
         private set
 
+    var quieroVender by mutableStateOf(false)
+        private set
+
+    var nombreComercial by mutableStateOf("")
+        private set
+
+    var descripcionVendedor by mutableStateOf("")
+        private set
+
+    var numeroYape by mutableStateOf("")
+        private set
+
+    var confirmarNumeroYape by mutableStateOf(false)
+        private set
+
     var errorCorreo by mutableStateOf<String?>(null)
         private set
 
@@ -57,6 +72,18 @@ class RegistroViewModel : ViewModel() {
         private set
 
     var errorConfirmacion by mutableStateOf<String?>(null)
+        private set
+
+    var errorNombreComercial by mutableStateOf<String?>(null)
+        private set
+
+    var errorDescripcionVendedor by mutableStateOf<String?>(null)
+        private set
+
+    var errorNumeroYape by mutableStateOf<String?>(null)
+        private set
+
+    var errorConfirmarNumeroYape by mutableStateOf<String?>(null)
         private set
 
     var uiState by mutableStateOf<RegistroUiState>(RegistroUiState.Initial)
@@ -95,6 +122,40 @@ class RegistroViewModel : ViewModel() {
         limpiarErrorGeneral()
     }
 
+    fun cambiarQuieroVender(valor: Boolean) {
+        quieroVender = valor
+        if (valor && numeroYape.isBlank()) numeroYape = telefono
+        errorNombreComercial = null
+        errorDescripcionVendedor = null
+        errorNumeroYape = null
+        errorConfirmarNumeroYape = null
+        limpiarErrorGeneral()
+    }
+
+    fun cambiarNombreComercial(valor: String) {
+        nombreComercial = valor.take(80)
+        errorNombreComercial = null
+        limpiarErrorGeneral()
+    }
+
+    fun cambiarDescripcionVendedor(valor: String) {
+        descripcionVendedor = valor.take(500)
+        errorDescripcionVendedor = null
+        limpiarErrorGeneral()
+    }
+
+    fun cambiarNumeroYape(valor: String) {
+        numeroYape = valor.filter(Char::isDigit).take(9)
+        errorNumeroYape = null
+        limpiarErrorGeneral()
+    }
+
+    fun cambiarConfirmacionYape(valor: Boolean) {
+        confirmarNumeroYape = valor
+        errorConfirmarNumeroYape = null
+        limpiarErrorGeneral()
+    }
+
     private fun limpiarErrorGeneral() {
         if (uiState is RegistroUiState.Error) {
             uiState = RegistroUiState.Initial
@@ -112,6 +173,15 @@ class RegistroViewModel : ViewModel() {
         errorCorreo = null
         errorPassword = null
         errorConfirmacion = null
+        quieroVender = false
+        nombreComercial = ""
+        descripcionVendedor = ""
+        numeroYape = ""
+        confirmarNumeroYape = false
+        errorNombreComercial = null
+        errorDescripcionVendedor = null
+        errorNumeroYape = null
+        errorConfirmarNumeroYape = null
         uiState = RegistroUiState.Initial
     }
 
@@ -147,7 +217,34 @@ class RegistroViewModel : ViewModel() {
             else -> null
         }
 
-        if (errorNombre != null || errorTelefono != null || errorCorreo != null || errorPassword != null || errorConfirmacion != null) return
+        if (quieroVender) {
+            errorNombreComercial = when {
+                nombreComercial.isBlank() -> "El nombre de tu tienda es obligatorio"
+                nombreComercial.trim().length > 80 -> "El nombre de tu tienda no puede superar 80 caracteres"
+                else -> null
+            }
+            errorDescripcionVendedor = when {
+                descripcionVendedor.isBlank() -> "Cuéntanos brevemente qué venderás"
+                descripcionVendedor.trim().length > 500 -> "La descripción no puede superar 500 caracteres"
+                else -> null
+            }
+            errorNumeroYape = when {
+                !TELEFONO_REGEX.matches(numeroYape) -> "El número Yape debe tener 9 dígitos y empezar con 9"
+                else -> null
+            }
+            errorConfirmarNumeroYape = if (!confirmarNumeroYape) {
+                "Confirma que este número puede recibir pagos por Yape"
+            } else null
+        } else {
+            errorNombreComercial = null
+            errorDescripcionVendedor = null
+            errorNumeroYape = null
+            errorConfirmarNumeroYape = null
+        }
+
+        if (errorNombre != null || errorTelefono != null || errorCorreo != null || errorPassword != null ||
+            errorConfirmacion != null || errorNombreComercial != null || errorDescripcionVendedor != null ||
+            errorNumeroYape != null || errorConfirmarNumeroYape != null) return
 
         enviando = true
         uiState = RegistroUiState.Loading
@@ -160,6 +257,11 @@ class RegistroViewModel : ViewModel() {
                     RegistroRequest(
                         nombre = nombre.trim(),
                         telefono = telefono,
+                        quieroVender = quieroVender,
+                        nombreComercial = nombreComercial.trim().takeIf { quieroVender },
+                        descripcionVendedor = descripcionVendedor.trim().takeIf { quieroVender },
+                        numeroYape = numeroYape.takeIf { quieroVender },
+                        confirmarNumeroYape = confirmarNumeroYape,
                         correo = correo.trim(),
                         password = password,
                         confirmacionPassword = confirmacion

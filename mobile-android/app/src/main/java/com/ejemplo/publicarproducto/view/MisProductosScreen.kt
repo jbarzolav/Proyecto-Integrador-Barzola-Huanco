@@ -37,7 +37,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -83,7 +82,6 @@ import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
 
 /**
  * HU 05 - Lista de productos del vendedor (gestión).
- * HU 19 - botón de destacar (Premium).
  * Rediseño: catálogo en cuadrícula abierta, sin tarjetas envolventes y con
  * acciones compactas de esquinas rectas.
  * El "Editar" precarga el producto (sin digitar ID).
@@ -102,19 +100,17 @@ fun MisProductosScreen(
     var busqueda by rememberSaveable { mutableStateOf("") }
     var filtro by rememberSaveable { mutableStateOf("Todos") }
     val teclado = LocalSoftwareKeyboardController.current
-    val filtros = listOf("Todos", "Disponibles", "Agotados", "Destacados")
+    val filtros = listOf("Todos", "Disponibles", "Agotados")
     val productosVisibles = viewModel.productos.filter { producto ->
         val coincideBusqueda = busqueda.isBlank() || producto.nombre.orEmpty().contains(busqueda.trim(), ignoreCase = true)
         val coincideFiltro = when (filtro) {
             "Disponibles" -> producto.estado.equals("DISPONIBLE", ignoreCase = true)
             "Agotados" -> producto.estado.equals("AGOTADO", ignoreCase = true)
-            "Destacados" -> producto.esDestacado
             else -> true
         }
         coincideBusqueda && coincideFiltro
     }
     val disponibles = viewModel.productos.count { it.estado.equals("DISPONIBLE", ignoreCase = true) }
-    val destacados = viewModel.productos.count { it.esDestacado }
 
     LazyVerticalStaggeredGrid(
         columns = StaggeredGridCells.Adaptive(170.dp),
@@ -144,7 +140,6 @@ fun MisProductosScreen(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ResumenProducto("Publicados", viewModel.productos.size.toString(), Modifier.weight(1f), Color(0xFF292B30))
                 ResumenProducto("Disponibles", disponibles.toString(), Modifier.weight(1f), Color(0xFF16834A))
-                ResumenProducto("Destacados", destacados.toString(), Modifier.weight(1f), Color(0xFF8B7000))
             }
             OutlinedTextField(
                 value = busqueda,
@@ -199,11 +194,8 @@ fun MisProductosScreen(
                     items(productosVisibles, key = { it.id ?: 0L }) { producto ->
                         ProductoItem(
                             producto = producto,
-                            guardando = viewModel.guardando(producto.id),
-                            error = viewModel.errorDestacado(producto.id),
                             onEditar = { producto.id?.let(onEditarProducto) },
-                            onVerDetalle = { producto.id?.let(onVerDetalle) },
-                            onDestacar = { activar -> producto.id?.let { viewModel.gestionarDestacado(it, activar) } }
+                            onVerDetalle = { producto.id?.let(onVerDetalle) }
                         )
                     }
                 }
@@ -252,31 +244,12 @@ private fun InsigniaEstado(estado: String) {
 }
 
 /** Insignia ★ Destacado con fondo de marca (antes era texto plano). */
-@Composable
-private fun InsigniaDestacado() {
-    Surface(
-        color = Color(0xFFE4F5F8),
-        contentColor = Color.White,
-        shape = RoundedCornerShape(4.dp)
-    ) {
-        Text(
-            text = "★ Destacado",
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-        )
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProductoItem(
     producto: ProductoResponse,
-    guardando: Boolean,
-    error: String?,
     onEditar: () -> Unit,
-    onVerDetalle: () -> Unit,
-    onDestacar: (Boolean) -> Unit = {}
+    onVerDetalle: () -> Unit
 ) {
     var opcionesAbiertas by rememberSaveable(producto.id) { mutableStateOf(false) }
     val fotos = remember(producto.id, producto.imagenUrl, producto.imagenes) {
@@ -311,12 +284,6 @@ private fun ProductoItem(
                 if (!producto.estado.isNullOrBlank()) {
                     Box(Modifier.align(Alignment.TopStart).padding(8.dp)) { InsigniaEstado(producto.estado.orEmpty()) }
                 }
-                if (producto.esDestacado) {
-                    Surface(Modifier.align(Alignment.TopEnd).padding(8.dp), shape = RoundedCornerShape(5.dp), color = Color(0xFF07558A)) {
-                        Icon(Icons.Default.Star, contentDescription = "Producto destacado", tint = Color.White,
-                            modifier = Modifier.padding(7.dp).size(18.dp))
-                    }
-                }
                 IconButton(
                     onClick = { opcionesAbiertas = true },
                     enabled = producto.id != null,
@@ -343,7 +310,6 @@ private fun ProductoItem(
                 Text("Stock ${producto.stock ?: 0}", style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (producto.esDestacado) InsigniaDestacado()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 OutlinedButton(onClick = onVerDetalle, enabled = producto.id != null,
                     modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 5.dp, vertical = 9.dp),
@@ -354,8 +320,6 @@ private fun ProductoItem(
                     Text("Editar", maxLines = 1)
                 }
             }
-            if (guardando) Text("Guardando destacado…", style = MaterialTheme.typography.bodySmall, color = Color(0xFF292B30))
-            if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
     }
 
@@ -376,13 +340,6 @@ private fun ProductoItem(
                     shape = RoundedCornerShape(6.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF07558A), contentColor = Color.White)) {
                     Text("Editar publicación")
                 }
-                OutlinedButton(onClick = { opcionesAbiertas = false; onDestacar(!producto.esDestacado) },
-                    enabled = !guardando, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(6.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF07558A))) {
-                    Text(if (producto.esDestacado) "Quitar destacado" else "Destacar con Premium")
-                }
-                if (guardando) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Color(0xFF292B30))
-                if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         }
     }

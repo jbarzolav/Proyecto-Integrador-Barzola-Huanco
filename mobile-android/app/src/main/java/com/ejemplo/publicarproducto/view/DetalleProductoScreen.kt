@@ -35,6 +35,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -93,9 +96,16 @@ fun DetalleProductoScreen(
     modifier: Modifier = Modifier,
     viewModel: DetalleProductoViewModel = viewModel()
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(productoId, puedeComprar) {
         viewModel.cargarProducto(productoId)
         if (puedeComprar) viewModel.cargarEstadoFavorito(productoId)
+    }
+    LaunchedEffect(viewModel.mensajeCarrito) {
+        if (viewModel.mensajeCarrito != null) {
+            val resultado = snackbarHostState.showSnackbar("Agregado al carrito", actionLabel = "Ver carrito")
+            if (resultado == SnackbarResult.ActionPerformed) onIrACarrito()
+        }
     }
 
     val producto = viewModel.producto
@@ -105,6 +115,7 @@ fun DetalleProductoScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.White,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (mostrarFooter && producto != null && disponibilidad != null) {
                 Surface(
@@ -158,11 +169,6 @@ fun DetalleProductoScreen(
                                 Text("+")
                             }
 
-                            Text(
-                                text = "Stock: ${disponibilidad.stock ?: 0}",
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                         }
 
                         val esDisponibleReal = disponibilidad.disponible && (disponibilidad.stock > 0) && disponibilidad.estado != "AGOTADO" && disponibilidad.estado != "RETIRADO" && disponibilidad.estado != "INACTIVO"
@@ -179,24 +185,6 @@ fun DetalleProductoScreen(
                                 else if (!esDisponibleReal) "Producto agotado"
                                 else "Agregar al carrito"
                             )
-                        }
-
-                        viewModel.mensajeCarrito?.let { mensaje ->
-                            Text(
-                                    text = mensaje,
-                                    color = VerdeExito,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                            )
-
-                            Button(
-                                onClick = onIrACarrito,
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF07558A), contentColor = Color.White),
-                                shape = RoundedCornerShape(6.dp)
-                            ) {
-                                Text("Ir a carrito")
-                            }
                         }
 
                         viewModel.errorCarrito?.let { error ->
@@ -428,15 +416,7 @@ private fun DetalleContenido(
                 }
             )
             HorizontalDivider(color = Color(0xFFE7E7E7))
-            FilaDetalle("Stock", "${disponibilidad.stock} unidades")
-            HorizontalDivider(color = Color(0xFFE7E7E7))
-            FilaDetalle("Estado", disponibilidad.estado)
-            HorizontalDivider(color = Color(0xFFE7E7E7))
             FilaDetalle("Categoría", producto.categoria.orEmpty().ifBlank { "Sin categoría" })
-            HorizontalDivider(color = Color(0xFFE7E7E7))
-            FilaDetalle("Vendedor", "#${producto.vendedorId ?: "-"}")
-            HorizontalDivider(color = Color(0xFFE7E7E7))
-            FilaDetalle("ID del producto", "#${producto.id ?: "-"}")
     }
 
     // HU 43 - Resumen público del vendedor asociado al producto.

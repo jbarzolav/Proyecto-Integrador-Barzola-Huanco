@@ -1,10 +1,8 @@
 package com.ejemplo.publicarproducto.model.repository
 
 import com.ejemplo.publicarproducto.model.CalificacionesVendedorResumenResponse
-import com.ejemplo.publicarproducto.model.DestacarRequest
 import com.ejemplo.publicarproducto.model.DisponibilidadProductoResponse
 import com.ejemplo.publicarproducto.model.EstadoProductoRequest
-import com.ejemplo.publicarproducto.model.PlanPremiumResponse
 import com.ejemplo.publicarproducto.model.ProductoRequest
 import com.ejemplo.publicarproducto.model.ProductoResponse
 import com.ejemplo.publicarproducto.model.PaginaCatalogoResponse
@@ -58,9 +56,9 @@ class ProductosRepositorio(
 
     /** Mensaje por código HTTP compartido por edición y publicación. */
     private fun mensajePorCodigo(codigo: Int, sufijo: String): String = when (codigo) {
-        404 -> "El producto no existe (HTTP 404)."
-        403 -> "No tienes permiso sobre este producto (HTTP 403)."
-        else -> "Error $codigo: $sufijo."
+        404 -> "El producto ya no está disponible."
+        403 -> "No tienes permiso para realizar esta acción."
+        else -> "No se pudo completar la operación. Inténtalo de nuevo."
     }
 
     /**
@@ -76,20 +74,9 @@ class ProductosRepositorio(
     suspend fun listarMisProductos(): ResultadoApi<List<ProductoResponse>> =
         ejecutarPeticion(
             excepcion = { e -> mensajePorExcepcion(e) },
-            porCodigo = { "Error $it: no se pudieron cargar los productos." },
+            porCodigo = { "No se pudieron cargar tus productos. Inténtalo de nuevo." },
             vacio = { emptyList() }
         ) { api.obtenerMisProductos(vendedorId()) }
-
-    // ------------------------------------------------------------------ HU 19
-    /** Activa o desactiva el destacado (plan Premium activo). */
-    suspend fun gestionarDestacado(
-        idProducto: Long,
-        destacado: Boolean,
-    ): ResultadoApi<ProductoResponse> =
-        ejecutarPeticion(
-            excepcion = { e -> mensajePorExcepcion(e) },
-            porCodigo = { "Error $it: no se pudo actualizar el destacado." }
-        ) { api.gestionarDestacado(idProducto, DestacarRequest(destacado), vendedorId()) }
 
     // ------------------------------------------------------------------ HU 03
     /**
@@ -118,8 +105,8 @@ class ProductosRepositorio(
             excepcion = { e -> mensajePorExcepcion(e) },
             porCodigo = { codigo ->
                 when (codigo) {
-                    404 -> "Producto no encontrado (id $idProducto)."
-                    else -> "Error $codigo: no se pudo cargar el detalle."
+                    404 -> "Este producto ya no está disponible."
+                    else -> "No se pudo cargar el producto. Inténtalo de nuevo."
                 }
             }
         ) { api.obtenerProducto(idProducto) }
@@ -133,8 +120,8 @@ class ProductosRepositorio(
             excepcion = { e -> mensajePorExcepcion(e) },
             porCodigo = { codigo ->
                 when (codigo) {
-                    404 -> "Producto no encontrado (id $idProducto)."
-                    else -> "Error $codigo: no se pudo cargar el detalle."
+                    404 -> "Este producto ya no está disponible."
+                    else -> "No se pudo consultar la disponibilidad. Inténtalo de nuevo."
                 }
             }
         ) { api.obtenerDisponibilidadProducto(idProducto) }
@@ -147,7 +134,7 @@ class ProductosRepositorio(
     ): ResultadoApi<List<ProductoResponse>> =
         ejecutarPeticion(
             excepcion = { e -> mensajePorExcepcion(e) },
-            porCodigo = { "Error $it: no se pudo realizar la búsqueda." },
+            porCodigo = { "No se pudo realizar la búsqueda. Inténtalo de nuevo." },
             vacio = { emptyList() }
         ) { api.buscarProductosPorNombre(nombre = nombre, sort = sort) }
 
@@ -156,7 +143,7 @@ class ProductosRepositorio(
     suspend fun listarCatalogo(): ResultadoApi<List<ProductoResponse>> =
         ejecutarPeticion(
             excepcion = { e -> mensajePorExcepcion(e) },
-            porCodigo = { "Error $it: no se pudo cargar el catálogo." },
+            porCodigo = { "No se pudo cargar el catálogo. Inténtalo de nuevo." },
             vacio = { emptyList() }
         ) { api.listarCatalogo() }
 
@@ -169,7 +156,7 @@ class ProductosRepositorio(
         precioMax: java.math.BigDecimal?
     ): ResultadoApi<PaginaCatalogoResponse> = ejecutarPeticion(
         excepcion = { e -> mensajePorExcepcion(e) },
-        porCodigo = { "Error $it: no se pudo cargar el catálogo." }
+        porCodigo = { "No se pudo cargar el catálogo. Inténtalo de nuevo." }
     ) { api.listarCatalogoPagina(page, size, sort, categoria, precioMin, precioMax) }
 
     // ------------------------------------------------------------------ HU 20
@@ -179,17 +166,9 @@ class ProductosRepositorio(
     ): ResultadoApi<List<ProductoResponse>> =
         ejecutarPeticion(
             excepcion = { MENSAJE_MANTENIMIENTO },
-            porCodigo = { "Error $it: no se pudieron cargar las recomendaciones." },
+            porCodigo = { "No se pudieron cargar las recomendaciones. Inténtalo de nuevo." },
             vacio = { emptyList() }
         ) { api.obtenerRecomendaciones(termino) }
-
-    // ------------------------------------------------------------------ HU 18
-    /** Plan Premium vigente. La selección en pantalla no activa pagos. */
-    suspend fun consultarPlanPremium(): ResultadoApi<PlanPremiumResponse> =
-        ejecutarPeticion(
-            excepcion = { MENSAJE_MANTENIMIENTO },
-            porCodigo = { "No se pudo consultar el plan Premium. Error HTTP $it." }
-        ) { api.consultarPlanPremium() }
 
     // ------------------------------------------------------------------ HU 43
     /** Resumen de calificaciones del vendedor del producto. */

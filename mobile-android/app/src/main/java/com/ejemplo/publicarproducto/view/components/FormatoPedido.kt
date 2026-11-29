@@ -25,9 +25,8 @@ internal fun fechaHoraPedidoVisible(valor: String?): String {
 }
 
 internal fun resumenNotificacionVisible(aviso: NotificacionResponse): String {
-    val idPedido = aviso.idPedido ?: "-"
     if (aviso.tipo == "NUEVA_COMPRA") {
-        return "Nueva compra recibida · N.º de compra: $idPedido."
+        return "Recibiste una nueva compra."
     }
     // HU 53 - El aviso de mensaje ya llega redactado por el backend.
     if (aviso.tipo == "NUEVO_MENSAJE") {
@@ -36,14 +35,14 @@ internal fun resumenNotificacionVisible(aviso: NotificacionResponse): String {
     // HU 58 - El aviso de stock bajo identifica la publicación del vendedor.
     if (aviso.tipo == "STOCK_BAJO") {
         return aviso.resumen
-            ?: "Stock bajo en la publicación N.º ${aviso.productoId ?: "-"}."
+            ?: "Queda poco stock en una de tus publicaciones."
     }
 
     val estado = Regex("cambió a\\s+(.+?)[.]?$", RegexOption.IGNORE_CASE)
         .find(aviso.resumen.orEmpty())?.groupValues?.get(1)?.removeSuffix(".")
     return if (estado != null) {
-        "La compra N.º $idPedido cambió a ${estadoPedidoVisible(estado)}."
+        "El estado de tu compra cambió a ${estadoPedidoVisible(estado)}."
     } else {
-        "El estado de la compra N.º $idPedido fue actualizado."
+        "El estado de tu compra fue actualizado."
     }
 }

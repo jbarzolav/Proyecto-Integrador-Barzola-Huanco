@@ -101,7 +101,7 @@ fun ChatEntregaScreen(id: Long, vendedor: Boolean, vm: EntregaViewModel, onCerra
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "$rolOtro · Pedido #$id",
+                                    text = "$rolOtro · Coordinación de entrega",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.72f)
                                 )

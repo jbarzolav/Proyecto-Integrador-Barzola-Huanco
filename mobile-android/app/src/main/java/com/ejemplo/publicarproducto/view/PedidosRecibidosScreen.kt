@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material3.Button
@@ -76,15 +77,21 @@ fun PedidosRecibidosScreen(
         activos.hasta.takeIf { it.isNotBlank() }?.let { "Hasta $it" },
         activos.productoId.takeIf { it.isNotBlank() }?.let { id ->
             viewModel.pedidos.asSequence().flatMap { it.productos.asSequence() }
-                .firstOrNull { it.idProducto?.toString() == id }?.nombreProducto ?: "Producto #$id"
+                .firstOrNull { it.idProducto?.toString() == id }?.nombreProducto ?: "Producto no disponible"
         }
     )
     val pedidosOrdenados = remember(resultados, viewModel.pedidoEnfocadoId) {
         resultados.sortedWith(compareByDescending<PedidoVendedorResponse> { it.idPedido == viewModel.pedidoEnfocadoId }
             .thenByDescending { it.fecha.orEmpty() }.thenByDescending { it.idPedido })
     }
+    val listaState = rememberLazyListState()
+    LaunchedEffect(viewModel.pedidoEnfocadoId, pedidosOrdenados) {
+        val indice = pedidosOrdenados.indexOfFirst { it.idPedido == viewModel.pedidoEnfocadoId }
+        if (indice >= 0) listaState.animateScrollToItem(indice + 1)
+    }
 
     LazyColumn(
+        state = listaState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -131,6 +138,12 @@ fun PedidosRecibidosScreen(
                 }
             }
         }
+        CoordinacionesEntregaSection(
+            onAbrirPedido = { id ->
+                viewModel.limpiarFiltros()
+                viewModel.enfocarPedido(id)
+            }
+        )
         if (resumen.isNotEmpty()) Card(Modifier.fillMaxWidth()) {
             Row(Modifier.padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(resumen.joinToString(" · "), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
@@ -239,7 +252,7 @@ private fun PedidoRecibidoCard(pedido: PedidoVendedorResponse, viewModel: Pedido
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Pedido #${pedido.idPedido}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
+                        Text("Compra recibida", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
                         EstadoPedidoBadge(pedido.estado)
                     }
                     Text(fechaHoraPedidoVisible(pedido.fecha), style = MaterialTheme.typography.bodySmall, color = RojoPulgaTecOscuro.copy(alpha = 0.72f))

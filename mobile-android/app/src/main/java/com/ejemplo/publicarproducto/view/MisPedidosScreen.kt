@@ -110,6 +110,7 @@ fun MisPedidosScreen(
                 }
             }
         }
+        CoordinacionesEntregaSection(onAbrirPedido = onVerDetalle)
         // Mejora técnica Offline First: modo sin conexión, pendientes y avisos.
         IndicadorOffline(
             sinConexion = viewModel.sinConexion,
@@ -260,7 +261,7 @@ private fun PedidoCard(
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically) {
-                        Text("Compra #${pedido.idPedido ?: "-"}", style = MaterialTheme.typography.titleMedium,
+                        Text("Compra", style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
                         EstadoPedidoBadge(pedido.estado)
                     }
@@ -316,7 +317,7 @@ private fun PedidoCard(
                     AlertDialog(
                         onDismissRequest = { confirmandoCancelacion = false },
                         title = { Text("Cancelar pedido") },
-                        text = { Text("¿Seguro que quieres cancelar la compra N.º ${pedido.idPedido}? Esta acción no se puede deshacer.") },
+                        text = { Text("¿Seguro que quieres cancelar esta compra? Esta acción no se puede deshacer.") },
                         confirmButton = {
                             TextButton(onClick = {
                                 confirmandoCancelacion = false

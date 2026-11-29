@@ -2,6 +2,7 @@ package com.ejemplo.publicarproducto.view
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -44,6 +45,7 @@ import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -74,11 +76,14 @@ import com.ejemplo.publicarproducto.R
 import com.ejemplo.publicarproducto.model.ProductoResponse
 import com.ejemplo.publicarproducto.model.repository.FiltrosCatalogo
 import com.ejemplo.publicarproducto.model.remote.ConfiguracionServidor
+import com.ejemplo.publicarproducto.view.theme.AzulNocheTecsup
+import com.ejemplo.publicarproducto.view.theme.TurquesaTecsup
 import com.ejemplo.publicarproducto.viewmodel.*
 import java.math.BigDecimal
 import java.text.Normalizer
 import kotlin.math.sign
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.delay
 
 /** Catálogo: el encabezado se recoge al avanzar y reaparece al volver hacia arriba. */
 @Composable
@@ -432,14 +437,6 @@ fun BuscarProductosScreen(
                     }
                     if (itemsPagina != null) {
                         item(key = "banner-pulgatec", span = StaggeredGridItemSpan.FullLine) { BannerPulgaTec() }
-                        if (categoriasDisponibles.isNotEmpty()) {
-                            item(key = "categorias-pulgatec", span = StaggeredGridItemSpan.FullLine) {
-                                CategoriasHorizontales(categoriasDisponibles) { categoria ->
-                                    viewModel.aplicarFiltrosCatalogo(FiltrosCatalogo(categoria = categoria))
-                                    viewModel.cambiarNombre("")
-                                }
-                            }
-                        }
                         item(key = "resultados-paginados", span = StaggeredGridItemSpan.FullLine) {
                             Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -536,7 +533,7 @@ fun BuscarProductosScreen(
             shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
         ) {
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp).padding(bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -554,9 +551,13 @@ fun BuscarProductosScreen(
                     label = { Text("Categoría (opcional)") }, singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color.White, unfocusedBorderColor = Color(0xFFD8D8D8),
-                        focusedLabelColor = Color.White, cursorColor = Color.White,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = com.ejemplo.publicarproducto.view.theme.GrisBordeInteractivo,
+                        focusedLabelColor = MaterialTheme.colorScheme.primary,
+                        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        cursorColor = MaterialTheme.colorScheme.primary,
                         focusedContainerColor = Color.White, unfocusedContainerColor = Color.White
                     )
                 )
@@ -567,9 +568,13 @@ fun BuscarProductosScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                            focusedBorderColor = Color.White, unfocusedBorderColor = Color(0xFFD8D8D8),
-                            focusedLabelColor = Color.White, cursorColor = Color.White,
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = com.ejemplo.publicarproducto.view.theme.GrisBordeInteractivo,
+                            focusedLabelColor = MaterialTheme.colorScheme.primary,
+                            unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            cursorColor = MaterialTheme.colorScheme.primary,
                             focusedContainerColor = Color.White, unfocusedContainerColor = Color.White
                         )
                     )
@@ -579,9 +584,13 @@ fun BuscarProductosScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                            focusedBorderColor = Color.White, unfocusedBorderColor = Color(0xFFD8D8D8),
-                            focusedLabelColor = Color.White, cursorColor = Color.White,
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = com.ejemplo.publicarproducto.view.theme.GrisBordeInteractivo,
+                            focusedLabelColor = MaterialTheme.colorScheme.primary,
+                            unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            cursorColor = MaterialTheme.colorScheme.primary,
                             focusedContainerColor = Color.White, unfocusedContainerColor = Color.White
                         )
                     )
@@ -598,12 +607,14 @@ fun BuscarProductosScreen(
                                 label = { Text(etiqueta, maxLines = 1) },
                                 shape = RoundedCornerShape(6.dp),
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = Color(0xFF07558A), selectedLabelColor = Color.White,
+                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
                                     containerColor = Color.White, labelColor = Color(0xFF515151)
                                 ),
                                 border = FilterChipDefaults.filterChipBorder(
                                     enabled = true, selected = ordenFiltro == valor,
-                                    borderColor = Color(0xFFD8D8D8), selectedBorderColor = Color(0xFF07558A)
+                                    borderColor = com.ejemplo.publicarproducto.view.theme.GrisBordeInteractivo,
+                                    selectedBorderColor = MaterialTheme.colorScheme.primary
                                 )
                             )
                         }
@@ -669,32 +680,6 @@ private fun BannerPulgaTec() {
     }
 }
 
-@Composable
-private fun CategoriasHorizontales(categorias: List<String>, onSeleccionar: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Categorías", Modifier.padding(horizontal = 16.dp),
-            style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            lazyListItems(categorias) { categoria ->
-                Column(
-                    modifier = Modifier.width(72.dp).clickable { onSeleccionar(categoria) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer,
-                        modifier = Modifier.size(46.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(iconoCategoria(categoria), contentDescription = null, modifier = Modifier.size(23.dp),
-                                tint = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                    Text(etiquetaCategoria(categoria), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), maxLines = 1,
-                        softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                }
-            }
-        }
-    }
-}
 
 private fun claveCategoria(valor: String): String = Normalizer.normalize(valor, Normalizer.Form.NFD)
     .replace(Regex("\\p{Mn}+"), "").lowercase().trim()
@@ -845,12 +830,6 @@ private fun TarjetaProductoListado(
                 Text("S/ ${producto.precio ?: "0.00"}", style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (producto.esDestacado) {
-                        Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer) {
-                            Text("Destacado", Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                        }
-                    }
                     if (!producto.estado.isNullOrBlank()) {
                         Text(producto.estado.orEmpty().replace('_', ' '), style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

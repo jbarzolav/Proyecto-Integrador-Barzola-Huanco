@@ -116,7 +116,7 @@ class EditarProductoViewModel : ViewModel() {
         val id = idTexto.trim().toLongOrNull()
 
         if (id == null) {
-            erroresCampo = erroresCampo + ("id" to "El ID debe ser un número")
+            erroresCampo = erroresCampo + ("id" to "No se pudo identificar la publicación. Vuelve a abrirla desde Mis productos.")
             return
         }
 
@@ -126,7 +126,7 @@ class EditarProductoViewModel : ViewModel() {
             when (val resultado = repositorio.obtenerProducto(id)) {
                 is ResultadoApi.Exito -> {
                     precargar(resultado.valor)
-                    uiState = EditarUiState.Success("Producto $id cargado correctamente.")
+                    uiState = EditarUiState.Success("Publicación cargada correctamente.")
                 }
 
                 is ResultadoApi.Error -> {
@@ -155,7 +155,7 @@ class EditarProductoViewModel : ViewModel() {
     fun guardar() {
         val productoActual = producto
         if (productoActual == null) {
-            uiState = EditarUiState.Error("Primero carga un producto con su ID.")
+            uiState = EditarUiState.Error("Primero abre la publicación que quieres editar desde Mis productos.")
             return
         }
 
@@ -189,9 +189,7 @@ class EditarProductoViewModel : ViewModel() {
             ) {
                 is ResultadoApi.Exito -> {
                     precargar(resultado.valor)
-                    uiState = EditarUiState.Success(
-                        "¡Producto actualizado correctamente! (ID ${productoActual.id})"
-                    )
+                    uiState = EditarUiState.Success("Cambios guardados correctamente.")
                 }
 
                 is ResultadoApi.Error -> {
@@ -207,7 +205,7 @@ class EditarProductoViewModel : ViewModel() {
 
     fun pedirConfirmacionRetiro() {
         if (producto == null) {
-            uiState = EditarUiState.Error("Primero carga un producto con su ID.")
+            uiState = EditarUiState.Error("Primero abre la publicación que quieres retirar desde Mis productos.")
             return
         }
         if (estaRetirado) return

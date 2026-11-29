@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.compose.BackHandler
@@ -113,7 +114,8 @@ private fun FormularioMensaje(model: ConsultasViewModel, productoId: Long?, conv
                     shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.weight(1f),
                     maxLines = 4,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { model.enviar(productoId, conversacionId) }),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = RojoPulgaTecOscuro,
                         unfocusedTextColor = RojoPulgaTecOscuro,
@@ -258,9 +260,9 @@ fun ConsultasScreen(
                             label = { Text(filtro) },
                             shape = RoundedCornerShape(6.dp),
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = Color(0xFF07558A),
-                                selectedLabelColor = GrafitoConsultas,
-                                selectedLeadingIconColor = GrafitoConsultas,
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
                                 containerColor = Color.White,
                                 labelColor = GrafitoConsultas
                             )

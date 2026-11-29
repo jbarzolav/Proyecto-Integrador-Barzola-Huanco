@@ -149,7 +149,7 @@ class ConsultasViewModel(
                     }
                 }
             } catch (e: CancellationException) { throw e
-            } catch (e: Exception) { error = e.message ?: "No se pudieron cargar las consultas."
+            } catch (e: Exception) { error = "No se pudieron cargar las consultas. Inténtalo de nuevo."
             } finally { cargando = false }
         }
     }
@@ -176,7 +176,7 @@ class ConsultasViewModel(
                     }
                 }
             } catch (e: CancellationException) { throw e
-            } catch (e: Exception) { errorMensajes = e.message ?: "No se pudo cargar el historial."
+            } catch (e: Exception) { errorMensajes = "No se pudo cargar el historial. Inténtalo de nuevo."
             } finally { cargandoMensajes = false }
         }
     }
@@ -282,7 +282,7 @@ class ConsultasViewModel(
                     }
                 }
             } catch (e: CancellationException) { throw e
-            } catch (e: Exception) { error = e.message ?: "No se pudo enviar el mensaje."
+            } catch (e: Exception) { error = "No se pudo enviar el mensaje. Inténtalo de nuevo."
             } finally { enviando = false }
         }
     }

@@ -111,7 +111,7 @@ class ConfirmarCompraViewModel : ViewModel() {
                         is ResultadoApi.Error -> {
                             uiState = ConfirmarCompraUiState.Error(
                                 if (resultadoTotal.codigo == null) resultadoTotal.mensaje
-                                else "Error ${resultadoTotal.codigo}: no se pudo cargar el resumen."
+                                else "No se pudo cargar el resumen de compra. Inténtalo de nuevo."
                             )
                         }
                     }
@@ -125,7 +125,7 @@ class ConfirmarCompraViewModel : ViewModel() {
                         if (resultado.codigo == null) {
                             resultado.mensaje
                         } else {
-                            "Error ${resultado.codigo}: no se pudo cargar el resumen."
+                            "No se pudo cargar el resumen de compra. Inténtalo de nuevo."
                         }
                     )
                 }

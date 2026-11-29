@@ -101,7 +101,7 @@ class MetricasVentasViewModel : BaseOfflineViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (usuario == usuarioId) error = e.message ?: "No se pudieron cargar las métricas de ventas."
+                if (usuario == usuarioId) error = "No se pudieron cargar las métricas de ventas. Inténtalo de nuevo."
             } finally {
                 if (usuario == usuarioId) cargando = false
             }

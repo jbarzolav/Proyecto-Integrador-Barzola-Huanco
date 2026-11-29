@@ -51,7 +51,7 @@ public class CarritoService {
 
         Producto producto = productoRepository.findById(request.getProductoId())
                 .orElseThrow(() -> new ProductoNoEncontradoException(
-                        "Producto no encontrado con id " + request.getProductoId()));
+                        "Este producto ya no está disponible."));
 
         validarCantidadContraStock(request.getCantidad(), producto.getStock());
 
@@ -72,7 +72,7 @@ public class CarritoService {
 
         ItemCarrito item = itemCarritoRepository.findById(idItemCarrito)
                 .orElseThrow(() -> new ItemCarritoNoEncontradoException(
-                        "Ítem de carrito no encontrado con id " + idItemCarrito));
+                        "No encontramos este producto en tu carrito."));
 
         // Se valida de nuevo contra el stock ACTUAL de la BD.
         validarCantidadContraStock(request.getCantidad(), item.getProducto().getStock());
@@ -92,7 +92,7 @@ public class CarritoService {
 
         ItemCarrito item = itemCarritoRepository.findById(idItemCarrito)
                 .orElseThrow(() -> new ItemCarritoNoEncontradoException(
-                        "Ítem de carrito no encontrado con id " + idItemCarrito));
+                        "No encontramos este producto en tu carrito."));
 
         itemCarritoRepository.delete(item);
     }

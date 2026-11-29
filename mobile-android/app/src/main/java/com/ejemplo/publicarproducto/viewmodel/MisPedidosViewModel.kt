@@ -152,7 +152,7 @@ class MisPedidosViewModel : BaseOfflineViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (usuario == usuarioId) error = e.message ?: "No se pudieron cargar tus pedidos."
+                if (usuario == usuarioId) error = "No se pudieron cargar tus pedidos. Inténtalo de nuevo."
             } finally {
                 if (usuario == usuarioId) cargando = false
             }
@@ -177,7 +177,7 @@ class MisPedidosViewModel : BaseOfflineViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (usuario == usuarioId) mensaje = e.message ?: "No se pudo actualizar la reseña."
+                if (usuario == usuarioId) mensaje = "No se pudo actualizar la reseña. Inténtalo de nuevo."
             } finally {
                 if (usuario == usuarioId) guardando = false
             }
@@ -204,7 +204,7 @@ class MisPedidosViewModel : BaseOfflineViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (usuario == usuarioId) mensaje = e.message ?: "No se pudo actualizar el estado del pedido."
+                if (usuario == usuarioId) mensaje = "No se pudo actualizar el estado de la compra. Inténtalo de nuevo."
             } finally {
                 if (usuario == usuarioId) actualizandoEstadoId = null
             }
@@ -242,7 +242,7 @@ class MisPedidosViewModel : BaseOfflineViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (usuario == usuarioId) mensaje = e.message ?: "No se pudo cancelar la compra."
+                if (usuario == usuarioId) mensaje = "No se pudo cancelar la compra. Inténtalo de nuevo."
             } finally {
                 if (usuario == usuarioId) cancelandoId = null
             }

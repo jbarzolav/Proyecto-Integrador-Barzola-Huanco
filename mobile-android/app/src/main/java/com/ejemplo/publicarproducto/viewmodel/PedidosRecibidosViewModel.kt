@@ -149,7 +149,7 @@ class PedidosRecibidosViewModel : BaseOfflineViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (usuario == usuarioId) error = e.message ?: "No se pudieron cargar los pedidos recibidos."
+                if (usuario == usuarioId) error = "No se pudieron cargar las compras recibidas. Inténtalo de nuevo."
             } finally {
                 if (usuario == usuarioId) cargando = false
             }
@@ -195,7 +195,7 @@ class PedidosRecibidosViewModel : BaseOfflineViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (usuario == usuarioId) error = e.message ?: "No se pudo actualizar el estado del pedido."
+                if (usuario == usuarioId) error = "No se pudo actualizar el estado de la compra. Inténtalo de nuevo."
             } finally {
                 if (usuario == usuarioId) guardandoId = null
             }

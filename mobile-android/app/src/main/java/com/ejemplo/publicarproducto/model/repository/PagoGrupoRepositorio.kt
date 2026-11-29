@@ -6,6 +6,7 @@ class PagoGrupoRepositorio(private val api: CheckoutApi = UserApiClient.checkout
     suspend fun crear(vendedor: Long, items: List<Long>, metodoPago: String) =
         api.crear(SeleccionGrupo(vendedor, items, metodoPago))
     suspend fun resumen(id: Long) = api.resumen(id)
+    suspend fun listarChatsEntrega() = api.listarChatsEntrega()
     suspend fun reintentar(id: Long) = api.reintentar(id)
 
     suspend fun verPago(id: Long) = api.verPago(id)

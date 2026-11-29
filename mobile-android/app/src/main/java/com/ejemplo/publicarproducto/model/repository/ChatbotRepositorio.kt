@@ -46,7 +46,7 @@ class ChatbotRepositorio(
     private val primerMensaje: (List<String>) -> String = { lista -> lista.firstOrNull().orEmpty() }
 
     /** Texto por código HTTP, idéntico al que ya construía la interfaz. */
-    private val porCodigo: (Int) -> String = { codigo -> "Error $codigo: $SIN_MENSAJES" }
+    private val porCodigo: (Int) -> String = { SIN_MENSAJES }
 
     // ------------------------------------------------------------------ HU 16
     /**

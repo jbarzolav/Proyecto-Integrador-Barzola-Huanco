@@ -26,7 +26,8 @@ object IndicesNavegacion {
     const val PRODUCTOS = 1
     const val CARRITO = 2
     const val CHATBOT = 3
-    const val PREMIUM = 4
+    // 4 queda reservado para que estados guardados de versiones anteriores
+    // no alteren los índices públicos de navegación.
     const val ROLES = 5
     const val AUDITORIA = 6
     const val PERFIL = 7
@@ -44,18 +45,14 @@ object IndicesNavegacion {
      * abren desde la barra superior (Consultas y Notificaciones).
      */
     val TODOS: Set<Int> = setOf(
-        INICIO, PRODUCTOS, CARRITO, CHATBOT, PREMIUM, ROLES, AUDITORIA, PERFIL,
+        INICIO, PRODUCTOS, CARRITO, CHATBOT, ROLES, AUDITORIA, PERFIL,
         CONSULTAS, PEDIDOS, VENTAS, NOTIFICACIONES, METRICAS, UMBRALES
     )
 }
 
 /**
- * R10 - Índice seguro de la pantalla principal.
- *
- * Un índice desconocido (por ejemplo, tras una restauración de estado con una
- * versión anterior de la aplicación) vuelve a Inicio en vez de mostrar una
- * pantalla incorrecta. Antes, la rama `else` del `when` de navegación
- * renderizaba Plan Premium para cualquier destino no contemplado.
+ * R10 - Índice seguro de la pantalla principal. Un índice desconocido,
+ * incluido el antiguo acceso retirado de planes, vuelve a Inicio.
  */
 fun indicePantallaPrincipalSeguro(indice: Int): Int =
     if (indice in IndicesNavegacion.TODOS) indice else IndicesNavegacion.INICIO
@@ -73,7 +70,7 @@ data class Pestana(
  *
  * Rediseño de navegación: la barra inferior queda con pocas entradas para
  * que ninguna etiqueta se parta a mitad de palabra. El chatbot es un FAB
- * flotante y Premium, Ventas, Métricas y Umbrales se abren desde "Mi perfil".
+ * flotante; Ventas, Métricas y Umbrales se abren desde "Mi perfil".
  */
 val PESTANAS = listOf(
     Pestana(IndicesNavegacion.INICIO, "Inicio", Icons.Outlined.Home, Icons.Filled.HomeFilled),

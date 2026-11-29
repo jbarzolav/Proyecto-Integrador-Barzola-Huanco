@@ -6,11 +6,13 @@ import com.ejemplo.publicarproducto.viewmodel.*
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,12 +21,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -55,7 +61,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.rememberAsyncImagePainter
+import coil.compose.AsyncImage
+import com.ejemplo.publicarproducto.view.theme.AzulNocheTecsup
+import com.ejemplo.publicarproducto.view.theme.AzulProfundoTecsup
+import com.ejemplo.publicarproducto.view.theme.FondoNeutro
+import com.ejemplo.publicarproducto.view.theme.FondoTurquesaSuave
+import com.ejemplo.publicarproducto.view.theme.GrisBorde
+import com.ejemplo.publicarproducto.view.theme.GrisTexto
+import com.ejemplo.publicarproducto.view.theme.TextoPrincipal
 import com.ejemplo.publicarproducto.view.theme.VerdeExito
 
 private val ESTADOS = listOf(
@@ -64,20 +77,20 @@ private val ESTADOS = listOf(
     "INACTIVO"
 )
 
-private val PublicarAmarillo = Color(0xFF07558A)
-private val PublicarGrafito = Color(0xFF292B30)
-private val PublicarGris = Color(0xFF737373)
-private val PublicarBorde = Color(0xFFD8D8D8)
+private val PublicarAccion = AzulNocheTecsup
+private val PublicarGrafito = TextoPrincipal
+private val PublicarGris = GrisTexto
+private val PublicarBorde = GrisBorde
 
 @Composable
 private fun coloresCamposPublicacion() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = PublicarGrafito,
     unfocusedTextColor = PublicarGrafito,
-    focusedBorderColor = PublicarGrafito,
+    focusedBorderColor = AzulProfundoTecsup,
     unfocusedBorderColor = PublicarBorde,
-    focusedLabelColor = PublicarGrafito,
+    focusedLabelColor = AzulProfundoTecsup,
     unfocusedLabelColor = PublicarGris,
-    cursorColor = PublicarGrafito,
+    cursorColor = AzulProfundoTecsup,
     focusedContainerColor = Color.White,
     unfocusedContainerColor = Color.White
 )
@@ -89,20 +102,16 @@ fun PublicarProductoScreen(
     viewModel: PublicarProductoViewModel = viewModel()
 ) {
     // HU02 - La URI vive en el ViewModel para no perderse al rotar la pantalla
-    val imagenUri = viewModel.imagenUri?.let(Uri::parse)
-
     val selectorImagen = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.PickMultipleVisualMedia(PublicarProductoViewModel.MAX_IMAGENES)
     ) { uri ->
-        if (uri != null) {
-            viewModel.onImagenChange(uri)
-        }
+        viewModel.agregarImagenes(uri)
     }
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(FondoNeutro)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -138,6 +147,7 @@ fun PublicarProductoScreen(
                 }
             },
             singleLine = true,
+            enabled = !viewModel.publicacionPendiente,
             modifier = Modifier.fillMaxWidth(),
             colors = coloresCamposPublicacion()
         )
@@ -155,6 +165,7 @@ fun PublicarProductoScreen(
                 }
             },
             minLines = 3,
+            enabled = !viewModel.publicacionPendiente,
             modifier = Modifier.fillMaxWidth(),
             colors = coloresCamposPublicacion()
         )
@@ -178,6 +189,7 @@ fun PublicarProductoScreen(
                     keyboardType = KeyboardType.Decimal
                 ),
                 singleLine = true,
+                enabled = !viewModel.publicacionPendiente,
                 modifier = Modifier.weight(1f),
                 colors = coloresCamposPublicacion()
             )
@@ -198,6 +210,7 @@ fun PublicarProductoScreen(
                     keyboardType = KeyboardType.Number
                 ),
                 singleLine = true,
+                enabled = !viewModel.publicacionPendiente,
                 modifier = Modifier.weight(1f),
                 colors = coloresCamposPublicacion()
             )
@@ -206,55 +219,29 @@ fun PublicarProductoScreen(
         CategoriaDropdown(
             seleccionado = viewModel.categoria,
             onSeleccionado = viewModel::onCategoriaChange,
-            error = viewModel.erroresCampo["categoria"]
+            error = viewModel.erroresCampo["categoria"],
+            enabled = !viewModel.publicacionPendiente
         )
 
         EstadoDropdown(
             seleccionado = viewModel.estado,
-            onSeleccionado = viewModel::onEstadoChange
+            onSeleccionado = viewModel::onEstadoChange,
+            enabled = !viewModel.publicacionPendiente
         )
 
         Spacer(modifier = Modifier.height(4.dp))
-        Text("Foto del producto", fontWeight = FontWeight.SemiBold, color = PublicarGrafito)
-        if (imagenUri == null) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(156.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFFE4F5F8))
-                    .border(1.dp, PublicarBorde, RoundedCornerShape(14.dp))
-                    .clickable { selectorImagen.launch("image/*") }
-                    .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text("＋", fontSize = 34.sp, color = PublicarGrafito, lineHeight = 38.sp)
-                Text("Añade una foto", fontWeight = FontWeight.SemiBold, color = PublicarGrafito)
-                Text("Elige una imagen clara de tu producto", color = PublicarGris, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-            }
-        } else {
-            Image(
-                painter = rememberAsyncImagePainter(imagenUri),
-                contentDescription = "Vista previa del producto",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFFF5F5F5)),
-                contentScale = ContentScale.Crop
-            )
-            OutlinedButton(
-                onClick = { selectorImagen.launch("image/*") },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = PublicarGrafito)
-            ) { Text("Cambiar imagen") }
-            OutlinedButton(
-                onClick = viewModel::quitarImagen,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = PublicarGris)
-            ) { Text("Quitar imagen") }
-        }
+        FotosProductoSection(
+            fotos = viewModel.imagenesUri,
+            cantidadSubida = viewModel.cantidadFotosSubidas(),
+            progresoSubida = viewModel.progresoSubida,
+            pendiente = viewModel.publicacionPendiente,
+            puedeAgregar = viewModel.hayEspacioParaImagenes(),
+            puedeQuitar = viewModel::imagenPuedeQuitarse,
+            onAgregar = {
+                selectorImagen.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
+            onQuitar = viewModel::quitarImagen
+        )
 
         if (viewModel.erroresCampo.containsKey("imagen")) {
             Text(
@@ -274,11 +261,13 @@ fun PublicarProductoScreen(
                 onClick = viewModel::publicar,
                 enabled = viewModel.uiState != PublicarUiState.Loading,
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(containerColor = PublicarAmarillo, contentColor = Color.White)
+                colors = ButtonDefaults.buttonColors(containerColor = PublicarAccion, contentColor = Color.White)
             ) {
                 Text(
                     if (viewModel.uiState == PublicarUiState.Loading) {
-                        "Publicando…"
+                        if (viewModel.publicacionPendiente) "Subiendo fotos…" else "Creando publicación…"
+                    } else if (viewModel.publicacionPendiente) {
+                        "Completar publicación"
                     } else {
                         "Publicar"
                     }
@@ -290,7 +279,7 @@ fun PublicarProductoScreen(
                     viewModel.cancelar()
                     onVolver()
                 },
-                enabled = viewModel.uiState != PublicarUiState.Loading,
+                enabled = viewModel.uiState != PublicarUiState.Loading && !viewModel.publicacionPendiente,
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = PublicarGrafito)
             ) {
@@ -308,7 +297,9 @@ fun PublicarProductoScreen(
                         modifier = Modifier.height(24.dp)
                     )
 
-                    Text("Enviando al backend…")
+                    Text(if (viewModel.publicacionPendiente) {
+                        "Subiendo foto ${viewModel.progresoSubida} de ${viewModel.imagenesUri.size}…"
+                    } else "Creando publicación…")
                 }
             }
 
@@ -339,12 +330,107 @@ fun PublicarProductoScreen(
     }
 }
 
+@Composable
+private fun FotosProductoSection(
+    fotos: List<String>,
+    cantidadSubida: Int,
+    progresoSubida: Int,
+    pendiente: Boolean,
+    puedeAgregar: Boolean,
+    puedeQuitar: (String) -> Boolean,
+    onAgregar: () -> Unit,
+    onQuitar: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically) {
+            Text("Fotos del producto", fontWeight = FontWeight.SemiBold, color = PublicarGrafito)
+            Text("${fotos.size}/${PublicarProductoViewModel.MAX_IMAGENES}",
+                style = MaterialTheme.typography.labelMedium, color = PublicarGris)
+        }
+
+        if (fotos.isEmpty()) {
+            FotoAgregar(Modifier.fillMaxWidth().height(112.dp), "Añadir fotos", onAgregar)
+        } else {
+            val totalCeldas = fotos.size + if (puedeAgregar) 1 else 0
+            for (inicio in 0 until totalCeldas step 4) {
+                val fin = minOf(inicio + 4, totalCeldas)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (indice in inicio until fin) {
+                        val celda = Modifier.weight(1f).aspectRatio(1f)
+                        if (indice < fotos.size) {
+                            val foto = fotos[indice]
+                            Box(celda.clip(RoundedCornerShape(4.dp))) {
+                                AsyncImage(
+                                    model = Uri.parse(foto),
+                                    contentDescription = if (indice == 0) "Foto principal del producto" else "Foto ${indice + 1} del producto",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                if (puedeQuitar(foto)) {
+                                    IconButton(
+                                        onClick = { onQuitar(foto) },
+                                        modifier = Modifier.align(Alignment.TopEnd).padding(3.dp).size(26.dp)
+                                            .clip(CircleShape).background(AzulNocheTecsup)
+                                    ) {
+                                        Icon(Icons.Default.Close, contentDescription = "Quitar foto",
+                                            tint = Color.White, modifier = Modifier.size(15.dp))
+                                    }
+                                } else {
+                                    Text("✓", color = Color.White, fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)
+                                            .clip(CircleShape).background(AzulNocheTecsup).padding(horizontal = 6.dp, vertical = 2.dp))
+                                }
+                                if (indice == 0) {
+                                    Text("Principal", color = Color.White, style = MaterialTheme.typography.labelSmall,
+                                        modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                                            .background(AzulNocheTecsup.copy(alpha = 0.82f)).padding(horizontal = 5.dp, vertical = 2.dp))
+                                }
+                            }
+                        } else {
+                            FotoAgregar(celda.aspectRatio(1f), "Añadir", onAgregar)
+                        }
+                    }
+                    repeat(4 - (fin - inicio)) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+
+        Text(
+            if (pendiente) "${cantidadSubida} de ${fotos.size} fotos guardadas. Puedes reintentar para completar la galería."
+            else "La primera foto será la portada. Puedes elegir hasta 10 fotos.",
+            style = MaterialTheme.typography.bodySmall,
+            color = PublicarGris
+        )
+        if (pendiente && progresoSubida > cantidadSubida) {
+            Text("Subiendo foto $progresoSubida de ${fotos.size}…",
+                style = MaterialTheme.typography.labelMedium, color = AzulProfundoTecsup)
+        }
+    }
+}
+
+@Composable
+private fun FotoAgregar(modifier: Modifier, texto: String, onClick: () -> Unit) {
+    Column(
+        modifier = modifier.clip(RoundedCornerShape(4.dp)).background(FondoTurquesaSuave)
+            .border(1.dp, PublicarBorde, RoundedCornerShape(4.dp)).clickable(onClick = onClick)
+            .padding(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(Icons.Default.Add, contentDescription = null, tint = AzulProfundoTecsup)
+        Text(texto, color = AzulNocheTecsup, style = MaterialTheme.typography.labelSmall,
+            textAlign = TextAlign.Center, maxLines = 1)
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CategoriaDropdown(
     seleccionado: String,
     onSeleccionado: (String) -> Unit,
-    error: String?
+    error: String?,
+    enabled: Boolean = true
 ) {
     val categorias = listOf(
         "Accesorios", "Audio y video", "Celulares y tablets", "Componentes de PC",
@@ -353,12 +439,13 @@ private fun CategoriaDropdown(
     var expandido by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(
         expanded = expandido,
-        onExpandedChange = { expandido = it }
+        onExpandedChange = { if (enabled) expandido = it }
     ) {
         OutlinedTextField(
             value = seleccionado,
             onValueChange = {},
             readOnly = true,
+            enabled = enabled,
             label = { Text("Categoría *") },
             placeholder = { Text("Selecciona una categoría") },
             isError = error != null,
@@ -367,7 +454,7 @@ private fun CategoriaDropdown(
             modifier = Modifier.fillMaxWidth().menuAnchor(),
             colors = coloresCamposPublicacion()
         )
-        ExposedDropdownMenu(expanded = expandido, onDismissRequest = { expandido = false }) {
+        ExposedDropdownMenu(expanded = expandido && enabled, onDismissRequest = { expandido = false }) {
             categorias.forEach { categoria ->
                 DropdownMenuItem(
                     text = { Text(categoria) },
@@ -386,7 +473,8 @@ private fun CategoriaDropdown(
 @Composable
 fun EstadoDropdown(
     seleccionado: String,
-    onSeleccionado: (String) -> Unit
+    onSeleccionado: (String) -> Unit,
+    enabled: Boolean = true
 ) {
     var expandido by remember {
         mutableStateOf(false)
@@ -395,13 +483,14 @@ fun EstadoDropdown(
     ExposedDropdownMenuBox(
         expanded = expandido,
         onExpandedChange = {
-            expandido = it
+            if (enabled) expandido = it
         }
     ) {
         OutlinedTextField(
             value = seleccionado,
             onValueChange = {},
             readOnly = true,
+            enabled = enabled,
             label = {
                 Text("Estado")
             },
@@ -417,7 +506,7 @@ fun EstadoDropdown(
         )
 
         ExposedDropdownMenu(
-            expanded = expandido,
+            expanded = expandido && enabled,
             onDismissRequest = {
                 expandido = false
             }

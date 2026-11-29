@@ -310,8 +310,8 @@ private fun FormularioLogin(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AzulLogin,
                     contentColor = Color.White,
-                    disabledContainerColor = AzulLogin.copy(alpha = 0.55f),
-                    disabledContentColor = Color.White.copy(alpha = 0.75f)
+                    disabledContainerColor = Color(0xFF06436D),
+                    disabledContentColor = Color.White
                 )
             ) {
                 Text(if (cargando) "Iniciando sesión..." else "Iniciar sesión", fontWeight = FontWeight.SemiBold)

@@ -27,6 +27,8 @@ class DetallePedidoViewModel : BaseOfflineViewModel() {
 
     var pedido by mutableStateOf<PedidoDetalleResponse?>(null)
         private set
+    var imagenesProductos by mutableStateOf<Map<Long, String>>(emptyMap())
+        private set
     var cargando by mutableStateOf(false)
         private set
     var error by mutableStateOf<String?>(null)
@@ -45,6 +47,7 @@ class DetallePedidoViewModel : BaseOfflineViewModel() {
         private set
 
     private val idPedidoActual = MutableStateFlow(0L)
+    private val solicitudesImagenProducto = mutableSetOf<Long>()
 
     init {
         // R2 - La identidad del usuario se observa de forma reactiva: cuando
@@ -72,6 +75,8 @@ class DetallePedidoViewModel : BaseOfflineViewModel() {
     /** R2 - No se muestra nada del usuario anterior al cambiar de cuenta. */
     override fun limpiarEstadoDeUsuario() {
         pedido = null
+        imagenesProductos = emptyMap()
+        solicitudesImagenProducto.clear()
         error = null
         cargando = false
         cancelando = false
@@ -104,9 +109,31 @@ class DetallePedidoViewModel : BaseOfflineViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (usuario == usuarioId) error = e.message ?: "No se pudo cargar el detalle del pedido."
+                if (usuario == usuarioId) error = "No se pudo cargar el detalle de tu compra. Inténtalo de nuevo."
             } finally {
                 if (usuario == usuarioId) cargando = false
+            }
+        }
+    }
+
+    /** Obtiene la foto desde la ficha del producto sin añadir datos técnicos al pedido. */
+    fun cargarImagenProducto(idProducto: Long?) {
+        val id = idProducto ?: return
+        if (id in imagenesProductos || !solicitudesImagenProducto.add(id)) return
+        val usuario = usuarioId
+        viewModelScope.launch {
+            try {
+                when (val resultado = contenedor.productos.obtenerDetalleProducto(id)) {
+                    is ResultadoApi.Exito -> if (usuario == usuarioId) {
+                        val producto = resultado.valor
+                        val imagen = producto.imagenes?.firstOrNull { it.isNotBlank() }
+                            ?: producto.imagenUrl?.takeIf(String::isNotBlank)
+                        if (imagen != null) imagenesProductos = imagenesProductos + (id to imagen)
+                    }
+                    is ResultadoApi.Error -> Unit
+                }
+            } finally {
+                solicitudesImagenProducto.remove(id)
             }
         }
     }
@@ -147,7 +174,7 @@ class DetallePedidoViewModel : BaseOfflineViewModel() {
                 throw e
             } catch (e: Exception) {
                 if (usuario == usuarioId) {
-                    mensajeCancelacion = e.message ?: "No se pudo cancelar la compra."
+                    mensajeCancelacion = "No se pudo cancelar la compra. Inténtalo de nuevo."
                     errorCancelacion = true
                 }
             } finally {

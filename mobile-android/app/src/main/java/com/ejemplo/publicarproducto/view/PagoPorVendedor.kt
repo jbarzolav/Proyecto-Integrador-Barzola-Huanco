@@ -3,29 +3,40 @@ package com.ejemplo.publicarproducto.view
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import com.ejemplo.publicarproducto.model.ItemCarritoResponse
+import com.ejemplo.publicarproducto.model.remote.ConfiguracionServidor
 import com.ejemplo.publicarproducto.viewmodel.PagoGrupoViewModel
+import com.ejemplo.publicarproducto.view.theme.AzulNocheTecsup
+import com.ejemplo.publicarproducto.view.theme.AzulProfundoTecsup
+import com.ejemplo.publicarproducto.view.theme.FondoTurquesaSuave
+import com.ejemplo.publicarproducto.view.theme.GrisBorde
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
 import java.math.BigDecimal
 
-private val GrafitoPago = Color(0xFF292B30)
-private val CremaPago = Color(0xFFE4F5F8)
-private val BordePago = Color(0xFFE5E5E5)
+private val AzulAccionPago = AzulNocheTecsup
+private val AcentoPago = FondoTurquesaSuave
+private val BordePago = GrisBorde
 
 @Composable
 fun PagoPorVendedor(
     items: List<ItemCarritoResponse>,
+    imagenesProductos: Map<Long, String?>,
     recargar: () -> Unit,
     volver: () -> Unit,
     cuenta: Long
@@ -67,7 +78,7 @@ fun PagoPorVendedor(
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
-                            text = id?.let { "Vendedor #$it" } ?: "Vendedor no disponible",
+                            text = "Productos de esta tienda",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = RojoPulgaTecOscuro
@@ -82,7 +93,7 @@ fun PagoPorVendedor(
                                 Checkbox(
                                     checked = id == vendedor && itemId != null && itemId in seleccion,
                                     enabled = id != null && itemId != null && !vm.ocupado,
-                                    colors = CheckboxDefaults.colors(checkedColor = GrafitoPago),
+                                    colors = CheckboxDefaults.colors(checkedColor = AzulProfundoTecsup),
                                     onCheckedChange = { marcado ->
                                         if (itemId != null) {
                                             val prev = if (vendedor == id) seleccion.toSet() else emptySet()
@@ -91,12 +102,33 @@ fun PagoPorVendedor(
                                         }
                                     }
                                 )
+                                val imagen = item.productoId?.let(imagenesProductos::get)
+                                    ?.let(ConfiguracionServidor::urlImagen)
+                                if (imagen != null) {
+                                    AsyncImage(
+                                        model = imagen,
+                                        contentDescription = item.nombreProducto ?: "Imagen del producto",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.size(56.dp).clip(RoundedCornerShape(4.dp))
+                                    )
+                                } else {
+                                    Surface(
+                                        modifier = Modifier.size(56.dp),
+                                        shape = RoundedCornerShape(4.dp),
+                                        color = AcentoPago
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Default.Inventory2, contentDescription = null,
+                                                tint = AzulNocheTecsup)
+                                        }
+                                    }
+                                }
                                 Column(Modifier.weight(1f)) {
                                     Text(item.nombreProducto.orEmpty(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
                                         color = RojoPulgaTecOscuro)
                                     Text("Cantidad: ${item.cantidad}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                Text("S/ ${item.subtotal}", fontWeight = FontWeight.Bold, color = GrafitoPago)
+                                Text("S/ ${item.subtotal}", fontWeight = FontWeight.Bold, color = AzulNocheTecsup)
                             }
                         }
                     }
@@ -121,7 +153,7 @@ fun PagoPorVendedor(
                                 label = { Text(etiqueta) },
                                 shape = RoundedCornerShape(50.dp),
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = RojoPulgaTecOscuro,
+                                    selectedContainerColor = AzulNocheTecsup,
                                     selectedLabelColor = Color.White
                                 )
                             )
@@ -135,19 +167,19 @@ fun PagoPorVendedor(
                     )
                     val elegidos = items.filter { it.vendedorId == vendedor && it.id in seleccion.toSet() }
                     val total = elegidos.fold(BigDecimal.ZERO) { suma, item -> suma + (item.subtotal ?: BigDecimal.ZERO) }
-                    Surface(shape = MaterialTheme.shapes.medium, color = CremaPago) {
+                    Surface(shape = MaterialTheme.shapes.medium, color = AcentoPago) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically) {
                             Text("Total seleccionado", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
                                 color = RojoPulgaTecOscuro)
                             Text("S/ $total", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold,
-                                color = GrafitoPago)
+                                color = AzulNocheTecsup)
                         }
                     }
                     Button(
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium,
-                        colors = ButtonDefaults.buttonColors(containerColor = GrafitoPago),
+                        colors = ButtonDefaults.buttonColors(containerColor = AzulAccionPago),
                         enabled = elegidos.isNotEmpty() && !vm.ocupado,
                         onClick = {
                             vendedor?.let { id ->
@@ -163,16 +195,16 @@ fun PagoPorVendedor(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = CremaPago),
+                colors = CardDefaults.cardColors(containerColor = AcentoPago),
                 border = androidx.compose.foundation.BorderStroke(1.dp, BordePago)
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Pedido #${pago.idPedido}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    Text("Tu compra", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                         color = RojoPulgaTecOscuro)
-                    Text("Vendedor #${pago.vendedorId} · ${pago.moneda} ${pago.total}", fontWeight = FontWeight.SemiBold,
+                    Text("${pago.moneda} ${pago.total}", fontWeight = FontWeight.SemiBold,
                         color = RojoPulgaTecOscuro)
                     Text("Método de pago: ${if (pago.metodoPago == "EFECTIVO") "Efectivo" else "Yape"}", color = RojoPulgaTecOscuro)
-                    Text("Estado del pago: ${estadoLegible(pago.estadoPago)}", fontWeight = FontWeight.Bold, color = GrafitoPago)
+                    Text("Estado del pago: ${estadoLegible(pago.estadoPago)}", fontWeight = FontWeight.Bold, color = AzulNocheTecsup)
                     pago.mensaje?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 }
             }
@@ -220,7 +252,7 @@ fun PagoPorVendedor(
                                             Text(pago.telefonoYape, style = MaterialTheme.typography.headlineMedium,
                                                 fontWeight = FontWeight.ExtraBold, color = Color.White)
                                             Text("Monto a transferir: ${pago.moneda} ${pago.total}",
-                                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = CremaPago)
+                                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = AcentoPago)
                                         }
                                     }
                                 }
@@ -237,8 +269,8 @@ fun PagoPorVendedor(
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(16.dp),
-                                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = GrafitoPago,
-                                        focusedLabelColor = GrafitoPago, cursorColor = GrafitoPago)
+                                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = AzulProfundoTecsup,
+                                        focusedLabelColor = AzulProfundoTecsup, cursorColor = AzulProfundoTecsup)
                                 )
                                 OutlinedTextField(
                                     value = comentario,
@@ -247,21 +279,21 @@ fun PagoPorVendedor(
                                     enabled = !vm.ocupado,
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(16.dp),
-                                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = GrafitoPago,
-                                        focusedLabelColor = GrafitoPago, cursorColor = GrafitoPago)
+                                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = AzulProfundoTecsup,
+                                        focusedLabelColor = AzulProfundoTecsup, cursorColor = AzulProfundoTecsup)
                                 )
                                 Button(
                                     modifier = Modifier.fillMaxWidth(),
                                     enabled = !vm.ocupado && codigo.length == 3 && !pago.telefonoYape.isNullOrBlank(),
                                     onClick = { vm.pagarYape(pago, codigo, comentario.trim().ifBlank { null }) },
                                     shape = MaterialTheme.shapes.medium,
-                                    colors = ButtonDefaults.buttonColors(containerColor = GrafitoPago)
+                                    colors = ButtonDefaults.buttonColors(containerColor = AzulAccionPago)
                                 ) {
                                     Text("Enviar comprobante al vendedor")
                                 }
                             } else {
                                 Surface(
-                                    color = CremaPago,
+                                    color = AcentoPago,
                                     shape = MaterialTheme.shapes.medium,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -277,7 +309,7 @@ fun PagoPorVendedor(
 
                         "PENDIENTE_EFECTIVO" -> {
                             Surface(
-                                color = CremaPago,
+                                color = AcentoPago,
                                 shape = MaterialTheme.shapes.medium,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -290,7 +322,7 @@ fun PagoPorVendedor(
 
                         "PAGADO" -> {
                             Surface(
-                                color = CremaPago,
+                                color = AcentoPago,
                                 shape = MaterialTheme.shapes.medium,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -312,7 +344,7 @@ fun PagoPorVendedor(
             }
             if (pago.estadoPago in listOf("RECHAZADO", "PENDIENTE", "PENDIENTE_YAPE", "PENDIENTE_EFECTIVO")) {
                 TextButton(enabled = !vm.ocupado, onClick = { vm.reintentar(pago.idPedido) },
-                    colors = ButtonDefaults.textButtonColors(contentColor = GrafitoPago)) {
+                    colors = ButtonDefaults.textButtonColors(contentColor = AzulProfundoTecsup)) {
                     Text("Reintentar con este pedido")
                 }
             }

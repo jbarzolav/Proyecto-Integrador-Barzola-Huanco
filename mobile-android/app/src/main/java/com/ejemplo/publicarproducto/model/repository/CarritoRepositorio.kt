@@ -49,7 +49,7 @@ class CarritoRepositorio(
     ): ResultadoApi<ItemCarritoResponse> =
         ejecutarPeticion(
             excepcion = { SIN_CONEXION },
-            porCodigo = { "Error $it: no se pudo agregar." },
+            porCodigo = { "No se pudo agregar el producto. Inténtalo de nuevo." },
             leerMensajes = { true },
             formatearMensajes = primerMensaje
         ) { api.agregarAlCarrito(ItemCarritoRequest(productoId = idProducto, cantidad = cantidad)) }
@@ -59,7 +59,7 @@ class CarritoRepositorio(
     suspend fun obtenerCarrito(): ResultadoApi<List<ItemCarritoResponse>> =
         ejecutarPeticion(
             excepcion = { SIN_CONEXION },
-            porCodigo = { "Error $it: no se pudo cargar el carrito." },
+            porCodigo = { "No se pudo cargar el carrito. Inténtalo de nuevo." },
             vacio = { emptyList() }
         ) { api.obtenerCarrito() }
 
@@ -75,7 +75,7 @@ class CarritoRepositorio(
     ): ResultadoApi<ItemCarritoResponse> =
         ejecutarPeticion(
             excepcion = { SIN_CONEXION },
-            porCodigo = { "Error $it: no se pudo actualizar." },
+            porCodigo = { "No se pudo actualizar la cantidad. Inténtalo de nuevo." },
             leerMensajes = { true },
             formatearMensajes = primerMensaje
         ) {
@@ -100,7 +100,7 @@ class CarritoRepositorio(
             } else {
                 val codigo = respuesta.code()
                 val mensaje = mensajesDeError(respuesta)?.firstOrNull()
-                    ?: "Error $codigo: no se pudo actualizar."
+                    ?: "No se pudo quitar el producto del carrito. Inténtalo de nuevo."
                 ResultadoApi.Error(
                     codigo = codigo,
                     mensaje = mensaje,
@@ -122,7 +122,7 @@ class CarritoRepositorio(
     /** Total del carrito calculado por Spring Boot. */
     suspend fun obtenerTotal(): ResultadoApi<CarritoTotalResponse> =
         ejecutarPeticion(
-            excepcion = { e -> "No se pudo consultar el total: ${e.message}" },
-            porCodigo = { "Error $it: no se pudo consultar el total." }
+            excepcion = { "No se pudo consultar el total. Inténtalo de nuevo." },
+            porCodigo = { "No se pudo consultar el total. Inténtalo de nuevo." }
         ) { api.obtenerTotalCarrito() }
 }

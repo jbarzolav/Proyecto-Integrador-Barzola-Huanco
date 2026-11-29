@@ -1,10 +1,10 @@
 # Backend-user-api — persistencia y perfiles
 
-## H2 y pruebas
+## MariaDB local
 
-El perfil por defecto conserva H2 en memoria. Maven activa `test` durante `mvn test`, usando una base H2 aislada; la suite no requiere MySQL.
+El perfil `mysql` es el predeterminado para el desarrollo local. La aplicación se conecta a la base persistente `BD_Pulgatec` y no usa H2 al ejecutar `mvn spring-boot:run`.
 
-## MySQL de integración/desarrollo
+## Configuración de MariaDB
 
 La base `BD_Pulgatec` debe crearse manualmente antes del primer arranque. No se elimina ni recrea. Configurar externamente:
 
@@ -26,6 +26,10 @@ La API pública Spring no expone administración de usuarios ni consulta de audi
 El perfil usa MariaDB Connector/J y `MariaDBDialect`. El usuario de aplicación tiene `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE`, `ALTER`, `INDEX` y `REFERENCES` solo en `BD_Pulgatec.*`; no tiene `DROP` ni privilegios globales.
 
 Propiedad del esquema compartido: Spring es dueño de usuarios, roles, recuperación y auditoría, además del resto de entidades. Django lee usuarios/auditoría mediante modelos no gestionados y no ejecuta migraciones sobre esas tablas. Sesiones Bearer opacas permanecen en memoria; reiniciar Spring invalida sesiones activas, aunque los demás registros persisten. HU20–HU25 mantienen sus servicios y contratos; HU26+ no forman parte de esta configuración.
+
+## Pruebas automatizadas
+
+Maven activa el perfil `test` durante `mvn test`, que usa H2 en memoria aislada. H2 queda reservado para pruebas; la ejecución local normal usa MariaDB.
 
 ## API de pedidos — HU49 (actualizar estado) y HU50 (detalle del pedido)
 

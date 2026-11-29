@@ -41,7 +41,7 @@ class ConversacionesRepositorio(
     }
 
     /** Texto por código HTTP, idéntico al que ya construía el ViewModel. */
-    private val porCodigo: (Int) -> String = { codigo -> "Error $codigo. $SIN_MENSAJES" }
+    private val porCodigo: (Int) -> String = { SIN_MENSAJES }
 
     /** El chatbot y las consultas muestran solo el primer mensaje. */
     private val primerMensaje: (List<String>) -> String = { lista -> lista.firstOrNull().orEmpty() }
@@ -50,7 +50,7 @@ class ConversacionesRepositorio(
     /** Configuración de las consultas (longitud máxima del mensaje). */
     suspend fun configuracion(): ResultadoApi<ConfiguracionConsultas> =
         ejecutarPeticion(
-            excepcion = { e -> e.message ?: "No se pudieron cargar las consultas." },
+            excepcion = { "No se pudieron cargar las consultas. Inténtalo de nuevo." },
             porCodigo = porCodigo,
             leerMensajes = { true },
             formatearMensajes = primerMensaje
@@ -59,7 +59,7 @@ class ConversacionesRepositorio(
     /** Lista de conversaciones del usuario (`GET /api/conversaciones`). */
     suspend fun listarConversaciones(): ResultadoApi<List<ConversacionResumenResponse>> =
         ejecutarPeticion(
-            excepcion = { e -> e.message ?: "No se pudieron cargar las consultas." },
+            excepcion = { "No se pudieron cargar las consultas. Inténtalo de nuevo." },
             porCodigo = porCodigo,
             leerMensajes = { true },
             formatearMensajes = primerMensaje
@@ -77,7 +77,7 @@ class ConversacionesRepositorio(
         pagina: Int = 0,
     ): ResultadoApi<PaginaMensajesResponse> {
         val resultado = ejecutarPeticion(
-            excepcion = { e -> e.message ?: "No se pudo cargar el historial." },
+            excepcion = { "No se pudo cargar el historial. Inténtalo de nuevo." },
             porCodigo = porCodigo,
             leerMensajes = { true },
             formatearMensajes = primerMensaje
@@ -117,7 +117,7 @@ class ConversacionesRepositorio(
         mensaje: String,
     ): ResultadoApi<ConversacionResponse> =
         ejecutarPeticion(
-            excepcion = { e -> e.message ?: "No se pudo enviar el mensaje." },
+            excepcion = { "No se pudo enviar el mensaje. Inténtalo de nuevo." },
             porCodigo = porCodigo,
             leerMensajes = { true },
             formatearMensajes = primerMensaje
@@ -130,7 +130,7 @@ class ConversacionesRepositorio(
         mensaje: String,
     ): ResultadoApi<MensajeConsulta> =
         ejecutarPeticion(
-            excepcion = { e -> e.message ?: "No se pudo enviar el mensaje." },
+            excepcion = { "No se pudo enviar el mensaje. Inténtalo de nuevo." },
             porCodigo = porCodigo,
             leerMensajes = { true },
             formatearMensajes = primerMensaje

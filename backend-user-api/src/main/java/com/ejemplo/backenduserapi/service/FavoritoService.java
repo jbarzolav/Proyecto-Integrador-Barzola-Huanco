@@ -27,7 +27,7 @@ public class FavoritoService {
     @Transactional
     public FavoritoResponse agregar(Usuario usuario, Long productoId) {
         Producto producto = productos.findById(productoId).orElseThrow(
-                () -> new ProductoNoEncontradoException("Producto no encontrado con id " + productoId));
+                () -> new ProductoNoEncontradoException("No encontramos esta publicación."));
         if (!favoritos.existsByUsuario_IdAndProducto_Id(usuario.getId(), productoId)) {
             favoritos.save(new Favorito(usuario, producto));
         }

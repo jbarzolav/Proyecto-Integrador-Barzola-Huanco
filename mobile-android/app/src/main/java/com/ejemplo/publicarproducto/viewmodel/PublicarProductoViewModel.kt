@@ -13,6 +13,7 @@ import com.ejemplo.publicarproducto.model.di.ProveedorDatos
 import com.ejemplo.publicarproducto.model.repository.ProductosRepositorio
 import com.ejemplo.publicarproducto.model.ProductoRequest
 import com.ejemplo.publicarproducto.model.remote.ResultadoApi
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -35,6 +36,10 @@ sealed interface PublicarUiState {
 class PublicarProductoViewModel(application: Application) :
     AndroidViewModel(application) {
 
+    companion object {
+        const val MAX_IMAGENES = 10
+    }
+
     /** Repositorio de productos (se resuelve en cada llamada). */
     private val repositorio: ProductosRepositorio
         get() = ProveedorDatos.actual.productos
@@ -46,12 +51,18 @@ class PublicarProductoViewModel(application: Application) :
     var categoria by mutableStateOf("")
     var estado by mutableStateOf("DISPONIBLE")
 
-    /**
-     * HU02 - URI de la imagen seleccionada en la galería.
-     * Vive en el ViewModel para no perderse al rotar la pantalla.
-     */
-    var imagenUri by mutableStateOf<String?>(null)
+    /** Fotos elegidas para la galería del producto; la primera será la portada. */
+    var imagenesUri by mutableStateOf<List<String>>(emptyList())
         private set
+
+    var imagenesSubidas by mutableStateOf<Set<String>>(emptySet())
+        private set
+
+    var progresoSubida by mutableStateOf(0)
+        private set
+
+    private var idProductoPendiente by mutableStateOf<Long?>(null)
+    val publicacionPendiente: Boolean get() = idProductoPendiente != null
 
     var erroresCampo by mutableStateOf<Map<String, String>>(emptyMap())
         private set
@@ -88,30 +99,45 @@ class PublicarProductoViewModel(application: Application) :
         estado = v
     }
 
-    /**
-     * HU02 - Valida el formato y guarda la URI seleccionada.
-     */
-    fun onImagenChange(uri: Uri?) {
-        if (uri == null) {
-            quitarImagen()
-            return
+    /** Añade fotos distintas hasta el máximo que admite el catálogo. */
+    fun agregarImagenes(uris: List<Uri>) {
+        var formatoInvalido = false
+        var excedioLimite = false
+        val seleccion = imagenesUri.toMutableList()
+        uris.forEach { uri ->
+            val valor = uri.toString()
+            if (valor in seleccion) return@forEach
+            if (!formatoPermitido(uri)) {
+                formatoInvalido = true
+                return@forEach
+            }
+            if (seleccion.size >= MAX_IMAGENES) {
+                excedioLimite = true
+                return@forEach
+            }
+            seleccion += valor
         }
-
-        if (!formatoPermitido(uri)) {
-            imagenUri = null
-            erroresCampo = erroresCampo +
-                ("imagen" to "Solo se permiten imágenes JPG, JPEG o PNG")
-            return
+        imagenesUri = seleccion
+        erroresCampo = when {
+            formatoInvalido -> erroresCampo + ("imagen" to "Usa fotos JPG, JPEG o PNG.")
+            excedioLimite -> erroresCampo + ("imagen" to "Puedes agregar hasta 10 fotos por producto.")
+            else -> erroresCampo - "imagen"
         }
-
-        imagenUri = uri.toString()
-        limpiarError("imagen")
+        if (imagenesUri.isNotEmpty()) uiState = PublicarUiState.Idle
     }
 
-    fun quitarImagen() {
-        imagenUri = null
-        limpiarError("imagen")
+    fun quitarImagen(uri: String) {
+        if (uri in imagenesSubidas) return
+        imagenesUri = imagenesUri - uri
+        erroresCampo = erroresCampo - "imagen"
+        uiState = PublicarUiState.Idle
     }
+
+    fun imagenPuedeQuitarse(uri: String): Boolean = uri !in imagenesSubidas
+
+    fun cantidadFotosSubidas(): Int = imagenesSubidas.size
+
+    fun hayEspacioParaImagenes(): Boolean = imagenesUri.size < MAX_IMAGENES
 
     private fun limpiarError(campo: String) {
         if (erroresCampo.containsKey(campo)) {
@@ -160,7 +186,7 @@ class PublicarProductoViewModel(application: Application) :
             stock = stock,
             categoria = categoria,
             requiereImagen = true,
-            imagenPresente = !imagenUri.isNullOrBlank()
+            imagenPresente = imagenesUri.isNotEmpty()
         )
         return erroresCampo.isEmpty()
     }
@@ -180,68 +206,64 @@ class PublicarProductoViewModel(application: Application) :
         uiState = PublicarUiState.Loading
 
         viewModelScope.launch {
-            // 1) Crear el producto (el repositorio completa vendedor e imagen)
-            val request = ProductoRequest(
-                nombre = nombre.trim(),
-                descripcion = descripcion.trim(),
-                precio = precio.toDouble(),
-                stock = stock.toInt(),
-                categoria = categoria.trim(),
-                estado = estado,
-                imagenUrl = "",
-                vendedorId = 0L
-            )
-
-            val resultado = repositorio.crearProducto(request)
-
-            val idProducto = when (resultado) {
-                is ResultadoApi.Exito -> resultado.valor.id
-
-                is ResultadoApi.Error -> {
-                    uiState = PublicarUiState.Error(resultado.mensaje)
+            val idProducto = idProductoPendiente ?: run {
+                val request = ProductoRequest(
+                    nombre = nombre.trim(),
+                    descripcion = descripcion.trim(),
+                    precio = precio.toDouble(),
+                    stock = stock.toInt(),
+                    categoria = categoria.trim(),
+                    estado = estado,
+                    imagenUrl = "",
+                    vendedorId = 0L
+                )
+                when (val resultado = repositorio.crearProducto(request)) {
+                    is ResultadoApi.Exito -> resultado.valor.id
+                    is ResultadoApi.Error -> {
+                        uiState = PublicarUiState.Error(resultado.mensaje)
+                        return@launch
+                    }
+                }?.also { idProductoPendiente = it } ?: run {
+                    uiState = PublicarUiState.Error("No se pudo crear la publicación. Inténtalo de nuevo.")
                     return@launch
                 }
             }
 
-            if (idProducto == null) {
-                uiState = PublicarUiState.Error(
-                    "No se pudo obtener el ID del producto."
-                )
-                return@launch
-            }
-
-            // 2) Subir el archivo REAL de la imagen (multipart)
-            val uri = imagenUri?.let { Uri.parse(it) }
-
-            if (uri == null) {
-                uiState = PublicarUiState.Error("No se pudo leer la imagen seleccionada.")
-                return@launch
-            }
-
-            val mime = resolver().getType(uri).orEmpty()
-            val nombre = nombreArchivo(uri)
-
-            val bytes = withContext(Dispatchers.IO) {
-                resolver().openInputStream(uri)?.use { entrada -> entrada.readBytes() }
-            }
-
-            if (bytes == null) {
-                uiState = PublicarUiState.Error("No se pudo leer la imagen seleccionada.")
-                return@launch
-            }
-
-            when (val resultadoImagen = repositorio.subirImagen(idProducto, bytes, nombre, mime)) {
-                is ResultadoApi.Exito -> {
-                    uiState = PublicarUiState.Success(
-                        "¡Producto e imagen registrados correctamente! (ID $idProducto)"
-                    )
-                    limpiarFormulario()
+            val pendientes = imagenesUri.filterNot(imagenesSubidas::contains)
+            for (valorUri in pendientes) {
+                progresoSubida = imagenesSubidas.size + 1
+                val uri = Uri.parse(valorUri)
+                val mime = resolver().getType(uri).orEmpty()
+                val nombreArchivo = nombreArchivo(uri)
+                val bytes = try {
+                    withContext(Dispatchers.IO) {
+                        resolver().openInputStream(uri)?.use { entrada -> entrada.readBytes() }
+                    }
+                } catch (_: IOException) {
+                    null
+                } catch (_: SecurityException) {
+                    null
                 }
 
-                is ResultadoApi.Error -> {
-                    uiState = PublicarUiState.Error(resultadoImagen.mensaje)
+                if (bytes == null) {
+                    uiState = PublicarUiState.Error("No se pudo leer una de las fotos. Revisa la selección e inténtalo de nuevo.")
+                    return@launch
+                }
+
+                when (val resultadoImagen = repositorio.subirImagen(idProducto, bytes, nombreArchivo, mime)) {
+                    is ResultadoApi.Exito -> imagenesSubidas = imagenesSubidas + valorUri
+                    is ResultadoApi.Error -> {
+                        uiState = PublicarUiState.Error(
+                            "Se guardaron ${imagenesSubidas.size} de ${imagenesUri.size} fotos. Puedes reintentar para completar la galería. ${resultadoImagen.mensaje}"
+                        )
+                        return@launch
+                    }
                 }
             }
+
+            val cantidadFotos = imagenesSubidas.size
+            limpiarFormulario()
+            uiState = PublicarUiState.Success("Publicación lista con $cantidadFotos ${if (cantidadFotos == 1) "foto" else "fotos"}.")
         }
     }
 
@@ -258,6 +280,9 @@ class PublicarProductoViewModel(application: Application) :
         stock = ""
         categoria = ""
         estado = "DISPONIBLE"
-        imagenUri = null
+        imagenesUri = emptyList()
+        imagenesSubidas = emptySet()
+        progresoSubida = 0
+        idProductoPendiente = null
     }
 }

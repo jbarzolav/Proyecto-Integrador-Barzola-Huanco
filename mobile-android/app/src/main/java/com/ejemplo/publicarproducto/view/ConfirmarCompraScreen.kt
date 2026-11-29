@@ -53,6 +53,7 @@ import com.ejemplo.publicarproducto.view.theme.RojoErrorFondo
 import com.ejemplo.publicarproducto.view.theme.RojoTextoOscuro
 import com.ejemplo.publicarproducto.view.theme.VerdeExitoFondo
 import com.ejemplo.publicarproducto.view.theme.FondoNeutro
+import com.ejemplo.publicarproducto.view.theme.FondoTurquesaSuave
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
@@ -91,7 +92,7 @@ fun ConfirmarCompraScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = androidx.compose.ui.graphics.Color(0xFFE4F5F8),
+                    containerColor = FondoTurquesaSuave,
                     titleContentColor = RojoPulgaTecOscuro,
                     navigationIconContentColor = RojoPulgaTecOscuro
                 )
@@ -162,6 +163,7 @@ fun ConfirmarCompraScreen(
                         // Flujo oficial del backend: Pago por vendedor (Yape / Efectivo)
                         PagoPorVendedor(
                             items = viewModel.items,
+                            imagenesProductos = viewModel.imagenesProductos,
                             recargar = viewModel::cargarResumen,
                             volver = onVolver,
                             cuenta = viewModel.cuentaActual
@@ -200,7 +202,7 @@ private fun ComprobantePedido(
             )
 
             Text(
-                text = "Tu compra fue registrada correctamente. N.º de compra: ${pedido.idPedido ?: "-"}.",
+                text = "Tu compra fue registrada correctamente.",
                 fontWeight = FontWeight.Bold
             )
 

@@ -132,7 +132,7 @@ class BandejaNotificacionesViewModel : BaseOfflineViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (usuario == usuarioId) error = e.message ?: "No se pudieron cargar las notificaciones."
+                if (usuario == usuarioId) error = "No se pudieron cargar las notificaciones. Inténtalo de nuevo."
             } finally {
                 if (usuario == usuarioId) cargando = false
             }
@@ -190,7 +190,7 @@ class BandejaNotificacionesViewModel : BaseOfflineViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (usuario == usuarioId) error = e.message ?: "No se pudo marcar la notificación como leída."
+                if (usuario == usuarioId) error = "No se pudo marcar la notificación como leída. Inténtalo de nuevo."
             } finally {
                 if (usuario == usuarioId) accionando = false
             }
@@ -218,7 +218,7 @@ class BandejaNotificacionesViewModel : BaseOfflineViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (usuario == usuarioId) error = e.message ?: "No se pudieron marcar las notificaciones como leídas."
+                if (usuario == usuarioId) error = "No se pudieron marcar las notificaciones como leídas. Inténtalo de nuevo."
             } finally {
                 if (usuario == usuarioId) accionando = false
             }

@@ -6,9 +6,9 @@ data class ConfiguracionConsultas(val longitudMaxima: Int)
 data class MensajeConsulta(val id: Long, val emisorId: Long, val emisorRol: String, val contenido: String, val fecha: String)
 data class ConversacionResponse(val idConversacion: Long, val productoId: Long, val productoNombre: String,
     val productoImagenUrl: String?, val productoDisponible: Boolean? = null,
-    val fechaCreacion: String, val mensajes: List<MensajeConsulta>)
+    val fechaCreacion: String, val mensajes: List<MensajeConsulta>, val otroParticipanteNombre: String? = null)
 data class ConversacionResumenResponse(val idConversacion: Long, val productoId: Long, val productoNombre: String,
     val productoImagenUrl: String?, val productoDisponible: Boolean? = null,
-    val fechaCreacion: String, val ultimoMensaje: MensajeConsulta?)
+    val fechaCreacion: String, val ultimoMensaje: MensajeConsulta?, val otroParticipanteNombre: String? = null)
 data class PaginaMensajesResponse(val mensajes: List<MensajeConsulta>, val pagina: Int, val tamano: Int,
     val totalElementos: Long, val totalPaginas: Int, val tieneSiguiente: Boolean)

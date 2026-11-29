@@ -159,7 +159,8 @@ interface ProductoApi {
         @Query("sort") sort: String?,
         @Query("categoria") categoria: String?,
         @Query("precioMin") precioMin: java.math.BigDecimal?,
-        @Query("precioMax") precioMax: java.math.BigDecimal?
+        @Query("precioMax") precioMax: java.math.BigDecimal?,
+        @Query("vendedorId") vendedorId: Long?
     ): Response<PaginaCatalogoResponse>
 
     // HU 03 - PUT /api/productos/{idProducto}?vendedorId=1

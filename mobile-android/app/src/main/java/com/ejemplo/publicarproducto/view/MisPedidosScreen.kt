@@ -16,9 +16,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -42,7 +48,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -57,6 +66,7 @@ import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
 fun MisPedidosScreen(
     onVolver: () -> Unit,
     onVerDetalle: (Long) -> Unit = {},
+    onAbrirNotificaciones: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: MisPedidosViewModel = viewModel()
 ) {
@@ -69,12 +79,13 @@ fun MisPedidosScreen(
         if (viewModel.pedidos.isEmpty() && !viewModel.cargando) viewModel.cargar()
     }
     var filtrosExpandidos by rememberSaveable { mutableStateOf(false) }
-    var mostrarAvisos by rememberSaveable { mutableStateOf(false) }
+    val teclado = LocalSoftwareKeyboardController.current
     val pedidosFiltrados = viewModel.pedidosFiltrados
     val filtrosActivos = viewModel.filtrosAplicados
     Column(modifier.fillMaxSize().background(FondoNeutro).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        val avisosPendientes = viewModel.notificaciones.count { it.estado.equals("PENDIENTE", ignoreCase = true) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Surface(shape = CircleShape, color = RojoPulgaTecSuave) {
                 IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver", tint = RojoPulgaTecOscuro) }
             }
@@ -84,31 +95,27 @@ fun MisPedidosScreen(
                 Text("Tus compras en un solo lugar", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        }
-        Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-            modifier = Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(44.dp)) {
-                    androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
-                        Text("P", color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleLarge)
-                    }
-                }
-                Column(Modifier.weight(1f)) {
-                    Text("Historial de compras", style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                    Text("Consulta estados y productos de cada pedido", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f))
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(if (viewModel.cargando) "—" else pedidosFiltrados.size.toString(),
-                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer)
-                    Text(if (pedidosFiltrados.size == 1) "compra" else "compras", style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f))
+            Surface(shape = CircleShape, color = if (filtrosExpandidos) RojoPulgaTecSuave else MaterialTheme.colorScheme.surface) {
+                IconButton(onClick = { filtrosExpandidos = !filtrosExpandidos }) {
+                    Icon(Icons.Default.FilterList, contentDescription = "Filtrar pedidos",
+                        tint = if (filtrosExpandidos) RojoPulgaTec else RojoPulgaTecOscuro)
                 }
             }
+            BadgedBox(badge = { if (avisosPendientes > 0) Badge { Text(avisosPendientes.coerceAtMost(99).toString()) } }) {
+                IconButton(onClick = onAbrirNotificaciones) {
+                    Icon(Icons.Default.Notifications, contentDescription = "Notificaciones", tint = RojoPulgaTecOscuro)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("Historial de compras", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+                    color = RojoPulgaTecOscuro)
+                Text("Consulta estados y productos de cada pedido", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(if (viewModel.cargando) "--" else pedidosFiltrados.size.toString(),
+                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = RojoPulgaTec)
         }
         CoordinacionesEntregaSection(onAbrirPedido = onVerDetalle)
         // Mejora técnica Offline First: modo sin conexión, pendientes y avisos.
@@ -118,27 +125,6 @@ fun MisPedidosScreen(
             aviso = viewModel.avisoSincronizacion,
             rechazo = viewModel.rechazoSincronizacion
         )
-        val avisos = viewModel.notificaciones.filter { it.tipo == "CAMBIO_ESTADO_PEDIDO" }
-        if (avisos.isNotEmpty()) OutlinedButton(onClick = { mostrarAvisos = !mostrarAvisos }, modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, RojoPulgaTec),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)) {
-            Text(if (mostrarAvisos) "Ocultar avisos" else "Avisos de mis pedidos (${avisos.size})")
-        }
-        if (mostrarAvisos && avisos.isNotEmpty()) Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                avisos.forEachIndexed { indice, aviso ->
-                    if (indice > 0) HorizontalDivider()
-                    Text(resumenNotificacionVisible(aviso), fontWeight = FontWeight.SemiBold)
-                    Text(fechaHoraPedidoVisible(aviso.fecha), style = MaterialTheme.typography.bodySmall)
-                    aviso.idPedido?.let { id -> TextButton(onClick = { onVerDetalle(id) }) { Text("Ver pedido") } }
-                }
-            }
-        }
-        OutlinedButton(onClick = { filtrosExpandidos = !filtrosExpandidos }, modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, RojoPulgaTec),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)) {
-            Text(if (filtrosExpandidos) "Ocultar filtros" else "Filtrar mis pedidos")
-        }
         if (filtrosActivos.estado.isNotBlank() || filtrosActivos.desde.isNotBlank() || filtrosActivos.hasta.isNotBlank() ||
             filtrosActivos.montoMin.isNotBlank() || filtrosActivos.montoMax.isNotBlank()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -149,8 +135,7 @@ fun MisPedidosScreen(
             }
         }
         if (filtrosExpandidos) {
-            Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Buscar compras", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                     color = RojoPulgaTecOscuro)
                 SelectorFiltro("Estado: todos", viewModel.filtroEstado, listOf(
@@ -162,16 +147,16 @@ fun MisPedidosScreen(
                         value = viewModel.filtroDesde,
                         onValueChange = { viewModel.filtroDesde = it.take(10) },
                         label = { Text("Desde") },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.weight(1f).onFocusChanged { if (it.isFocused) teclado?.show() },
+                        shape = RoundedCornerShape(8.dp),
                         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = RojoPulgaTec, focusedLabelColor = RojoPulgaTec, cursorColor = RojoPulgaTec)
                     )
                     OutlinedTextField(
                         value = viewModel.filtroHasta,
                         onValueChange = { viewModel.filtroHasta = it.take(10) },
                         label = { Text("Hasta") },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.weight(1f).onFocusChanged { if (it.isFocused) teclado?.show() },
+                        shape = RoundedCornerShape(8.dp),
                         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = RojoPulgaTec, focusedLabelColor = RojoPulgaTec, cursorColor = RojoPulgaTec)
                     )
                 }
@@ -180,16 +165,18 @@ fun MisPedidosScreen(
                         value = viewModel.filtroMontoMin,
                         onValueChange = { viewModel.filtroMontoMin = it },
                         label = { Text("Mín S/") },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(16.dp),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f).onFocusChanged { if (it.isFocused) teclado?.show() },
+                        shape = RoundedCornerShape(8.dp),
                         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = RojoPulgaTec, focusedLabelColor = RojoPulgaTec, cursorColor = RojoPulgaTec)
                     )
                     OutlinedTextField(
                         value = viewModel.filtroMontoMax,
                         onValueChange = { viewModel.filtroMontoMax = it },
                         label = { Text("Máx S/") },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(16.dp),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f).onFocusChanged { if (it.isFocused) teclado?.show() },
+                        shape = RoundedCornerShape(8.dp),
                         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = RojoPulgaTec, focusedLabelColor = RojoPulgaTec, cursorColor = RojoPulgaTec)
                     )
                 }
@@ -199,7 +186,6 @@ fun MisPedidosScreen(
                     TextButton(onClick = viewModel::limpiarFiltros) { Text("Limpiar") }
                 }
                 viewModel.errorFiltro?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            }
             }
         }
         // Los filtros se aplican en el ViewModel con FiltrosPedidos.
@@ -235,9 +221,9 @@ fun MisPedidosScreen(
                 Text("No hay compras que coincidan con los filtros.", Modifier.fillMaxWidth().padding(20.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            else -> pedidosFiltrados.sortedWith(compareByDescending<PedidoResponse> { it.fecha.orEmpty() }
-                .thenByDescending { it.idPedido ?: 0L })
-                .forEach { pedido -> androidx.compose.runtime.key(pedido.idPedido) { PedidoCard(pedido, viewModel, onVerDetalle) } }
+            else -> pedidosFiltrados.forEach { pedido ->
+                androidx.compose.runtime.key(pedido.idPedido) { PedidoCard(pedido, viewModel, onVerDetalle) }
+            }
         }
     }
 }
@@ -248,89 +234,72 @@ private fun PedidoCard(
     viewModel: MisPedidosViewModel,
     onVerDetalle: (Long) -> Unit
 ) {
-    var detalleVisible by rememberSaveable(pedido.idPedido) { mutableStateOf(false) }
     var confirmandoCancelacion by remember(pedido.idPedido) { mutableStateOf(false) }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, RojoPulgaTecSuave),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Surface(color = RojoPulgaTecSuave, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Text("Compra", style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
-                        EstadoPedidoBadge(pedido.estado)
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Pedido", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                    color = RojoPulgaTecOscuro)
+                Text(fechaHoraPedidoVisible(pedido.fecha), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            EstadoPedidoBadge(pedido.estado)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Total", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("S/ " + (pedido.total?.setScale(2)?.toPlainString() ?: "0.00"),
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = RojoPulgaTec)
+        }
+        val detalles = pedido.detalles.orEmpty()
+        if (detalles.isEmpty()) {
+            Text("Productos del pedido", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                detalles.forEach { detalle ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(detalle.nombreProducto?.takeIf(String::isNotBlank) ?: "Producto",
+                            modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface)
+                        Text("x " + (detalle.cantidad ?: 0), modifier = Modifier.padding(start = 8.dp),
+                            style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = RojoPulgaTec)
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Text(fechaHoraPedidoVisible(pedido.fecha), style = MaterialTheme.typography.bodySmall,
-                            color = RojoPulgaTecOscuro.copy(alpha = 0.72f))
-                        Text("S/ ${pedido.total?.setScale(2)?.toPlainString() ?: "0.00"}",
-                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = RojoPulgaTec)
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { pedido.idPedido?.let(onVerDetalle) }, modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)) {
-                    Text("Ver pedido")
-                }
-                OutlinedButton(onClick = { detalleVisible = !detalleVisible }, modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, RojoPulgaTec),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)) {
-                    Text(if (detalleVisible) "Ocultar productos" else "Ver productos")
-                }
-            }
-            if (detalleVisible) {
-                HorizontalDivider()
-                Text("Productos", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
-                pedido.detalles.orEmpty().forEach { detalle ->
-                    Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(14.dp)) {
-                        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(detalle.nombreProducto.orEmpty(), modifier = Modifier.weight(1f), color = RojoPulgaTecOscuro)
-                            Text("× ${detalle.cantidad ?: 0}", fontWeight = FontWeight.Bold, color = RojoPulgaTec)
-                        }
-                    }
-                }
-                pedido.resenas.orEmpty().forEach { resena -> ResenaEditable(pedido.idPedido ?: return@forEach, resena, viewModel) }
-                Text("Actualizado: ${fechaHoraPedidoVisible(pedido.fechaActualizacion ?: pedido.fecha)}",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                TextButton(enabled = viewModel.actualizandoEstadoId == null,
-                    onClick = { pedido.idPedido?.let(viewModel::actualizarEstado) }) {
-                    Text(if (viewModel.actualizandoEstadoId == pedido.idPedido) "Actualizando..." else "Actualizar estado",
-                        color = RojoPulgaTecOscuro)
-                }
-                if (pedido.estado == "REGISTRADO") TextButton(
-                    onClick = { confirmandoCancelacion = true },
-                    enabled = viewModel.cancelandoId == null,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text("Cancelar") }
-            }
-            if (pedido.estado == "REGISTRADO") {
-                if (confirmandoCancelacion) {
-                    AlertDialog(
-                        onDismissRequest = { confirmandoCancelacion = false },
-                        title = { Text("Cancelar pedido") },
-                        text = { Text("¿Seguro que quieres cancelar esta compra? Esta acción no se puede deshacer.") },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                confirmandoCancelacion = false
-                                pedido.idPedido?.let(viewModel::cancelarPedido)
-                            }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Sí, cancelar") }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { confirmandoCancelacion = false }) { Text("No, volver") }
-                        }
-                    )
                 }
             }
         }
+        pedido.resenas.orEmpty().forEach { resena ->
+            ResenaEditable(pedido.idPedido ?: return@forEach, resena, viewModel)
+        }
+        Row(Modifier.fillMaxWidth()) {
+            Button(onClick = { pedido.idPedido?.let(onVerDetalle) }, modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(8.dp), colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)) {
+                Text("Ver pedido")
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            TextButton(enabled = viewModel.actualizandoEstadoId == null, onClick = { pedido.idPedido?.let(viewModel::actualizarEstado) }) {
+                Text(if (viewModel.actualizandoEstadoId == pedido.idPedido) "Actualizando..." else "Actualizar estado",
+                    color = RojoPulgaTecOscuro)
+            }
+            if (pedido.estado == "REGISTRADO") TextButton(
+                onClick = { confirmandoCancelacion = true }, enabled = viewModel.cancelandoId == null,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+            ) { Text("Cancelar") }
+        }
+        if (pedido.estado == "REGISTRADO" && confirmandoCancelacion) {
+            AlertDialog(
+                onDismissRequest = { confirmandoCancelacion = false },
+                title = { Text("Cancelar pedido") },
+                text = { Text("Seguro que quieres cancelar esta compra? Esta accion no se puede deshacer.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmandoCancelacion = false
+                        pedido.idPedido?.let(viewModel::cancelarPedido)
+                    }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Si, cancelar") }
+                },
+                dismissButton = { TextButton(onClick = { confirmandoCancelacion = false }) { Text("No, volver") } }
+            )
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 

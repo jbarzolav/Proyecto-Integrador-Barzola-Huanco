@@ -150,12 +150,13 @@ public class ProductoController {
             @RequestParam(required = false) String sort,
             @RequestParam(required = false) String categoria,
             @RequestParam(required = false) BigDecimal precioMin,
-            @RequestParam(required = false) BigDecimal precioMax) {
+            @RequestParam(required = false) BigDecimal precioMax,
+            @RequestParam(required = false) Long vendedorId) {
         if (precioMin != null && precioMax != null && precioMin.compareTo(precioMax) > 0) {
             return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.ok(productoService.listarDisponiblesPaginado(
-                page, size, sort, categoria, precioMin, precioMax));
+                page, size, sort, categoria, precioMin, precioMax, vendedorId));
     }
 
 }

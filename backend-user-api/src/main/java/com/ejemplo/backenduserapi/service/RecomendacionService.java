@@ -3,6 +3,8 @@ package com.ejemplo.backenduserapi.service;
 import com.ejemplo.backenduserapi.dto.ProductoResumenResponse;
 import com.ejemplo.backenduserapi.entity.Producto;
 import com.ejemplo.backenduserapi.repository.ProductoRepository;
+import com.ejemplo.backenduserapi.repository.PerfilVendedorRepository;
+import com.ejemplo.backenduserapi.repository.UsuarioRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,9 +27,15 @@ public class RecomendacionService {
     private static final String ESTADO_DISPONIBLE = "DISPONIBLE";
 
     private final ProductoRepository productoRepository;
+    private final PerfilVendedorRepository perfilesVendedor;
+    private final UsuarioRepository usuarios;
 
-    public RecomendacionService(ProductoRepository productoRepository) {
+    public RecomendacionService(ProductoRepository productoRepository,
+                                PerfilVendedorRepository perfilesVendedor,
+                                UsuarioRepository usuarios) {
         this.productoRepository = productoRepository;
+        this.perfilesVendedor = perfilesVendedor;
+        this.usuarios = usuarios;
     }
 
     // ------------------------------------------------------------------
@@ -55,15 +63,28 @@ public class RecomendacionService {
                 .findByCategoriaContainingIgnoreCaseAndEstado(criterio, ESTADO_DISPONIBLE)
                 .forEach(producto -> relacionados.putIfAbsent(producto.getId(), producto));
 
-        return relacionados.values().stream()
-                .map(this::toResumen)
+        List<Producto> productos = List.copyOf(relacionados.values());
+        Map<Long, String> nombresVendedor = new LinkedHashMap<>();
+        List<Long> vendedores = productos.stream().map(Producto::getVendedorId)
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        usuarios.findAllById(vendedores).forEach(usuario -> {
+            if (usuario.getNombre() != null && !usuario.getNombre().isBlank())
+                nombresVendedor.put(usuario.getId(), usuario.getNombre().trim());
+        });
+        perfilesVendedor.findByUsuarioIdIn(vendedores).forEach(perfil -> {
+            if (perfil.getNombreComercial() != null && !perfil.getNombreComercial().isBlank())
+                nombresVendedor.put(perfil.getUsuarioId(), perfil.getNombreComercial().trim());
+        });
+
+        return productos.stream()
+                .map(producto -> toResumen(producto, nombresVendedor.get(producto.getVendedorId())))
                 .toList();
     }
 
     // ============================================================
     // CONVERTIR PRODUCTO A DTO (mismo mapeo que el chatbot HU 16)
     // ============================================================
-    private ProductoResumenResponse toResumen(Producto producto) {
+    private ProductoResumenResponse toResumen(Producto producto, String vendedorNombre) {
 
         return new ProductoResumenResponse(
                 producto.getId(),
@@ -71,7 +92,9 @@ public class RecomendacionService {
                 producto.getPrecio(),
                 producto.getStock(),
                 producto.getCategoria(),
-                producto.getImagenUrl()
+                producto.getImagenUrl(),
+                producto.getVendedorId(),
+                vendedorNombre
         );
     }
 }

@@ -278,9 +278,9 @@ fun AppNavegacion(
                         NavigationBarItem(
                             selected = seleccionado,
                             colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
-                                selectedIconColor = Color.White,
-                                selectedTextColor = Color.White,
-                                indicatorColor = Color(0xFFE4F5F8),
+                                selectedIconColor = com.ejemplo.publicarproducto.view.theme.AzulNocheTecsup,
+                                selectedTextColor = com.ejemplo.publicarproducto.view.theme.AzulNocheTecsup,
+                                indicatorColor = com.ejemplo.publicarproducto.view.theme.FondoTurquesaSuave,
                                 unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                             ),
@@ -434,7 +434,8 @@ fun AppNavegacion(
                     modifier = Modifier.padding(padding),
                     puedeGuardarFavoritos = puedeComprar,
                     onSeleccionarProducto = { id -> estado.abrirProducto(id) },
-                    onAbrirNotificaciones = { estado.abrirDestino(IndicesNavegacion.NOTIFICACIONES) }
+                    onAbrirNotificaciones = { estado.abrirDestino(IndicesNavegacion.NOTIFICACIONES) },
+                    onAbrirPerfil = { estado.abrirDestino(IndicesNavegacion.PERFIL) }
                 )
 
                 // HU 05 + HU 19 - gestión del vendedor
@@ -466,7 +467,8 @@ fun AppNavegacion(
                         modifier = Modifier.padding(padding),
                         puedeGuardarFavoritos = puedeComprar,
                         onSeleccionarProducto = { id -> estado.abrirProducto(id) },
-                    onAbrirNotificaciones = { estado.abrirDestino(IndicesNavegacion.NOTIFICACIONES) }
+                    onAbrirNotificaciones = { estado.abrirDestino(IndicesNavegacion.NOTIFICACIONES) },
+                    onAbrirPerfil = { estado.abrirDestino(IndicesNavegacion.PERFIL) }
                     )
                 }
 
@@ -493,6 +495,7 @@ fun AppNavegacion(
                 IndicesNavegacion.PEDIDOS -> MisPedidosScreen(
                     onVolver = { if (!estado.volverAtras()) estado.irA(IndicesNavegacion.INICIO) },
                     onVerDetalle = { id -> estado.abrirPedido(id) },
+                    onAbrirNotificaciones = { estado.abrirDestino(IndicesNavegacion.NOTIFICACIONES) },
                     modifier = Modifier.padding(padding)
                 )
 
@@ -515,7 +518,8 @@ fun AppNavegacion(
                     modifier = Modifier.padding(padding),
                     puedeGuardarFavoritos = puedeComprar,
                     onSeleccionarProducto = { id -> estado.abrirProducto(id) },
-                    onAbrirNotificaciones = { estado.abrirDestino(IndicesNavegacion.NOTIFICACIONES) }
+                    onAbrirNotificaciones = { estado.abrirDestino(IndicesNavegacion.NOTIFICACIONES) },
+                    onAbrirPerfil = { estado.abrirDestino(IndicesNavegacion.PERFIL) }
                 )
             }
         }

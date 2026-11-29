@@ -76,10 +76,9 @@ export async function subirImagenesProducto(idProducto, files, vendedorId) {
   const formData = new FormData()
   for (const file of files) formData.append('file', file)
   formData.append('vendedorId', String(vendedorId))
-  const { data } = await apiArchivos.post(`/${idProducto}/imagenes`, formData)
+  const { data } = await apiArchivos.post('/' + idProducto + '/imagenes', formData)
   return data
 }
-
 // HU 03 - PUT /api/productos/{id}?vendedorId=1
 export async function actualizarProducto(idProducto, producto, vendedorId = usuarioActualId()) {
   const { data } = await api.put(`/${idProducto}`, producto, {

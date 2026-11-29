@@ -19,5 +19,6 @@ public record NotificacionResponse(
         String enlace,
         Long idConversacion,
         LocalDateTime fechaLectura,
-        Long productoId
+        Long productoId,
+        String productoImagenUrl
 ) { }

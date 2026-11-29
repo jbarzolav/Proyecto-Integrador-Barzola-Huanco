@@ -4,6 +4,7 @@ import com.ejemplo.backenduserapi.entity.Notificacion;
 import com.ejemplo.backenduserapi.entity.Usuario;
 import com.ejemplo.backenduserapi.exception.AutorizacionException;
 import com.ejemplo.backenduserapi.repository.NotificacionRepository;
+import com.ejemplo.backenduserapi.repository.PedidoRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -29,6 +30,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 /**
@@ -39,7 +41,13 @@ import static org.mockito.Mockito.when;
 class NotificacionBandejaServiceTest {
 
     @Mock private NotificacionRepository repositorio;
+    @Mock private PedidoRepository pedidos;
     @InjectMocks private NotificacionService servicio;
+
+    @org.junit.jupiter.api.BeforeEach
+    void prepararFotosDePedidos() {
+        lenient().when(pedidos.findImagenesPrimerProducto(any())).thenReturn(List.of());
+    }
 
     private final Usuario usuario = usuario(10L);
 

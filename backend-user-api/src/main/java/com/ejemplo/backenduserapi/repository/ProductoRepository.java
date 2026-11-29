@@ -53,11 +53,13 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
             + "and (:categoria is null or lower(p.categoria) = lower(:categoria)) "
             + "and (:precioMin is null or p.precio >= :precioMin) "
             + "and (:precioMax is null or p.precio <= :precioMax) "
+            + "and (:vendedorId is null or p.vendedorId = :vendedorId) "
             + "and not exists (select u.id from Usuario u where u.id = p.vendedorId and u.activo = false)")
     Page<Producto> buscarCatalogoPaginado(
             @Param("categoria") String categoria,
             @Param("precioMin") BigDecimal precioMin,
             @Param("precioMax") BigDecimal precioMax,
+            @Param("vendedorId") Long vendedorId,
             Pageable pageable);
 
     // HU 20 - Recomendaciones: coincidencia de categoría (solo DISPONIBLE)

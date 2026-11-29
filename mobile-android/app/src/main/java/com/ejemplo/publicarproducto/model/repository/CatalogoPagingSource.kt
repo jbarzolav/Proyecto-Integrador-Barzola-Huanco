@@ -12,7 +12,8 @@ data class FiltrosCatalogo(
     val sort: String? = null,
     val categoria: String? = null,
     val precioMin: BigDecimal? = null,
-    val precioMax: BigDecimal? = null
+    val precioMax: BigDecimal? = null,
+    val vendedorId: Long? = null
 )
 
 class CatalogoPagingSource(
@@ -28,7 +29,8 @@ class CatalogoPagingSource(
                 sort = filtros.sort,
                 categoria = filtros.categoria,
                 precioMin = filtros.precioMin,
-                precioMax = filtros.precioMax
+                precioMax = filtros.precioMax,
+                vendedorId = filtros.vendedorId
             )) {
                 is ResultadoApi.Exito -> {
                     val pagina = respuesta.valor

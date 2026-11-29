@@ -44,6 +44,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -263,49 +264,49 @@ private fun AvisoTarjeta(
 ) {
     val pendiente = aviso.estado == "PENDIENTE"
     val (titulo, icono, accion) = when (aviso.tipo) {
-        "NUEVO_MENSAJE" -> Triple("Mensaje", Icons.Default.Email, "Ver conversación")
+        "NUEVO_MENSAJE" -> Triple("Mensaje", Icons.Default.Email, "Ver conversacion")
         "NUEVA_COMPRA" -> Triple("Nueva compra", Icons.Default.ShoppingCart, "Ver ventas")
         "STOCK_BAJO" -> Triple("Stock bajo", Icons.Default.Warning, "Ver producto")
         else -> Triple("Estado del pedido", Icons.Default.Info, "Ver pedido")
     }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, if (pendiente) RojoPulgaTec.copy(alpha = 0.25f) else RojoPulgaTecSuave),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(shape = CircleShape, color = if (pendiente) RojoPulgaTec else RojoPulgaTecSuave,
-                    modifier = Modifier.size(40.dp)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(icono, contentDescription = null, tint = if (pendiente) Color.White else RojoPulgaTec)
-                    }
-                }
-                Text(titulo, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
-                Surface(shape = RoundedCornerShape(50.dp), color = if (pendiente) RojoPulgaTecSuave else FondoNeutro) {
-                    Text(if (pendiente) "Sin leer" else "Leída", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
-                        color = if (pendiente) RojoPulgaTec else RojoPulgaTecOscuro)
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Surface(shape = RoundedCornerShape(6.dp), color = if (pendiente) RojoPulgaTecSuave else FondoNeutro,
+                modifier = Modifier.size(34.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(icono, contentDescription = null, tint = RojoPulgaTec)
                 }
             }
-            Text(resumenNotificacionVisible(aviso), fontWeight = if (pendiente) FontWeight.SemiBold else FontWeight.Normal,
-                color = RojoPulgaTecOscuro)
-            Text(fechaHoraPedidoVisible(aviso.fecha), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            aviso.fechaLectura?.let {
-                Text("Leída el ${fechaHoraPedidoVisible(it)}", style = MaterialTheme.typography.labelSmall)
+            Text(titulo, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold, color = RojoPulgaTecOscuro)
+            Text(if (pendiente) "Sin leer" else "Leida", style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Medium, color = if (pendiente) RojoPulgaTec else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            val imagen = com.ejemplo.publicarproducto.model.remote.ConfiguracionServidor.urlImagen(aviso.productoImagenUrl)
+            if (imagen != null) {
+                coil.compose.AsyncImage(model = imagen, contentDescription = "Producto de la compra",
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.size(56.dp).clip(RoundedCornerShape(6.dp)))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onVerDetalle, colors = ButtonDefaults.textButtonColors(contentColor = RojoPulgaTec)) { Text(accion) }
-                if (aviso.estado == "PENDIENTE") {
-                    TextButton(onClick = onMarcarLeida, enabled = !accionando,
-                        colors = ButtonDefaults.textButtonColors(contentColor = RojoPulgaTecOscuro)) {
-                        Text(if (accionando) "Marcando…" else "Marcar como leída")
-                    }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(resumenNotificacionVisible(aviso), fontWeight = if (pendiente) FontWeight.Medium else FontWeight.Normal,
+                    color = RojoPulgaTecOscuro)
+                Text(fechaHoraPedidoVisible(aviso.fecha), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                aviso.fechaLectura?.let {
+                    Text("Leida el " + fechaHoraPedidoVisible(it), style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = onVerDetalle, colors = ButtonDefaults.textButtonColors(contentColor = RojoPulgaTec)) { Text(accion) }
+            if (pendiente) TextButton(onClick = onMarcarLeida, enabled = !accionando,
+                colors = ButtonDefaults.textButtonColors(contentColor = RojoPulgaTecOscuro)) {
+                Text(if (accionando) "Marcando..." else "Marcar como leida")
+            }
+        }
+        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }

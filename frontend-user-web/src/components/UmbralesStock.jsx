@@ -1,8 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { guardarUmbralStock, listarAvisosStockBajo, listarUmbralesStock } from '../api/umbralesStock.js'
+import { guardarUmbralStock, listarUmbralesStock } from '../api/umbralesStock.js'
 import { obtenerMisProductos, urlImagen } from '../api/productos.js'
-import { fechaHoraPedidoVisible } from '../utils/formatoPedidos.js'
 
 /**
  * HU 58 - Panel de umbrales de stock y avisos de stock bajo del vendedor.
@@ -10,13 +9,12 @@ import { fechaHoraPedidoVisible } from '../utils/formatoPedidos.js'
  * Estados contemplados: cargando, con datos, sin publicaciones, sin umbral
  * configurado, error de conexión y error de permisos.
  *
- * El aviso se emite solo en el cruce descendente del umbral y se rearma tras
- * una reposicion. Al configurar un umbral con el stock ya por debajo NO se
- * genera un aviso inmediato: el panel muestra el estado "Stock bajo".
+ * El aviso se emite al configurar el umbral si el producto ya está bajo,
+ * o cuando el stock cruza el mínimo. La bandeja de Notificaciones muestra
+ * los avisos; esta pantalla mantiene el indicador visual del stock.
  */
 export default function UmbralesStock({ onEditar, actualizar }) {
   const [publicaciones, setPublicaciones] = useState([])
-  const [avisos, setAvisos] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [abriendoId, setAbriendoId] = useState(null)
@@ -31,8 +29,8 @@ export default function UmbralesStock({ onEditar, actualizar }) {
     let vigente = true
     setCargando(true)
     setError('')
-    Promise.all([listarUmbralesStock(), listarAvisosStockBajo()])
-      .then(async ([lista, listaAvisos]) => {
+    listarUmbralesStock()
+      .then(async (lista) => {
         if (!vigente) return
         let imagenes = new Map()
         try {
@@ -45,7 +43,6 @@ export default function UmbralesStock({ onEditar, actualizar }) {
           imagenUrl: item.imagenUrl || imagenes.get(item.idProducto),
         }))
         setPublicaciones(publicacionesConImagen)
-        setAvisos(listaAvisos || [])
         // Precarga el valor actual del umbral en cada campo editable.
         const valores = {}
         for (const publicacion of publicacionesConImagen) {
@@ -101,8 +98,6 @@ export default function UmbralesStock({ onEditar, actualizar }) {
         : item))
       setEditandoId(null)
       setMensaje(`Umbral guardado para «${publicacion.nombre}».`)
-      // El aviso solo se emite al cruzar el umbral: recargamos la lista.
-      listarAvisosStockBajo().then(setAvisos).catch(() => {})
     } catch (e) {
       const mensajeServidor = e?.response?.data?.messages?.[0]
       setError(mensajeServidor || 'No se pudo guardar el umbral de stock.')
@@ -221,16 +216,5 @@ export default function UmbralesStock({ onEditar, actualizar }) {
       </table>
     </div>}
 
-    <h3>Avisos de stock bajo</h3>
-    {avisos.length === 0 && <p>No tienes avisos de stock bajo por ahora.</p>}
-    {avisos.length > 0 && <ul className="umbrales-avisos">
-      {avisos.map((aviso) => <li key={aviso.idNotificacion}>
-        <span className="badge badge-stock-bajo">Stock bajo</span>{' '}
-        {aviso.nombre ? <Link to={`/producto/${aviso.idProducto}`}>{aviso.nombre}</Link> : `Publicación ${aviso.idProducto}`}
-        {' · '}stock actual {aviso.stockActual ?? '—'}
-        {aviso.umbral !== null && aviso.umbral !== undefined && ` · umbral ${aviso.umbral}`}
-        {' · '}{fechaHoraPedidoVisible(aviso.fecha)}
-      </li>)}
-    </ul>}
   </section>
 }

@@ -10,6 +10,7 @@ import com.ejemplo.backenduserapi.repository.ProductoRepository;
 import com.ejemplo.backenduserapi.repository.UmbralStockRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -135,7 +136,7 @@ class AlertaStockServiceTest {
     }
 
     @Test
-    void alConfigurarConElStockYaBajoNoEmiteAvisoPeroMarcaElEstadoBajo() {
+    void alConfigurarConElStockYaBajoEmiteAvisoInicial() {
         Usuario vendedor = vendedor(VENDEDOR);
         Producto producto = producto(1L, VENDEDOR, 3);
         when(productos.findById(1L)).thenReturn(Optional.of(producto));
@@ -145,9 +146,29 @@ class AlertaStockServiceTest {
         var respuesta = servicio.configurar(vendedor, 1L, 5);
 
         assertTrue(respuesta.stockBajo());
-        // El episodio actual queda armado como ya notificado: no habra aviso
-        // hasta que haya una reposicion y un nuevo cruce.
         assertTrue(respuesta.alertaNotificada());
+        ArgumentCaptor<UmbralStock> guardado = ArgumentCaptor.forClass(UmbralStock.class);
+        verify(umbrales).save(guardado.capture());
+        assertEquals(1, guardado.getValue().getAlertasEmitidas());
+        verify(notificaciones).notificarStockBajo(producto, 3, 5, 1);
+    }
+
+    @Test
+    void editarUmbralDuranteElMismoEpisodioNoDuplicaAviso() {
+        Usuario vendedor = vendedor(VENDEDOR);
+        Producto producto = producto(1L, VENDEDOR, 3);
+        UmbralStock umbral = umbral(producto, 5);
+        umbral.setAlertaDisparada(true);
+        umbral.setAlertasEmitidas(1);
+        when(productos.findById(1L)).thenReturn(Optional.of(producto));
+        when(umbrales.buscarParaActualizar(1L)).thenReturn(Optional.of(umbral));
+        when(umbrales.save(any(UmbralStock.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+
+        var respuesta = servicio.configurar(vendedor, 1L, 6);
+
+        assertTrue(respuesta.stockBajo());
+        assertTrue(respuesta.alertaNotificada());
+        assertEquals(1, umbral.getAlertasEmitidas());
         verify(notificaciones, never()).notificarStockBajo(any(), anyInt(), anyInt(), anyInt());
     }
 

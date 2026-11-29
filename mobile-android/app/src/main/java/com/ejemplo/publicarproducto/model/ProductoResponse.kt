@@ -33,5 +33,8 @@ data class FavoritoResponse(
 data class ErrorResponse(
     val status: Int? = null,
     val error: String? = null,
-    val messages: List<String>? = null
+    val messages: List<String>? = null,
+    /** Spring ProblemDetail usa `detail` para errores como el 409 del checkout. */
+    val detail: String? = null,
+    val message: String? = null
 )

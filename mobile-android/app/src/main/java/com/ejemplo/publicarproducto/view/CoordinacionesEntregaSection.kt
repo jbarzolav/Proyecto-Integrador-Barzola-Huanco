@@ -37,6 +37,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /** Bandeja resumida común para compras y ventas; la conversación se comparte con la web. */
 @Composable
@@ -82,34 +83,40 @@ fun CoordinacionesEntregaSection(
         }
 
         if (chatsDeEstaBandeja.isNotEmpty()) {
-            Text("Estado del pago", style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(listOf(null to "Todos", "PAGADO" to "Pago confirmado", "PENDIENTE_EFECTIVO" to "Efectivo al entregar")) { (valor, titulo) ->
-                    FilterChip(
-                        selected = estadoPagoFiltro == valor,
-                        onClick = { estadoPagoFiltro = valor },
-                        label = { Text(titulo, maxLines = 1) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Pago", modifier = Modifier.width(42.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(listOf(null to "Todos", "PAGADO" to "Confirmado", "PENDIENTE_EFECTIVO" to "Efectivo")) { (valor, titulo) ->
+                        FilterChip(
+                            selected = estadoPagoFiltro == valor,
+                            onClick = { estadoPagoFiltro = valor },
+                            label = { Text(titulo, maxLines = 1) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                            )
                         )
-                    )
+                    }
                 }
             }
-            Text("Período", style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(listOf(0 to "Todo", 7 to "7 días", 30 to "30 días")) { (dias, titulo) ->
-                    FilterChip(
-                        selected = periodoFiltro == dias,
-                        onClick = { periodoFiltro = dias },
-                        label = { Text(titulo) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Fecha", modifier = Modifier.width(42.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(listOf(0 to "Todo", 7 to "7 días", 30 to "30 días")) { (dias, titulo) ->
+                        FilterChip(
+                            selected = periodoFiltro == dias,
+                            onClick = { periodoFiltro = dias },
+                            label = { Text(titulo) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
@@ -139,6 +146,11 @@ private fun fechaPedidoLocal(fecha: String?): LocalDate? {
         .getOrElse { runCatching { LocalDateTime.parse(fecha).toLocalDate() }.getOrNull() }
 }
 
+private fun fechaPedidoVisible(fecha: String?): String {
+    val local = fechaPedidoLocal(fecha) ?: return "Fecha no disponible"
+    return local.format(DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale("es", "PE")))
+}
+
 @Composable
 private fun ChatEntregaResumen(chat: ResumenChatEntregaDto, onAbrir: () -> Unit) {
     Card(
@@ -154,15 +166,20 @@ private fun ChatEntregaResumen(chat: ResumenChatEntregaDto, onAbrir: () -> Unit)
                 Text(estadoPagoVisible(chat.estadoPago), style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary)
             }
-            Text("Pedido ${chat.codigoPedido}", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(chat.productos.joinToString(" · ").ifBlank { "Productos del pedido" },
-                style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(fechaPedidoVisible(chat.fechaPedido), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("S/ ${chat.total.setScale(2).toPlainString()}",
+                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+            }
             Text(chat.ultimoMensaje?.let { (if (chat.mensajePropio) "Tú: " else "") + it }
                 ?: "Aún no hay mensajes. Abre el chat para coordinar.",
                 style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = onAbrir) { Text("Ver pedido y abrir chat") }
+            TextButton(onClick = onAbrir) { Text("Abrir conversación  →") }
         }
     }
 }

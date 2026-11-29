@@ -21,7 +21,7 @@ class PagoGrupoViewModel : ViewModel() {
         viewModelScope.launch {
             try { pago=accion() }
             catch (e: CancellationException) { throw e }
-            catch (e: HttpException) { error = mensajeDelBackend(e) ?: "No se pudo completar la operación (${e.code()}). Actualiza el pedido antes de reintentar." }
+            catch (e: HttpException) { error = mensajeCheckout(e) }
             catch (e: Exception) { error="No se pudo conectar. Comprueba la conexión y actualiza el pedido." }
             finally { ocupado=false }
         }
@@ -34,7 +34,27 @@ class PagoGrupoViewModel : ViewModel() {
     fun limpiar() { if (!ocupado) { pago=null; error=null } }
 }
 
+private fun mensajeCheckout(e: HttpException): String {
+    val detalle = mensajeDelBackend(e)
+    if (e.code() == 409 && detalle?.contains("stock no disponible", ignoreCase = true) == true) {
+        val producto = detalle.substringAfter("Stock no disponible para", "")
+            .trim()
+            .trim('"', '\'')
+            .takeIf(String::isNotBlank)
+        return if (producto != null) {
+            "Compra no disponible: $producto está sin stock. Actualiza el carrito o elige otro producto."
+        } else {
+            "Compra no disponible: este producto está sin stock. Actualiza el carrito o elige otro producto."
+        }
+    }
+    return detalle ?: "No se pudo completar la operación (${e.code()}). Actualiza el pedido antes de reintentar."
+}
+
 internal fun mensajeDelBackend(e: HttpException): String? = try {
     Gson().fromJson(e.response()?.errorBody()?.string(), ErrorResponse::class.java)
-        ?.messages?.firstOrNull()
+        ?.let { respuesta ->
+            respuesta.messages?.firstOrNull()
+                ?: respuesta.detail
+                ?: respuesta.message
+        }
 } catch (_: Exception) { null }

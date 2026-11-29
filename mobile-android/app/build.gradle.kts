@@ -5,11 +5,13 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-// El valor por defecto apunta al backend público HTTPS en AWS para que funcione desde cualquier teléfono.
-// PULGATEC_BASE_URL o -PpulgatecBaseUrl permiten sobreescribirlo para desarrollo local.
-val pulgatecBaseUrl = providers.gradleProperty("pulgatecBaseUrl")
+// En debug, el emulador Android accede al backend local de la PC por 10.0.2.2.
+// PULGATEC_BASE_URL o -PpulgatecBaseUrl permiten sobreescribir la URL en ambos tipos de build.
+val pulgatecBaseUrlOverride = providers.gradleProperty("pulgatecBaseUrl")
     .orElse(providers.environmentVariable("PULGATEC_BASE_URL"))
-    .getOrElse("https://18.224.165.185/")
+    .orNull
+val pulgatecDebugBaseUrl = pulgatecBaseUrlOverride ?: "http://10.0.2.2:9000/"
+val pulgatecReleaseBaseUrl = pulgatecBaseUrlOverride ?: "https://18.224.165.185/"
 val pulgatecAdminBaseUrl = providers.gradleProperty("pulgatecAdminBaseUrl")
     .orElse(providers.environmentVariable("PULGATEC_ADMIN_BASE_URL"))
     .getOrElse("http://10.0.2.2:8001/")
@@ -29,7 +31,7 @@ android {
         // En un teléfono físico usa la IP LAN actual de esta computadora.
         // AUD-33 - URL base configurable del backend de usuario (Spring).
         // El backend de administración (Django) conserva su propia URL.
-        buildConfigField("String", "BASE_URL", "\"$pulgatecBaseUrl\"")
+        buildConfigField("String", "BASE_URL", "\"$pulgatecDebugBaseUrl\"")
         buildConfigField("String", "ADMIN_BASE_URL", "\"$pulgatecAdminBaseUrl\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -68,7 +70,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "BASE_URL", "\"$pulgatecDebugBaseUrl\"")
+        }
         release {
+            buildConfigField("String", "BASE_URL", "\"$pulgatecReleaseBaseUrl\"")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

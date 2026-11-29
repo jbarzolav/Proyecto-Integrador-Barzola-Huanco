@@ -106,9 +106,10 @@ fun PagoPorVendedor(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 val itemId = item.id
+                                val sinStock = item.stockDisponible?.let { it <= 0 } == true
                                 Checkbox(
                                     checked = id == vendedor && itemId != null && itemId in seleccion,
-                                    enabled = id != null && itemId != null && !vm.ocupado,
+                                    enabled = id != null && itemId != null && !vm.ocupado && !sinStock,
                                     colors = CheckboxDefaults.colors(checkedColor = AzulProfundoTecsup),
                                     onCheckedChange = { marcado ->
                                         if (itemId != null) {
@@ -143,6 +144,14 @@ fun PagoPorVendedor(
                                     Text(item.nombreProducto.orEmpty(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
                                         color = RojoPulgaTecOscuro)
                                     Text("Cantidad: ${item.cantidad}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (sinStock) {
+                                        Text(
+                                            "Compra no disponible: este producto está sin stock.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.error,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
                                 }
                                 Text("S/ ${item.subtotal}", fontWeight = FontWeight.Bold, color = AzulNocheTecsup)
                             }
@@ -182,6 +191,7 @@ fun PagoPorVendedor(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     val elegidos = items.filter { it.vendedorId == vendedor && it.id in seleccion.toSet() }
+                    val hayElegidosSinStock = elegidos.any { it.stockDisponible?.let { stock -> stock <= 0 } == true }
                     val total = elegidos.fold(BigDecimal.ZERO) { suma, item -> suma + (item.subtotal ?: BigDecimal.ZERO) }
                     Surface(shape = MaterialTheme.shapes.medium, color = AcentoPago) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween,
@@ -196,7 +206,7 @@ fun PagoPorVendedor(
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium,
                         colors = ButtonDefaults.buttonColors(containerColor = AzulAccionPago, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec),
-                        enabled = elegidos.isNotEmpty() && !vm.ocupado,
+                        enabled = elegidos.isNotEmpty() && !hayElegidosSinStock && !vm.ocupado,
                         onClick = {
                             vendedor?.let { id ->
                                 vm.crear(id, elegidos.mapNotNull { it.id }, metodo)

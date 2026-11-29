@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -41,6 +42,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /** Bandeja de coordinación separada del historial de compras y de ventas. */
 @Composable
@@ -78,12 +80,12 @@ fun CoordinacionesScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         item(key = "coordinacion-header") {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
@@ -102,43 +104,50 @@ fun CoordinacionesScreen(
             OutlinedTextField(
                 value = busqueda,
                 onValueChange = { busqueda = it },
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                 singleLine = true,
-                label = { Text("Buscar pedido, persona o producto") }
+                placeholder = { Text("Buscar persona o producto") },
+                label = { Text("Buscar") }
             )
         }
         item(key = "coordinacion-filtros-pago") {
-            Text("Estado del pago", style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(listOf("" to "Todos", "PAGADO" to "Confirmado",
-                    "PENDIENTE_EFECTIVO" to "Efectivo al entregar")) { (valor, titulo) ->
-                    FilterChip(
-                        selected = estadoPago == valor,
-                        onClick = { estadoPago = valor },
-                        label = { Text(titulo, maxLines = 1) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Pago", modifier = Modifier.width(42.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(listOf("" to "Todos", "PAGADO" to "Confirmado",
+                        "PENDIENTE_EFECTIVO" to "Efectivo")) { (valor, titulo) ->
+                        FilterChip(
+                            selected = estadoPago == valor,
+                            onClick = { estadoPago = valor },
+                            label = { Text(titulo, maxLines = 1) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
         item(key = "coordinacion-filtros-periodo") {
-            Text("Período", style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(listOf(0 to "Todo", 7 to "7 días", 30 to "30 días")) { (dias, titulo) ->
-                    FilterChip(
-                        selected = periodoDias == dias,
-                        onClick = { periodoDias = dias },
-                        label = { Text(titulo) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Fecha", modifier = Modifier.width(42.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(listOf(0 to "Todo", 7 to "7 días", 30 to "30 días")) { (dias, titulo) ->
+                        FilterChip(
+                            selected = periodoDias == dias,
+                            onClick = { periodoDias = dias },
+                            label = { Text(titulo) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
@@ -189,7 +198,7 @@ fun CoordinacionesScreen(
 private fun FilaCoordinacion(chat: ResumenChatEntregaDto, onClick: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 13.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
@@ -199,19 +208,27 @@ private fun FilaCoordinacion(chat: ResumenChatEntregaDto, onClick: () -> Unit) {
             Text(pagoVisible(chat.estadoPago), color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.labelSmall)
         }
-        Text("Pedido ${chat.codigoPedido} · S/ ${chat.total.setScale(2).toPlainString()}",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(chat.productos.joinToString(" · ").ifBlank { "Productos del pedido" },
-            style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
+            maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(fechaVisible(chat.fechaPedido), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("S/ ${chat.total.setScale(2).toPlainString()}",
+                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+        }
         Text(
             chat.ultimoMensaje?.let { if (chat.mensajePropio) "Tú: $it" else it }
                 ?: "Aún no hay mensajes. Abre el chat para coordinar.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2, overflow = TextOverflow.Ellipsis
+            maxLines = 1, overflow = TextOverflow.Ellipsis
         )
-        Text("Abrir chat", style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+        TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp)) {
+            Text("Abrir conversación  →", style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold)
+        }
         HorizontalDivider()
     }
 }
@@ -220,6 +237,11 @@ private fun fechaLocal(valor: String?): LocalDate? {
     if (valor.isNullOrBlank()) return null
     return runCatching { Instant.parse(valor).atZone(ZoneId.systemDefault()).toLocalDate() }
         .getOrElse { runCatching { LocalDateTime.parse(valor).toLocalDate() }.getOrNull() }
+}
+
+private fun fechaVisible(valor: String?): String {
+    val fecha = fechaLocal(valor) ?: return "Fecha no disponible"
+    return fecha.format(DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale("es", "PE")))
 }
 
 private fun pagoVisible(estado: String): String = when (estado) {

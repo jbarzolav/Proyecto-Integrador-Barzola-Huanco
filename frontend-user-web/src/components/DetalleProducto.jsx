@@ -34,6 +34,7 @@ export default function DetalleProducto({ onCarritoActualizado, onVerCarrito }) 
     const navigate = useNavigate()
 
     const [producto, setProducto] = useState(null)
+    const [indiceImagen, setIndiceImagen] = useState(0)
     const [disponibilidad, setDisponibilidad] = useState(null)
     const [cargando, setCargando] = useState(true)
     const [error, setError] = useState('')
@@ -54,6 +55,8 @@ export default function DetalleProducto({ onCarritoActualizado, onVerCarrito }) 
     const [cargandoFavorito, setCargandoFavorito] = useState(false)
     const [guardandoFavorito, setGuardandoFavorito] = useState(false)
     const [avisoFavorito, setAvisoFavorito] = useState('')
+
+    useEffect(() => { setIndiceImagen(0) }, [idProducto])
 
     useEffect(() => {
         let vigente = true
@@ -225,7 +228,15 @@ export default function DetalleProducto({ onCarritoActualizado, onVerCarrito }) 
         : null
     const nombreVendedor = (perfilPublicoVendedor?.nombre ?? perfilPublicoVendedor?.nombreComercial)?.trim()
     const fotoVendedor = urlFotoPerfil(perfilPublicoVendedor?.fotoUrl)
-    const imagen = urlImagen(producto.imagenUrl)
+    const imagenesProducto = Array.isArray(producto.imagenes) && producto.imagenes.length
+        ? producto.imagenes
+        : producto.imagenUrl ? [producto.imagenUrl] : []
+    const imagenesCarrusel = imagenesProducto.map(urlImagen).filter(Boolean)
+    const indiceImagenVisible = Math.min(indiceImagen, Math.max(0, imagenesCarrusel.length - 1))
+    const imagenActiva = imagenesCarrusel[indiceImagenVisible]
+    const moverCarrusel = (direccion) => {
+        setIndiceImagen((actual) => (actual + direccion + imagenesCarrusel.length) % imagenesCarrusel.length)
+    }
     const disponible = disponibilidad?.disponible === true
     const stock = disponibilidad?.stock ?? producto.stock
     const estado = disponibilidad?.estado ?? producto.estado
@@ -261,12 +272,28 @@ export default function DetalleProducto({ onCarritoActualizado, onVerCarrito }) 
 
             <div className="detalle-cuerpo">
                 <div className="galeria">
-                    {imagen ? (
-                        <img
-                            className="galeria-principal"
-                            src={imagen}
-                            alt={producto.nombre}
-                        />
+                    {imagenActiva ? (
+                        <div className="galeria-carrusel" aria-label={`Fotos de ${producto.nombre}`}>
+                            <img className="galeria-principal" src={imagenActiva}
+                                alt={`${producto.nombre}, foto ${indiceImagenVisible + 1} de ${imagenesCarrusel.length}`} />
+                            {imagenesCarrusel.length > 1 && <>
+                                <button type="button" className="galeria-control galeria-anterior"
+                                    onClick={() => moverCarrusel(-1)} aria-label="Ver foto anterior">‹</button>
+                                <button type="button" className="galeria-control galeria-siguiente"
+                                    onClick={() => moverCarrusel(1)} aria-label="Ver foto siguiente">›</button>
+                                <span className="galeria-contador" aria-live="polite">
+                                    {indiceImagenVisible + 1} / {imagenesCarrusel.length}
+                                </span>
+                                <div className="galeria-miniaturas" role="group" aria-label="Elegir foto del producto">
+                                    {imagenesCarrusel.map((url, indice) => <button key={`${url}-${indice}`} type="button"
+                                        className={indice === indiceImagenVisible ? 'activa' : ''}
+                                        onClick={() => setIndiceImagen(indice)}
+                                        aria-label={`Ver foto ${indice + 1}`} aria-pressed={indice === indiceImagenVisible}>
+                                        <img src={url} alt="" />
+                                    </button>)}
+                                </div>
+                            </>}
+                        </div>
                     ) : (
                         <div className="galeria-vacia">
                             Sin imagen disponible

@@ -1,7 +1,8 @@
 import CampoTextoAjustable from './CampoTextoAjustable.jsx'
+import SelectorFotosProducto from './SelectorFotosProducto.jsx'
 import { CATEGORIAS_PRODUCTO } from '../utils/categoriasProducto.js'
 import { useEffect, useRef, useState } from 'react'
-import { actualizarProducto, retirarProducto } from '../api/productos.js'
+import { actualizarProducto, retirarProducto, subirImagenesProducto } from '../api/productos.js'
 import { usuarioActualId } from '../api/sesion.js'
 import { validarProducto } from '../validation/productoValidaciones.js'
 
@@ -28,6 +29,7 @@ export default function EditarProducto({ producto, onGuardado, onCancelar, confi
   const [errores, setErrores] = useState({})
   const [mensaje, setMensaje] = useState(null)
   const [cargando, setCargando] = useState(false)
+  const [imagenesNuevas, setImagenesNuevas] = useState([])
 
   // HU 04 - Retiro de la publicación
   const [confirmarRetiro, setConfirmarRetiro] = useState(confirmarRetiroInicial)
@@ -42,6 +44,7 @@ export default function EditarProducto({ producto, onGuardado, onCancelar, confi
     // El mensaje solo se limpia cuando cambia de producto (no al retirar)
     if (idAnteriorRef.current !== producto.id) {
       setMensaje(null)
+      setImagenesNuevas([])
     }
     idAnteriorRef.current = producto.id
 
@@ -129,6 +132,7 @@ export default function EditarProducto({ producto, onGuardado, onCancelar, confi
 
     // Mismas validaciones de negocio que PublicarProducto
     const errs = validarProducto(formulario)
+    if (errores.imagenes) errs.imagenes = errores.imagenes
     setErrores(errs)
 
     if (Object.keys(errs).length > 0) {
@@ -156,13 +160,17 @@ export default function EditarProducto({ producto, onGuardado, onCancelar, confi
         payload,
         producto.vendedorId ?? usuarioActualId()
       )
+      const productoConFotos = imagenesNuevas.length
+        ? await subirImagenesProducto(producto.id, imagenesNuevas, payload.vendedorId)
+        : actualizado
 
       setMensaje({
         tipo: 'exito',
-        texto: `¡Producto actualizado correctamente! (ID ${actualizado.id})`,
+        texto: `¡Producto actualizado correctamente! (ID ${productoConFotos.id})`,
       })
 
-      onGuardado?.(actualizado)
+      onGuardado?.(productoConFotos)
+      setImagenesNuevas([])
     } catch (error) {
       if (error.response?.data?.messages) {
         setMensaje({
@@ -270,6 +278,11 @@ export default function EditarProducto({ producto, onGuardado, onCancelar, confi
   if (confirmarRetiroInicial) return confirmacionRetiro
 
   const estaRetirado = producto.estado === 'RETIRADO'
+  const fotosActuales = Array.isArray(producto.imagenes) && producto.imagenes.length
+    ? [...new Set(producto.imagenes)]
+    : producto.imagenUrl && !producto.imagenUrl.includes('via.placeholder.com')
+      ? [producto.imagenUrl]
+      : []
 
   return (
     <section className="tarjeta">
@@ -363,6 +376,22 @@ export default function EditarProducto({ producto, onGuardado, onCancelar, confi
               <option value="RETIRADO">RETIRADO</option>
             </select>
           </div>
+        </div>
+
+        <div className="campo">
+          <SelectorFotosProducto
+            id="ed-fotos-producto"
+            imagenes={imagenesNuevas}
+            onChange={setImagenesNuevas}
+            existentes={fotosActuales}
+            error={errores.imagenes}
+            onError={(texto) => setErrores((prev) => {
+              const siguiente = { ...prev }
+              if (texto) siguiente.imagenes = texto
+              else delete siguiente.imagenes
+              return siguiente
+            })}
+          />
         </div>
 
         <div className="botones">

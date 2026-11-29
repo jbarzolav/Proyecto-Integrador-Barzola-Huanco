@@ -46,17 +46,17 @@
 			<artifactId>spring-security-crypto</artifactId>
 		</dependency>
 
-		<!-- H2 queda solo para pruebas; el runtime local usa MariaDB. -->
+		<!-- H2 queda solo para pruebas; el runtime local usa MySQL. -->
 		<dependency>
 			<groupId>com.h2database</groupId>
 			<artifactId>h2</artifactId>
 			<scope>test</scope>
 		</dependency>
 
-		<!-- MariaDB (perfil mysql); H2 permanece como datasource de tests. -->
+		<!-- El servidor local es MySQL 8; H2 permanece aislado para tests. -->
 		<dependency>
-			<groupId>org.mariadb.jdbc</groupId>
-			<artifactId>mariadb-java-client</artifactId>
+			<groupId>com.mysql</groupId>
+			<artifactId>mysql-connector-j</artifactId>
 			<scope>runtime</scope>
 		</dependency>
 

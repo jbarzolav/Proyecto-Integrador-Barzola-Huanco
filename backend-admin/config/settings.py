@@ -80,16 +80,16 @@ EMAIL_BACKEND = os.getenv(
 )
 DEFAULT_FROM_EMAIL = os.getenv("APP_RECUPERACION_REMITENTE", "no-reply@pulgatec.local")
 
-# Django guarda sus cuentas y sesiones en SQLite. MySQL se usa para lectura.
+# En desarrollo unificado, Django y Spring usan el mismo esquema MySQL.
+# SQLite queda disponible solo para las pruebas aisladas y migraciones antiguas.
 DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
 SHARED_DB_ALIAS = "default"
 if os.getenv("DJANGO_DB_ENGINE", "sqlite").lower() == "mysql":
-    SHARED_DB_ALIAS = "shared"
-    DATABASES["shared"] = {
+    DATABASES["default"] = {
         "ENGINE": "django.db.backends.mysql",
         "NAME": os.getenv("DB_NAME", "BD_Pulgatec"),
-        "USER": os.getenv("DJANGO_DB_USER", ""),
-        "PASSWORD": os.getenv("DJANGO_DB_PASSWORD", ""),
+        "USER": os.getenv("DB_USER", ""),
+        "PASSWORD": os.getenv("DB_PASSWORD", ""),
         "HOST": os.getenv("DB_HOST", "localhost"),
         "PORT": os.getenv("DB_PORT", "3306"),
         "OPTIONS": {"charset": "utf8mb4", "connect_timeout": 5},

@@ -7,7 +7,7 @@ from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.admin.widgets import FilteredSelectMultiple
 from django.core.exceptions import PermissionDenied
-from django.db.models import OuterRef, Q, Subquery
+from django.db.models import OuterRef, Q, Subquery, Sum
 from django.http import Http404
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
@@ -15,7 +15,12 @@ from django.utils.html import format_html, format_html_join
 from django.utils.formats import date_format
 from django.utils.timezone import localtime
 
-from .models import ItemRevision, ListaRevision, RegistroAuditoriaCompartido, UsuarioCompartido
+from .models import (
+    ConversacionCompartida, DetallePedidoCompartido, ImagenProductoCompartida,
+    ItemRevision, ListaRevision, MensajeCompartido, MensajeEntregaCompartido,
+    PedidoCompartido, PerfilVendedorCompartido, ProductoCompartido,
+    RegistroAuditoriaCompartido, UmbralStockCompartido, UsuarioCompartido,
+)
 from .serializers import AsignarRolSerializer
 from .services import AdminService
 
@@ -40,10 +45,49 @@ class PanelUserCreationForm(UserCreationForm):
         return email
 
 
+class AccesoCuentaFilter(admin.SimpleListFilter):
+    parameter_name = ""
+    field_name = ""
+    etiqueta_si = "Sí"
+    etiqueta_no = "No"
+
+    def lookups(self, request, model_admin):
+        return (("si", self.etiqueta_si), ("no", self.etiqueta_no))
+
+    def queryset(self, request, queryset):
+        if self.value() == "si":
+            return queryset.filter(**{self.field_name: True})
+        if self.value() == "no":
+            return queryset.filter(**{self.field_name: False})
+        return queryset
+
+
+class AccesoPanelFilter(AccesoCuentaFilter):
+    title = "Acceso al panel"
+    parameter_name = "acceso_panel"
+    field_name = "is_staff"
+
+
+class AccesoCompletoFilter(AccesoCuentaFilter):
+    title = "Acceso completo"
+    parameter_name = "acceso_completo"
+    field_name = "is_superuser"
+
+
+class EstadoCuentaPanelFilter(AccesoCuentaFilter):
+    title = "Estado de la cuenta"
+    parameter_name = "estado_cuenta"
+    field_name = "is_active"
+    etiqueta_si = "Activa"
+    etiqueta_no = "Inactiva"
+
+
 class PanelUserAdmin(UserAdmin):
+    # Evita mostrar el selector de acciones masivas cuando la única acción disponible es borrar.
+    actions = None
     add_form = PanelUserCreationForm
     list_display = ("username", "email", "is_staff", "is_superuser", "is_active")
-    list_filter = ("is_staff", "is_superuser", "is_active")
+    list_filter = (AccesoPanelFilter, AccesoCompletoFilter, EstadoCuentaPanelFilter)
     search_fields = ("username", "email", "first_name", "last_name")
     ordering = ("username",)
     fieldsets = (
@@ -135,6 +179,8 @@ class GrupoPanelForm(forms.ModelForm):
 
 
 class GrupoPanelAdmin(admin.ModelAdmin):
+    # La gestión de grupos se realiza desde sus formularios, no con borrado masivo.
+    actions = None
     form = GrupoPanelForm
     list_display = ("name", "cantidad_permisos")
     search_fields = ("name",)
@@ -142,6 +188,53 @@ class GrupoPanelAdmin(admin.ModelAdmin):
         "fields": ("name", "permissions"),
         "description": "Crea grupos para dar acceso limitado a integrantes del panel. Luego asigna el grupo en Cuentas del panel.",
     }),)
+
+    def delete_view(self, request, object_id, extra_context=None):
+        grupo = self.get_object(request, object_id)
+        if grupo is not None:
+            campo_permisos = PermisoGrupoField(queryset=Permission.objects.none(), required=False)
+            permisos = grupo.permissions.select_related("content_type").order_by(
+                "content_type__model", "codename"
+            )
+            cuentas = grupo.user_set.order_by("username")
+            extra_context = {
+                **(extra_context or {}),
+                "permisos_asignados": [
+                    campo_permisos.label_from_instance(permiso) for permiso in permisos
+                ],
+                "cuentas_asignadas": [
+                    {
+                        "usuario": cuenta.username,
+                        "nombre": " ".join(
+                            parte for parte in (cuenta.first_name, cuenta.last_name) if parte
+                        ) or cuenta.username,
+                        "correo": cuenta.email,
+                    }
+                    for cuenta in cuentas
+                ],
+            }
+        return super().delete_view(request, object_id, extra_context=extra_context)
+
+    def get_list_display(self, request):
+        @admin.display(description="Acciones")
+        def acciones(grupo):
+            enlaces = []
+            if self.has_change_permission(request, grupo):
+                enlaces.append(format_html(
+                    '<a class="admin-table-action" href="{}">Editar</a>',
+                    reverse("admin:auth_group_change", args=[grupo.pk]),
+                ))
+            if self.has_delete_permission(request, grupo):
+                enlaces.append(format_html(
+                    '<a class="admin-table-action admin-table-action--danger" href="{}">Eliminar</a>',
+                    reverse("admin:auth_group_delete", args=[grupo.pk]),
+                ))
+            return format_html(
+                '<div class="admin-table-actions">{}</div>',
+                format_html_join("", "{}", ((enlace,) for enlace in enlaces)),
+            )
+
+        return (*self.list_display, acciones)
 
     @admin.display(description="Permisos")
     def cantidad_permisos(self, grupo):
@@ -187,6 +280,9 @@ class EstadoCuentaForm(forms.Form):
 @admin.register(UsuarioCompartido)
 class UsuarioCompartidoAdmin(ConsultaCompartidaAdmin):
     list_display = ("correo", "rol", "estado", "acciones")
+    fields = ("correo", "nombre", "telefono", "foto_url", "rol", "activo",
+              "perfil_comercial", "resumen_publicaciones", "resumen_consultas", "resumen_pedidos")
+    readonly_fields = fields
     search_fields = ("correo",)
     list_filter = ("rol", "activo")
     ordering = ("id",)
@@ -195,6 +291,35 @@ class UsuarioCompartidoAdmin(ConsultaCompartidaAdmin):
     @admin.display(description="Estado", boolean=True, ordering="activo")
     def estado(self, usuario):
         return usuario.activo
+
+    @admin.display(description="Perfil comercial")
+    def perfil_comercial(self, usuario):
+        perfil = PerfilVendedorCompartido.objects.using(settings.SHARED_DB_ALIAS).filter(
+            usuario_id=usuario.pk
+        ).first()
+        return perfil.nombre_comercial if perfil else "—"
+
+    @admin.display(description="Publicaciones y stock")
+    def resumen_publicaciones(self, usuario):
+        datos = ProductoCompartido.objects.using(settings.SHARED_DB_ALIAS).filter(
+            vendedor_id=usuario.pk
+        ).aggregate(total=Sum("stock"))
+        cantidad = ProductoCompartido.objects.using(settings.SHARED_DB_ALIAS).filter(
+            vendedor_id=usuario.pk
+        ).count()
+        return f"{cantidad} publicaciones · {datos['total'] or 0} unidades en stock"
+
+    @admin.display(description="Consultas")
+    def resumen_consultas(self, usuario):
+        return ConversacionCompartida.objects.using(settings.SHARED_DB_ALIAS).filter(
+            Q(cliente_id=usuario.pk) | Q(vendedor_id=usuario.pk)
+        ).count()
+
+    @admin.display(description="Pedidos")
+    def resumen_pedidos(self, usuario):
+        return PedidoCompartido.objects.using(settings.SHARED_DB_ALIAS).filter(
+            Q(cliente_id=usuario.pk) | Q(vendedor_id=usuario.pk)
+        ).count()
 
     @admin.display(description="Acciones")
     def acciones(self, usuario):
@@ -299,6 +424,142 @@ class UsuarioCompartidoAdmin(ConsultaCompartidaAdmin):
             "activar": activar,
             "form": form,
         })
+
+
+@admin.register(PerfilVendedorCompartido)
+class PerfilVendedorAdmin(ConsultaCompartidaAdmin):
+    list_display = ("nombre_comercial", "usuario", "telefono_contacto", "publicaciones")
+    search_fields = ("nombre_comercial", "usuario__correo")
+    fields = ("usuario", "nombre_comercial", "descripcion", "telefono_contacto", "publicaciones")
+    readonly_fields = fields
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("usuario")
+
+    @admin.display(description="Publicaciones")
+    def publicaciones(self, perfil):
+        return ProductoCompartido.objects.using(settings.SHARED_DB_ALIAS).filter(
+            vendedor_id=perfil.usuario_id
+        ).count()
+
+
+@admin.register(ProductoCompartido)
+class ProductoCompartidoAdmin(ConsultaCompartidaAdmin):
+    list_display = ("nombre", "vendedor", "stock", "umbral_stock", "estado", "precio", "cantidad_fotos")
+    search_fields = ("nombre", "vendedor__correo")
+    list_filter = ("estado", "categoria")
+    ordering = ("id",)
+    fields = ("nombre", "descripcion", "vendedor", "precio", "stock", "umbral_stock",
+              "categoria", "estado", "fotos_producto")
+    readonly_fields = fields
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("vendedor")
+
+    @admin.display(description="Umbral")
+    def umbral_stock(self, producto):
+        valor = UmbralStockCompartido.objects.using(settings.SHARED_DB_ALIAS).filter(
+            producto_id=producto.pk
+        ).values_list("umbral", flat=True).first()
+        return valor if valor is not None else "—"
+
+    def _urls_fotos(self, producto):
+        urls = list(ImagenProductoCompartida.objects.using(settings.SHARED_DB_ALIAS).filter(
+            producto_id=producto.pk
+        ).order_by("id").values_list("url", flat=True))
+        if producto.imagen_url and producto.imagen_url not in urls:
+            urls.insert(0, producto.imagen_url)
+        return urls
+
+    @admin.display(description="Fotos")
+    def cantidad_fotos(self, producto):
+        return len(self._urls_fotos(producto))
+
+    @admin.display(description="Galería")
+    def fotos_producto(self, producto):
+        urls = self._urls_fotos(producto)
+        if not urls:
+            return "—"
+        enlaces = [(f"{settings.USER_API_BASE_URL}{url}", indice)
+                   for indice, url in enumerate(urls, 1) if url.startswith("/imagenes/")]
+        return format_html_join(" · ", '<a href="{}" target="_blank" rel="noopener">Foto {}</a>', enlaces) or "—"
+
+
+@admin.register(UmbralStockCompartido)
+class UmbralStockAdmin(ConsultaCompartidaAdmin):
+    list_display = ("producto", "stock_actual", "umbral", "alerta_activa", "alertas_emitidas")
+    search_fields = ("producto__nombre", "producto__vendedor__correo")
+    fields = ("producto", "stock_actual", "umbral", "alerta_activa", "alertas_emitidas", "fecha_actualizacion")
+    readonly_fields = fields
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("producto")
+
+    @admin.display(description="Stock actual")
+    def stock_actual(self, alerta):
+        return alerta.producto.stock
+
+    @admin.display(description="Alerta activa", boolean=True)
+    def alerta_activa(self, alerta):
+        valor = alerta.alerta_disparada
+        return bool(int.from_bytes(valor)) if isinstance(valor, bytes) else bool(valor)
+
+
+@admin.register(PedidoCompartido)
+class PedidoCompartidoAdmin(ConsultaCompartidaAdmin):
+    list_display = ("id", "cliente", "vendedor", "estado", "estado_pago", "total", "fecha")
+    search_fields = ("cliente__correo", "vendedor__correo", "id")
+    list_filter = ("estado", "estado_pago", "metodo_pago")
+    ordering = ("-fecha", "-id")
+    fields = ("id", "cliente", "vendedor", "fecha", "estado", "estado_pago", "metodo_pago",
+              "total", "productos_comprados", "coordinacion_entrega")
+    readonly_fields = fields
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("cliente", "vendedor")
+
+    @admin.display(description="Productos comprados")
+    def productos_comprados(self, pedido):
+        detalles = DetallePedidoCompartido.objects.using(settings.SHARED_DB_ALIAS).filter(
+            pedido_id=pedido.pk
+        ).select_related("producto")
+        return format_html_join("", "<p>{} × {} · S/ {}</p>",
+                                ((detalle.cantidad, detalle.producto.nombre, detalle.precio_unitario)
+                                 for detalle in detalles)) or "—"
+
+    @admin.display(description="Coordinación de entrega")
+    def coordinacion_entrega(self, pedido):
+        mensajes = MensajeEntregaCompartido.objects.using(settings.SHARED_DB_ALIAS).filter(
+            pedido_id=pedido.pk
+        ).select_related("autor").order_by("fecha", "id")
+        return format_html_join("", "<p><strong>{}</strong>: {}</p>",
+                                ((mensaje.autor.correo, mensaje.texto) for mensaje in mensajes)) or "—"
+
+
+@admin.register(ConversacionCompartida)
+class ConversacionCompartidaAdmin(ConsultaCompartidaAdmin):
+    list_display = ("id", "cliente", "vendedor", "producto", "cantidad_mensajes", "fecha_creacion")
+    search_fields = ("cliente__correo", "vendedor__correo", "producto__nombre")
+    ordering = ("-fecha_creacion", "-id")
+    fields = ("cliente", "vendedor", "producto", "fecha_creacion", "historial_mensajes")
+    readonly_fields = fields
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("cliente", "vendedor", "producto")
+
+    @admin.display(description="Mensajes")
+    def cantidad_mensajes(self, conversacion):
+        return MensajeCompartido.objects.using(settings.SHARED_DB_ALIAS).filter(
+            conversacion_id=conversacion.pk
+        ).count()
+
+    @admin.display(description="Historial de la consulta")
+    def historial_mensajes(self, conversacion):
+        mensajes = MensajeCompartido.objects.using(settings.SHARED_DB_ALIAS).filter(
+            conversacion_id=conversacion.pk
+        ).select_related("emisor").order_by("fecha", "id")
+        return format_html_join("", "<p><strong>{}</strong>: {}</p>",
+                                ((mensaje.emisor.correo, mensaje.contenido) for mensaje in mensajes)) or "—"
 
 
 ACCIONES_AUDITORIA = {

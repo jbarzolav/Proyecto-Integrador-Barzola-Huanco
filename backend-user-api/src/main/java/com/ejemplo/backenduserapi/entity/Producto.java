@@ -119,7 +119,12 @@ public class Producto {
     }
 
     public String getImagenUrl() {
-        return imagenUrl;
+        if (esUrlDeImagen(imagenUrl)) return imagenUrl;
+        return fotos.stream()
+                .map(ImagenProducto::getUrl)
+                .filter(this::esUrlDeImagen)
+                .findFirst()
+                .orElse(null);
     }
 
     public void setImagenUrl(String imagenUrl) {
@@ -131,7 +136,7 @@ public class Producto {
     @JsonProperty("imagenes")
     public List<String> getImagenes() {
         LinkedHashSet<String> urls = new LinkedHashSet<>();
-        if (imagenUrl != null && !imagenUrl.isBlank() && !imagenUrl.contains("via.placeholder.com")) {
+        if (esUrlDeImagen(imagenUrl)) {
             urls.add(imagenUrl);
         }
         fotos.stream()
@@ -141,10 +146,15 @@ public class Producto {
         return List.copyOf(urls);
     }
 
+    private boolean esUrlDeImagen(String url) {
+        return url != null && !url.isBlank() && !url.contains("via.placeholder.com")
+                && (url.startsWith("/") || url.startsWith("http://") || url.startsWith("https://"));
+    }
+
     public void agregarFoto(ImagenProducto foto) {
         foto.setProducto(this);
         fotos.add(foto);
-        if (imagenUrl == null || imagenUrl.isBlank() || imagenUrl.contains("via.placeholder.com")) {
+        if (!esUrlDeImagen(imagenUrl)) {
             imagenUrl = foto.getUrl();
         }
     }

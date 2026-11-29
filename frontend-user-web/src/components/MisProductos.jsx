@@ -23,6 +23,7 @@ export default function MisProductos({ actualizar, onEditar, onActualizado }) {
     const [error, setError] = useState('')
     const [busqueda, setBusqueda] = useState('')
     const [filtro, setFiltro] = useState('')
+    const [categoria, setCategoria] = useState('')
     const [stockBajo, setStockBajo] = useState(new Set())
     const { hash, key } = useLocation()
 
@@ -30,6 +31,7 @@ export default function MisProductos({ actualizar, onEditar, onActualizado }) {
         if (hash.startsWith('#producto-')) {
             setBusqueda('')
             setFiltro('')
+            setCategoria('')
         }
     }, [hash, key])
 
@@ -48,9 +50,12 @@ export default function MisProductos({ actualizar, onEditar, onActualizado }) {
     }, [actualizar])
 
     const termino = busqueda.trim().toLocaleLowerCase('es')
+    const categorias = [...new Set(productos.map((producto) => producto.categoria?.trim()).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, 'es'))
     const visibles = productos.filter((producto) =>
         producto.nombre.toLocaleLowerCase('es').includes(termino) &&
-        (!filtro || estadoVisible(producto) === filtro)
+        (!filtro || estadoVisible(producto) === filtro) &&
+        (!categoria || producto.categoria?.trim() === categoria)
     )
 
     useEffect(() => {
@@ -91,6 +96,13 @@ export default function MisProductos({ actualizar, onEditar, onActualizado }) {
                         <option value="INACTIVO">Inactivas</option>
                     </select>
                 </label>
+                <label className="campo">
+                    Categoría
+                    <select value={categoria} onChange={(event) => setCategoria(event.target.value)}>
+                        <option value="">Todas las categorías</option>
+                        {categorias.map((nombre) => <option key={nombre} value={nombre}>{nombre}</option>)}
+                    </select>
+                </label>
             </div>
 
             {cargando && <p>Cargando productos...</p>}
@@ -102,10 +114,11 @@ export default function MisProductos({ actualizar, onEditar, onActualizado }) {
             )}
 
             {!cargando && !error && productos.length > 0 && visibles.length === 0 && (
-                <p>No hay publicaciones que coincidan con la búsqueda y el estado seleccionados.</p>
+                <p>No hay publicaciones que coincidan con los filtros seleccionados.</p>
             )}
 
-            {!cargando && !error && visibles.map((producto) => (
+            {!cargando && !error && visibles.length > 0 && <div className="mis-productos-lista">
+                {visibles.map((producto) => (
                 /* HU 58 - ancla usada por el aviso de stock bajo: /mis-publicaciones#producto-{id} */
                 <article className="producto-item" id={`producto-${producto.id}`} key={producto.id}>
                     {/* HU 08 - toda la tarjeta abre el detalle (HU 07) */}
@@ -158,7 +171,8 @@ export default function MisProductos({ actualizar, onEditar, onActualizado }) {
                         )}
                     </div>
                 </article>
-            ))}
+                ))}
+            </div>}
         </section>
     )
 }

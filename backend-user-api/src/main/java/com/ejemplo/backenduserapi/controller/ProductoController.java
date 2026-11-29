@@ -61,15 +61,15 @@ public class ProductoController {
     // ------------------------------------------------------------------
     // HU 02 - Asociar imagen real (multipart)
     // POST /api/productos/{idProducto}/imagenes
-    // form-data: file (archivo) + vendedorId (campo)
+    // form-data: file (repetible, máximo diez fotos) + vendedorId (campo)
     // ------------------------------------------------------------------
     @PostMapping(value = "/{idProducto}/imagenes", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Producto> agregarImagen(
             @PathVariable Long idProducto,
-            @RequestPart("file") MultipartFile file,
+            @RequestPart("file") List<MultipartFile> files,
             @RequestParam("vendedorId") Long vendedorId) {
 
-        Producto producto = productoService.agregarImagen(idProducto, file, vendedorId);
+        Producto producto = productoService.agregarImagenes(idProducto, files, vendedorId);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(producto);
     }

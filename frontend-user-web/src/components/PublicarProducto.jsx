@@ -1,7 +1,8 @@
 import CampoTextoAjustable from './CampoTextoAjustable.jsx'
+import SelectorFotosProducto from './SelectorFotosProducto.jsx'
 import { CATEGORIAS_PRODUCTO } from '../utils/categoriasProducto.js'
-import { useEffect, useState } from 'react'
-import { crearProducto, subirImagenProducto } from '../api/productos.js'
+import { useState } from 'react'
+import { crearProducto, subirImagenesProducto } from '../api/productos.js'
 import { usuarioActualId } from '../api/sesion.js'
 import { validarProducto } from '../validation/productoValidaciones.js'
 
@@ -14,32 +15,21 @@ const FORM_INICIAL = {
   estado: 'DISPONIBLE',
 }
 
-const FORMATOS_PERMITIDOS = ['image/jpeg', 'image/png']
-
-export default function PublicarProducto({ onProductoCreado }) {
+export default function PublicarProducto({ onProductoCreado, onCancelar }) {
   const [formulario, setFormulario] = useState(FORM_INICIAL)
   const [errores, setErrores] = useState({})
   const [mensaje, setMensaje] = useState(null)
   const [cargando, setCargando] = useState(false)
 
-  // HU02 - Imagen seleccionada y vista previa
-  const [imagen, setImagen] = useState(null)
-  const [vistaPrevia, setVistaPrevia] = useState(null)
-
-  // Libera la memoria del blob de la vista previa al cambiar o al desmontar
-  useEffect(() => {
-    return () => {
-      if (vistaPrevia) {
-        URL.revokeObjectURL(vistaPrevia)
-      }
-    }
-  }, [vistaPrevia])
+  // HU02 - Fotos seleccionadas para la publicación (máximo diez).
+  const [imagenes, setImagenes] = useState([])
 
   const validar = (datos) => {
     const errs = validarProducto(datos)
 
-    if (!imagen) {
-      errs.imagen = 'La imagen es obligatoria'
+    if (errores.imagen && imagenes.length) errs.imagen = errores.imagen
+    if (!imagenes.length) {
+      errs.imagen = 'Agrega al menos una foto del producto.'
     }
 
     return errs
@@ -64,50 +54,12 @@ export default function PublicarProducto({ onProductoCreado }) {
     setMensaje(null)
   }
 
-  // HU02 - Seleccionar imagen
-  const handleImagen = (e) => {
-    const archivo = e.target.files[0]
-
-    if (!archivo) {
-      return
-    }
-
-    if (!FORMATOS_PERMITIDOS.includes(archivo.type)) {
-      setErrores((prev) => ({
-        ...prev,
-        imagen: 'Solo se permiten imágenes JPG, JPEG o PNG',
-      }))
-      return
-    }
-
-    setImagen(archivo)
-    setVistaPrevia(URL.createObjectURL(archivo))
-
-    setErrores((prev) => {
-      const nuevo = { ...prev }
-      delete nuevo.imagen
-      return nuevo
-    })
-  }
-
-  // HU02 - Quitar imagen (libera el blob)
-  const quitarImagen = () => {
-    if (vistaPrevia) {
-      URL.revokeObjectURL(vistaPrevia)
-    }
-    setImagen(null)
-    setVistaPrevia(null)
-  }
-
   const handleCancelar = () => {
-    if (vistaPrevia) {
-      URL.revokeObjectURL(vistaPrevia)
-    }
     setFormulario(FORM_INICIAL)
     setErrores({})
     setMensaje(null)
-    setImagen(null)
-    setVistaPrevia(null)
+    setImagenes([])
+    onCancelar?.()
   }
 
   const handleSubmit = async (e) => {
@@ -126,7 +78,7 @@ export default function PublicarProducto({ onProductoCreado }) {
     }
 
     const payload = {
-      imagenUrl: imagen.name,
+      imagenUrl: imagenes[0]?.name ?? '',
       vendedorId: usuarioActualId(), // HU 23 - Vendedor autenticado.
       ...formulario,
       precio: Number(formulario.precio),
@@ -140,7 +92,7 @@ export default function PublicarProducto({ onProductoCreado }) {
       const creado = await crearProducto(payload)
 
       // HU02 - Subir el archivo REAL de la imagen (multipart)
-      const productoFinalizado = await subirImagenProducto(creado.id, imagen, payload.vendedorId)
+      const productoFinalizado = await subirImagenesProducto(creado.id, imagenes, payload.vendedorId)
 
       setMensaje({
         tipo: 'exito',
@@ -151,7 +103,8 @@ export default function PublicarProducto({ onProductoCreado }) {
       onProductoCreado?.(productoFinalizado)
 
       setFormulario(FORM_INICIAL)
-      quitarImagen()
+      setImagenes([])
+      setErrores({})
     } catch (error) {
       if (error.response?.data?.messages) {
         setMensaje({
@@ -282,42 +235,20 @@ export default function PublicarProducto({ onProductoCreado }) {
 
           </div>
 
-          {/* HU02 - Selector de imagen */}
           <div className="campo">
-            <label htmlFor="imagen">Imagen del producto *</label>
-
-            <input
-                id="imagen"
-                type="file"
-                accept=".jpg,.jpeg,.png"
-                onChange={handleImagen}
+            <SelectorFotosProducto
+              imagenes={imagenes}
+              onChange={setImagenes}
+              id="crear-fotos-producto"
+              obligatoria
+              error={errores.imagen}
+              onError={(texto) => setErrores((prev) => {
+                const siguiente = { ...prev }
+                if (texto) siguiente.imagen = texto
+                else delete siguiente.imagen
+                return siguiente
+              })}
             />
-
-            {errores.imagen && (
-                <span className="error">{errores.imagen}</span>
-            )}
-
-            {vistaPrevia && (
-                <div>
-                  <p>Vista previa:</p>
-
-                  <img
-                      src={vistaPrevia}
-                      alt="Vista previa del producto"
-                      width="200"
-                  />
-
-                  <br />
-
-                  <button
-                      type="button"
-                      className="btn-secundario"
-                      onClick={quitarImagen}
-                  >
-                    Quitar imagen
-                  </button>
-                </div>
-            )}
           </div>
 
           <div className="botones">

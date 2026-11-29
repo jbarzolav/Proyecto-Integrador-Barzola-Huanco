@@ -73,15 +73,41 @@ class ProductoImagenControllerTest extends SesionControllerTest {
                 "file", "segunda.png", MediaType.IMAGE_PNG_VALUE, "segunda-foto".getBytes());
 
         mockMvc.perform(multipart("/api/productos/{idProducto}/imagenes", idProducto)
-                        .file(primera).with(comoVendedor(1L)).param("vendedorId", "1"))
-                .andExpect(status().isCreated());
-
-        mockMvc.perform(multipart("/api/productos/{idProducto}/imagenes", idProducto)
-                        .file(segunda).with(comoVendedor(1L)).param("vendedorId", "1"))
+                        .file(primera).file(segunda).with(comoVendedor(1L)).param("vendedorId", "1"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.imagenes.length()").value(2))
                 .andExpect(jsonPath("$.imagenes[0]").value(org.hamcrest.Matchers.containsString("primera.png")))
                 .andExpect(jsonPath("$.imagenes[1]").value(org.hamcrest.Matchers.containsString("segunda.png")));
+    }
+
+    @Test
+    void aceptaDiezFotosEnUnEnvio() throws Exception {
+        Long idProducto = crearProductoDePrueba(1L);
+        var solicitud = multipart("/api/productos/{idProducto}/imagenes", idProducto);
+        solicitud.param("vendedorId", "1");
+        for (int indice = 1; indice <= 10; indice++) {
+            solicitud.file(new MockMultipartFile("file", "foto-" + indice + ".png",
+                    MediaType.IMAGE_PNG_VALUE, ("foto-" + indice).getBytes()));
+        }
+
+        mockMvc.perform(solicitud.with(comoVendedor(1L)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.imagenes.length()").value(10));
+    }
+
+    @Test
+    void rechazaMasDeDiezFotosEnUnEnvio() throws Exception {
+        Long idProducto = crearProductoDePrueba(1L);
+        var solicitud = multipart("/api/productos/{idProducto}/imagenes", idProducto);
+        solicitud.param("vendedorId", "1");
+        for (int indice = 1; indice <= 11; indice++) {
+            solicitud.file(new MockMultipartFile("file", "foto-" + indice + ".png",
+                    MediaType.IMAGE_PNG_VALUE, ("foto-" + indice).getBytes()));
+        }
+
+        mockMvc.perform(solicitud.with(comoVendedor(1L)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.messages[0]").value(org.hamcrest.Matchers.containsString("hasta 10")));
     }
 
     // 2. Producto inexistente -> 404

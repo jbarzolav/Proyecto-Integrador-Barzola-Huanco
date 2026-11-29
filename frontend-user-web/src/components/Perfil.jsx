@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { guardarSesion, leerSesion } from '../api/sesion.js'
 import {
   actualizarPerfil,
@@ -10,6 +11,8 @@ import {
   actualizarNumeroYape,
 } from '../api/auth.js'
 import { mensajeErrorApi } from '../utils/erroresApi.js'
+import { obtenerMisProductos } from '../api/productos.js'
+import { listarUmbralesStock } from '../api/umbralesStock.js'
 
 /**
  * HU 27 - Visualizar perfil del usuario.
@@ -44,6 +47,7 @@ export default function Perfil() {
   const [numeroYapeActual, setNumeroYapeActual] = useState('')
   const [numeroYapeBorrador, setNumeroYapeBorrador] = useState('')
   const [guardandoYape, setGuardandoYape] = useState(false)
+  const [resumenTienda, setResumenTienda] = useState(null)
   // HU 30 - selección temporal y vista previa de foto de perfil.
   const [fotoSeleccionada, setFotoSeleccionada] = useState(null)
   const [subiendoFoto, setSubiendoFoto] = useState(false)
@@ -127,6 +131,23 @@ export default function Perfil() {
       setNumeroYapeActual('')
       setNumeroYapeBorrador('')
     })
+  }, [rolSesion])
+
+  useEffect(() => {
+    if (rolSesion !== 'VENDEDOR') return undefined
+    let vigente = true
+    Promise.all([obtenerMisProductos(), listarUmbralesStock()])
+      .then(([productos, umbrales]) => {
+        if (!vigente) return
+        setResumenTienda({
+          publicaciones: productos.length,
+          disponibles: productos.filter(producto => producto.estado === 'DISPONIBLE' && producto.stock > 0).length,
+          unidades: productos.filter(producto => producto.estado === 'DISPONIBLE').reduce((total, producto) => total + Number(producto.stock || 0), 0),
+          stockBajo: umbrales.filter(umbral => umbral.stockBajo).length,
+        })
+      })
+      .catch(() => { if (vigente) setResumenTienda(null) })
+    return () => { vigente = false }
   }, [rolSesion])
 
   // HU 28 - entrar en modo edición con una copia de los datos actuales.
@@ -372,6 +393,20 @@ export default function Perfil() {
                   <strong>Cuenta de comprador y vendedor</strong>
                   <span>Puedes comprar y vender con esta misma sesión.</span>
                 </div>
+                {resumenTienda && <section className="perfil-resumen-tienda" aria-label="Resumen de mi tienda">
+                  <h3>Mi tienda</h3>
+                  <div className="perfil-resumen-tienda-cifras">
+                    <span><strong>{resumenTienda.publicaciones}</strong> publicaciones</span>
+                    <span><strong>{resumenTienda.disponibles}</strong> disponibles</span>
+                    <span><strong>{resumenTienda.unidades}</strong> unidades en stock</span>
+                    <span><strong>{resumenTienda.stockBajo}</strong> con stock bajo</span>
+                  </div>
+                  <div className="perfil-resumen-tienda-enlaces">
+                    <Link to="/mis-publicaciones">Ver inventario</Link>
+                    <Link to="/consultas">Ver consultas</Link>
+                    <Link to="/pedidos-recibidos">Ver pedidos recibidos</Link>
+                  </div>
+                </section>}
                 <form className="perfil-yape-formulario" onSubmit={guardarYape}>
                   <div>
                     <h3>Número para recibir pagos por Yape</h3>

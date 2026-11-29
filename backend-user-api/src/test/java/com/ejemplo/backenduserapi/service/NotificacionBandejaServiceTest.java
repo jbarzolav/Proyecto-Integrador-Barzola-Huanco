@@ -91,6 +91,7 @@ class NotificacionBandejaServiceTest {
         verify(repositorio).buscar(eq(10L),
                 eq(List.of(NotificacionService.CAMBIO_ESTADO_PEDIDO,
                         NotificacionService.NUEVA_COMPRA, NotificacionService.NUEVO_MENSAJE,
+                        NotificacionService.NUEVO_ENCUENTRO,
                         NotificacionService.STOCK_BAJO)),
                 eq(List.of(NotificacionService.PENDIENTE, NotificacionService.LEIDA)),
                 isNull(), isNull(), any(Pageable.class));

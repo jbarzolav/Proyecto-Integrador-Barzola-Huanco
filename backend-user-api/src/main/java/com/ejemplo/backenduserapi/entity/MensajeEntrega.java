@@ -12,5 +12,5 @@ public class MensajeEntrega {
     private Instant fecha;
     protected MensajeEntrega() {}
     public MensajeEntrega(Pedido pedido, Long autorId, String texto) { this.pedido=pedido; this.autorId=autorId; this.texto=texto; fecha=Instant.now(); }
-    public Long getId(){return id;} public Long getAutorId(){return autorId;} public String getTexto(){return texto;} public Instant getFecha(){return fecha;}
+    public Long getId(){return id;} public Long getPedidoId(){return pedido.getId();} public Long getAutorId(){return autorId;} public String getTexto(){return texto;} public Instant getFecha(){return fecha;}
 }

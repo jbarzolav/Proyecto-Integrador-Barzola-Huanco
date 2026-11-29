@@ -7,12 +7,12 @@ import { estadoPedidoVisible, fechaHoraPedidoVisible, numeroPedidoVisible } from
 
 const COMPRAS_POR_PAGINA = 12
 const TAMANO_LOTE = 100
-const FILTROS_INICIALES = { estado: '', periodo: '', desde: '', hasta: '', montoMin: '', montoMax: '' }
+const FILTROS_INICIALES = { estado: '', periodo: '', montoMin: '', montoMax: '' }
 
 function inicioDelPeriodo(periodo) {
+  if (!periodo) return ''
   const fecha = new Date()
-  if (periodo === 'anio') fecha.setMonth(0, 1)
-  else fecha.setDate(fecha.getDate() - (Number(periodo) - 1))
+  fecha.setDate(fecha.getDate() - Number(periodo) + 1)
 
   const mes = String(fecha.getMonth() + 1).padStart(2, '0')
   const dia = String(fecha.getDate()).padStart(2, '0')
@@ -60,16 +60,13 @@ export default function Pedidos() {
 
   const termino = numero.trim()
   const resultados = pedidos.filter(pedido => numeroPedidoVisible(pedido.idPedido).includes(termino))
+  const filtrosActivos = [termino, criterios.estado, criterios.periodo, criterios.montoMin, criterios.montoMax].filter(Boolean).length
   const totalPaginas = Math.ceil(resultados.length / COMPRAS_POR_PAGINA)
   const inicio = pagina * COMPRAS_POR_PAGINA
   const comprasVisibles = resultados.slice(inicio, inicio + COMPRAS_POR_PAGINA)
 
   function aplicarFiltros(evento) {
     evento.preventDefault()
-    if (criterios.desde && criterios.hasta && criterios.desde > criterios.hasta) {
-      setError('La fecha inicial no puede ser posterior a la fecha final.')
-      return
-    }
     if ((criterios.montoMin && Number(criterios.montoMin) < 0) || (criterios.montoMax && Number(criterios.montoMax) < 0)
       || (criterios.montoMin && criterios.montoMax && Number(criterios.montoMin) > Number(criterios.montoMax))) {
       setError('Revisa el rango de montos ingresado.')
@@ -77,7 +74,7 @@ export default function Pedidos() {
     }
     setError('')
     const { periodo, ...filtros } = criterios
-    if (periodo && periodo !== 'personalizado') filtros.desde = inicioDelPeriodo(periodo)
+    if (periodo) filtros.desde = inicioDelPeriodo(periodo)
     setAplicados(filtros)
     setPagina(0)
   }
@@ -130,39 +127,47 @@ export default function Pedidos() {
       <h2>Mis compras</h2>
       <Link className="btn-secundario" to="/notificaciones">Ver notificaciones</Link>
     </header>
-    <form className="filtros-pedidos" aria-label="Filtrar compras" onSubmit={aplicarFiltros}>
-      <label className="campo">N.º de pedido
-        <input type="search" inputMode="numeric" placeholder="Ej. 000006" value={numero}
-          onChange={(e) => { setNumero(e.target.value); setPagina(0) }} />
-      </label>
-      <label className="campo">Estado
-        <select value={criterios.estado} onChange={(e) => setCriterios({ ...criterios, estado: e.target.value })}>
-          <option value="">Todos</option><option value="REGISTRADO">Registrado</option>
-          <option value="EN_PROCESO">En proceso</option><option value="ENTREGADO">Entregado</option>
-          <option value="CANCELADO">Cancelado</option>
-        </select>
-      </label>
-      <label className="campo">Período
-        <select value={criterios.periodo}
-          onChange={(e) => setCriterios({ ...criterios, periodo: e.target.value, desde: '', hasta: '' })}>
-          <option value="">Todas las fechas</option>
-          <option value="30">Últimos 30 días</option>
-          <option value="90">Últimos 90 días</option>
-          <option value="anio">Este año</option>
-          {criterios.periodo === 'personalizado' && <option value="personalizado">Fechas personalizadas</option>}
-        </select>
-      </label>
-      <details className="compras-filtros-adicionales">
-        <summary>Más filtros</summary>
-        <div className="compras-filtros-campos">
-          <label className="campo">Desde<input type="date" value={criterios.desde} onChange={(e) => setCriterios({ ...criterios, periodo: 'personalizado', desde: e.target.value })} /></label>
-          <label className="campo">Hasta<input type="date" value={criterios.hasta} onChange={(e) => setCriterios({ ...criterios, periodo: 'personalizado', hasta: e.target.value })} /></label>
-          <label className="campo">Monto mínimo (S/)<input type="number" min="0" step="0.01" value={criterios.montoMin} onChange={(e) => setCriterios({ ...criterios, montoMin: e.target.value })} /></label>
-          <label className="campo">Monto máximo (S/)<input type="number" min="0" step="0.01" value={criterios.montoMax} onChange={(e) => setCriterios({ ...criterios, montoMax: e.target.value })} /></label>
+    <form className="filtros-pedidos mis-compras-filtros" aria-label="Filtrar compras" onSubmit={aplicarFiltros}>
+      <details className="pedidos-filtros-control">
+        <summary className="pedidos-filtros-toggle">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4" /><circle cx="8" cy="6" r="2" /><circle cx="15" cy="12" r="2" /><circle cx="12" cy="18" r="2" /></svg><span>Filtros</span>
+          {filtrosActivos > 0 && <span className="pedidos-filtros-cuenta">{filtrosActivos}</span>}
+          <span className="pedidos-filtros-flecha" aria-hidden="true">⌄</span>
+        </summary>
+        <div className="pedidos-filtros-panel">
+          <label className="campo">N.º de pedido
+            <input type="search" inputMode="numeric" placeholder="Ej. 000006" value={numero}
+              onChange={(e) => { setNumero(e.target.value); setPagina(0) }} />
+          </label>
+          <label className="campo">Estado
+            <select value={criterios.estado} onChange={(e) => setCriterios({ ...criterios, estado: e.target.value })}>
+              <option value="">Todos</option><option value="REGISTRADO">Registrado</option>
+              <option value="EN_PROCESO">En proceso</option><option value="ENTREGADO">Entregado</option>
+              <option value="CANCELADO">Cancelado</option>
+            </select>
+          </label>
+          <label className="campo">Período
+            <select value={criterios.periodo} onChange={(e) => setCriterios({ ...criterios, periodo: e.target.value })}>
+              <option value="">Todo el tiempo</option>
+              <option value="7">Última semana</option>
+              <option value="30">Último mes</option>
+              <option value="365">Último año</option>
+            </select>
+          </label>
+          <label className="campo">Monto mínimo (S/)
+            <input type="number" min="0" step="0.01" value={criterios.montoMin}
+              onChange={(e) => setCriterios({ ...criterios, montoMin: e.target.value })} />
+          </label>
+          <label className="campo">Monto máximo (S/)
+            <input type="number" min="0" step="0.01" value={criterios.montoMax}
+              onChange={(e) => setCriterios({ ...criterios, montoMax: e.target.value })} />
+          </label>
+          <div className="pedidos-filtros-acciones">
+            <button className="btn-secundario" type="button" onClick={limpiarFiltros}>Limpiar</button>
+            <button className="btn-primario" type="submit">Aplicar filtros</button>
+          </div>
         </div>
       </details>
-      <button className="btn-primario" type="submit">Aplicar filtros</button>
-      <button className="btn-secundario" type="button" onClick={limpiarFiltros}>Limpiar</button>
     </form>
     {cargando && <p role="status">Cargando historial de compras...</p>}
     {error && <div className="alerta error" role="alert">{error}</div>}

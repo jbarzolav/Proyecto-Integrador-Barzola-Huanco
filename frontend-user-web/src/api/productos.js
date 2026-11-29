@@ -12,7 +12,7 @@ const api = axios.create({
 // NO se fija Content-Type: el navegador debe poner el boundary del multipart.
 const apiArchivos = axios.create({
   baseURL: `${API_URL}/api/productos`,
-  timeout: 20000,
+  timeout: 120000,
 })
 
 // Servicio del carrito de compras (HU 11 / HU 12) - vive en /api/carrito
@@ -68,10 +68,14 @@ export async function crearProducto(producto) {
 
 // HU 02 - POST /api/productos/{id}/imagenes (multipart/form-data con el archivo real)
 export async function subirImagenProducto(idProducto, file, vendedorId) {
-  const formData = new FormData()
-  formData.append('file', file)
-  formData.append('vendedorId', String(vendedorId))
+  return subirImagenesProducto(idProducto, [file], vendedorId)
+}
 
+// HU 02 - Envía la galería en una sola petición al endpoint multipart.
+export async function subirImagenesProducto(idProducto, files, vendedorId) {
+  const formData = new FormData()
+  for (const file of files) formData.append('file', file)
+  formData.append('vendedorId', String(vendedorId))
   const { data } = await apiArchivos.post(`/${idProducto}/imagenes`, formData)
   return data
 }

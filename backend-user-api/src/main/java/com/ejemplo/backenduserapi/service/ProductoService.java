@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 @Service
 public class ProductoService {
@@ -39,7 +40,8 @@ public class ProductoService {
             Set.of("DISPONIBLE", "AGOTADO", "INACTIVO", "RETIRADO");
 
     private static final String RUTA_PUBLICA_IMAGENES = "/imagenes/";
-    private static final int MAX_IMAGENES_POR_PRODUCTO = 10;
+    public static final int MAX_IMAGENES_POR_PRODUCTO = 10;
+    private static final long TAMANO_MAXIMO_IMAGEN_BYTES = 5L * 1024 * 1024;
 
     private final ProductoRepository productoRepository;
 
@@ -98,20 +100,41 @@ public class ProductoService {
     // ------------------------------------------------------------------
     @Transactional
     public Producto agregarImagen(Long idProducto, MultipartFile file, Long vendedorId) {
+        return agregarImagenes(idProducto, file == null ? List.of() : List.of(file), vendedorId);
+    }
 
-        Producto producto = obtenerProductoDelVendedor(idProducto, vendedorId);
+    @Transactional
+    public Producto agregarImagenes(Long idProducto, List<MultipartFile> files, Long vendedorId) {
+        Producto producto = obtenerProductoDelVendedorParaActualizar(idProducto, vendedorId);
 
-        if (producto.getImagenes().size() >= MAX_IMAGENES_POR_PRODUCTO) {
+        if (files == null || files.isEmpty()) {
+            throw new ImagenInvalidaException("Selecciona al menos una foto.");
+        }
+        if (producto.getImagenes().size() + files.size() > MAX_IMAGENES_POR_PRODUCTO) {
             throw new ImagenInvalidaException("Cada producto admite hasta 10 fotos.");
         }
+        files.forEach(this::validarImagen);
 
-        validarImagen(file);
-
-        String nombreGuardado = guardarImagenEnDisco(file);
-
-        producto.agregarFoto(new ImagenProducto(RUTA_PUBLICA_IMAGENES + nombreGuardado));
+        List<String> nombresGuardados = new java.util.ArrayList<>();
+        try {
+            for (MultipartFile file : files) nombresGuardados.add(guardarImagenEnDisco(file));
+            for (String nombreGuardado : nombresGuardados) {
+                producto.agregarFoto(new ImagenProducto(RUTA_PUBLICA_IMAGENES + nombreGuardado));
+            }
+        } catch (RuntimeException error) {
+            nombresGuardados.forEach(this::eliminarImagenGuardada);
+            throw error;
+        }
 
         return productoRepository.save(producto);
+    }
+
+    private void eliminarImagenGuardada(String nombre) {
+        try {
+            Files.deleteIfExists(carpetaImagenes.resolve(nombre));
+        } catch (IOException ignored) {
+            // Se conserva el error original de la carga.
+        }
     }
 
     /**
@@ -121,6 +144,9 @@ public class ProductoService {
 
         if (file == null || file.isEmpty()) {
             throw new ImagenInvalidaException("La imagen no puede estar vacía");
+        }
+        if (file.getSize() > TAMANO_MAXIMO_IMAGEN_BYTES) {
+            throw new ImagenInvalidaException("Cada foto puede pesar como máximo 5 MB.");
         }
 
         String nombre = Optional.ofNullable(file.getOriginalFilename())
@@ -146,7 +172,7 @@ public class ProductoService {
                     .orElse("imagen.png")
                     .replaceAll("[^a-zA-Z0-9._-]", "_");
 
-            String nombreGuardado = System.currentTimeMillis() + "_" + original;
+            String nombreGuardado = UUID.randomUUID() + "_" + original;
 
             Files.createDirectories(carpetaImagenes);
             file.transferTo(carpetaImagenes.resolve(nombreGuardado));

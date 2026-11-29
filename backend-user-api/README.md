@@ -1,21 +1,26 @@
 # Backend-user-api — persistencia y perfiles
 
-## MariaDB local
+## MySQL local
 
 El perfil `mysql` es el predeterminado para el desarrollo local. La aplicación se conecta a la base persistente `BD_Pulgatec` y no usa H2 al ejecutar `mvn spring-boot:run`.
 
-## Configuración de MariaDB
+## Configuración de MySQL
 
-La base `BD_Pulgatec` debe crearse manualmente antes del primer arranque. No se elimina ni recrea. Configurar externamente:
+La base `BD_Pulgatec` debe existir antes del primer arranque. La copia de
+presentación conserva los datos de ejemplo y se inicia con las variables del
+`.env` de la raíz:
 
-```powershell
-$env:SPRING_PROFILES_ACTIVE = "mysql"
-$env:DB_HOST = "127.0.0.1"
-$env:DB_PORT = "3307"
-$env:DB_NAME = "BD_Pulgatec"
-$env:DB_USER = "<usuario de aplicación>"
-$env:DB_PASSWORD = "<contraseña desde el entorno/secret manager>"
+```sh
+cd /Users/greciahuanco/Desktop/Sustentacion_PulgaTec/Proyecto
+set -a; source .env; set +a
+cd backend-user-api
+mvn spring-boot:run
 ```
+
+En esta instalación local MySQL escucha en `127.0.0.1:3307` y Spring en
+`localhost:9000`. El perfil `mysql` usa MySQL Connector/J. Para comprobar
+el esquema sin que Hibernate lo modifique, se puede ejecutar con
+`SPRING_JPA_HIBERNATE_DDL_AUTO=validate`.
 
 Arranque desde este directorio: `mvn spring-boot:run`. El perfil `mysql` usa `ddl-auto=update`, sin `create`/`create-drop`, y desactiva la cuenta demo conocida. Solo ejecutar contra un esquema confirmado vacío o revisado; Hibernate creará/adaptará tablas según las entidades actuales. El administrador inicial es opcional y solo se crea si se proporcionan `APP_ADMIN_CORREO` y `APP_ADMIN_PASSWORD`; el alta es idempotente.
 
@@ -23,13 +28,13 @@ Tablas esperadas: `usuarios`, `productos`, `registros_auditoria`, `tokens_recupe
 
 La API pública Spring no expone administración de usuarios ni consulta de auditoría (`/api/admin/usuarios` y `/api/admin/auditoria`). Django valida sesiones con `/api/auth/me`, consulta directamente las tablas compartidas y, para conservar la regla transaccional de rol y el evento `CAMBIO_ROL`, invoca la ruta interna `/_internal/admin/usuarios/{id}/rol`. Configurar `ADMIN_INTERNAL_API_KEY` fuera del repositorio con el mismo secreto que `INTERNAL_ADMIN_API_KEY` de Django; la ruta interna exige ese secreto y el Bearer opaco de un ADMINISTRADOR.
 
-El perfil usa MariaDB Connector/J y `MariaDBDialect`. El usuario de aplicación tiene `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE`, `ALTER`, `INDEX` y `REFERENCES` solo en `BD_Pulgatec.*`; no tiene `DROP` ni privilegios globales.
+El perfil usa MySQL Connector/J y `MySQLDialect`. El usuario de aplicación tiene `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE`, `ALTER`, `INDEX` y `REFERENCES` solo en `BD_Pulgatec.*`; no tiene `DROP` ni privilegios globales.
 
-Propiedad del esquema compartido: Spring es dueño de usuarios, roles, recuperación y auditoría, además del resto de entidades. Django lee usuarios/auditoría mediante modelos no gestionados y no ejecuta migraciones sobre esas tablas. Sesiones Bearer opacas permanecen en memoria; reiniciar Spring invalida sesiones activas, aunque los demás registros persisten. HU20–HU25 mantienen sus servicios y contratos; HU26+ no forman parte de esta configuración.
+Propiedad del esquema compartido: Spring es dueño de usuarios, roles, recuperación y auditoría, además del resto de entidades. Django lee usuarios/auditoría mediante modelos no gestionados y no ejecuta migraciones sobre esas tablas. Sesiones Bearer opacas permanecen en memoria; reiniciar Spring invalida sesiones activas, aunque los demás registros persisten. Las funciones posteriores a HU25 comparten el mismo esquema MySQL.
 
 ## Pruebas automatizadas
 
-Maven activa el perfil `test` durante `mvn test`, que usa H2 en memoria aislada. H2 queda reservado para pruebas; la ejecución local normal usa MariaDB.
+Maven activa el perfil `test` durante `mvn test`, que usa H2 en memoria aislada. H2 queda reservado para pruebas; la ejecución local normal usa MySQL.
 
 ## API de pedidos — HU49 (actualizar estado) y HU50 (detalle del pedido)
 
@@ -86,7 +91,7 @@ Parámetros de consulta, todos opcionales y combinables:
 
 | Parámetro | Valores admitidos | Defecto |
 |-----------|-------------------|---------|
-| `tipo` | `CAMBIO_ESTADO_PEDIDO`, `NUEVA_COMPRA`, `NUEVO_MENSAJE` | los tres tipos |
+| `tipo` | Categorías `COMPRA`, `CONSULTA`, `ENCUENTRO`, `STOCK`; también admite tipos individuales | todas las categorías |
 | `estado` | `PENDIENTE`, `LEIDA` | ambos estados |
 | `desde` / `hasta` | `AAAA-MM-DD` (día completo) o `AAAA-MM-DDTHH:MM` | sin rango |
 | `page` | entero ≥ 0 | `0` |
@@ -103,7 +108,7 @@ Respuesta `200`:
 | `totalElementos` / `totalPaginas` / `tieneSiguiente` | Totales de la consulta filtrada |
 | `pendientes` | Total global de avisos pendientes del usuario |
 
-`enlace` apunta a `/pedidos/{id}` en `CAMBIO_ESTADO_PEDIDO`, a `/pedidos-recibidos#pedido-{id}` en `NUEVA_COMPRA` y a `/consultas?c={idConversacion}` en `NUEVO_MENSAJE` (en Android se usa `idPedido`/`idConversacion` para navegar).
+`COMPRA` agrupa `NUEVA_COMPRA` y `CAMBIO_ESTADO_PEDIDO`; `CONSULTA` filtra `NUEVO_MENSAJE`; `ENCUENTRO` (etiqueta visible: **Coordinación**) filtra `NUEVO_ENCUENTRO`; y `STOCK` filtra `STOCK_BAJO`. Los mensajes del chat de entrega notifican al otro participante con su nombre y también se registran para quien los envía como avisos leídos. Al abrir la bandeja se incorpora el último mensaje de cada coordinación existente para el usuario, sea propio o recibido. El estado vacío incluye avisos leídos y pendientes; en la lista se identifican como **Leída** o **Sin leer**, y los filtros permiten verlos por separado. `enlace` apunta a `/pedidos/{id}` en `CAMBIO_ESTADO_PEDIDO`, a `/pedidos-recibidos#pedido-{id}` en `NUEVA_COMPRA`, a `/consultas?c={idConversacion}` en `NUEVO_MENSAJE` y a `/entrega/{id}` en `NUEVO_ENCUENTRO`.
 
 Errores: `400` tipo o estado desconocidos, página/tamaño fuera de rango, fecha mal formada o rango `desde` posterior a `hasta`; `401` sin sesión.
 

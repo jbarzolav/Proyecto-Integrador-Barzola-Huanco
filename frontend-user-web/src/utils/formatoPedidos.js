@@ -29,6 +29,7 @@ export function resumenNotificacionVisible(aviso) {
   if (aviso.tipo === 'NUEVA_COMPRA') return `Nueva compra recibida · N.º de pedido: ${idPedido}.`
   // HU 53 - El aviso de mensaje ya llega redactado por el backend.
   if (aviso.tipo === 'NUEVO_MENSAJE') return aviso.resumen || 'Nuevo mensaje en una consulta.'
+  if (aviso.tipo === 'NUEVO_ENCUENTRO') return aviso.resumen || `Nuevo mensaje para coordinar la entrega del pedido N.º ${idPedido}.`
   // HU 58 - El aviso de stock bajo identifica la publicación del vendedor.
   if (aviso.tipo === 'STOCK_BAJO') {
     return aviso.resumen

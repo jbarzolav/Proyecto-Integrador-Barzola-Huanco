@@ -8,7 +8,12 @@ from django.test import SimpleTestCase, TestCase, TransactionTestCase
 from django.urls import reverse
 from rest_framework.test import APIClient
 
-from .models import ListaRevision, RegistroAuditoriaCompartido, UsuarioCompartido
+from .models import (
+    ConversacionCompartida, DetallePedidoCompartido, ImagenProductoCompartida,
+    ListaRevision, MensajeCompartido, MensajeEntregaCompartido, PedidoCompartido,
+    PerfilVendedorCompartido, ProductoCompartido, RegistroAuditoriaCompartido,
+    UmbralStockCompartido, UsuarioCompartido,
+)
 from .services import AdminService
 
 
@@ -327,3 +332,79 @@ class ListaRevisionAdminTests(TestCase):
         item = ListaRevision.objects.get(nombre="Revisión de pedidos").items.get()
         self.assertEqual(item.tarea, "Validar el estado del pedido")
         self.assertTrue(item.completado)
+
+
+class PresentacionRelacionTests(TransactionTestCase):
+    """El panel muestra la relación cliente-vendedor, producto, stock y consulta."""
+
+    modelos = (
+        UsuarioCompartido, ProductoCompartido, PerfilVendedorCompartido,
+        ImagenProductoCompartida, UmbralStockCompartido, PedidoCompartido,
+        DetallePedidoCompartido, ConversacionCompartida, MensajeCompartido,
+        MensajeEntregaCompartido,
+    )
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        with connection.schema_editor() as editor:
+            for modelo in cls.modelos:
+                editor.create_model(modelo)
+
+    @classmethod
+    def tearDownClass(cls):
+        with connection.schema_editor() as editor:
+            for modelo in reversed(cls.modelos):
+                editor.delete_model(modelo)
+        super().tearDownClass()
+
+    def test_panel_muestra_relacion_de_grecia_y_barzola(self):
+        fecha = datetime(2026, 11, 29, 10, 0, tzinfo=timezone.utc)
+        grecia = UsuarioCompartido.objects.create(correo="greciahuancob@gmail.com", rol="CLIENTE")
+        barzola = UsuarioCompartido.objects.create(correo="barzola@gmail.com", rol="VENDEDOR")
+        producto = ProductoCompartido.objects.create(
+            nombre="Cuaderno universitario", descripcion="Cuaderno de demostración",
+            precio="12.90", stock=12, categoria="Otros", estado="DISPONIBLE",
+            imagen_url="/imagenes/demo/cuaderno.jpg", vendedor=barzola,
+        )
+        PerfilVendedorCompartido.objects.create(
+            usuario=barzola, nombre_comercial="Tienda Barzola",
+            descripcion="Útiles", telefono_contacto="900000000",
+        )
+        ImagenProductoCompartida.objects.create(producto=producto, url="/imagenes/demo/cuaderno.jpg")
+        UmbralStockCompartido.objects.create(
+            producto=producto, umbral=6, alerta_disparada=False,
+            alertas_emitidas=0, fecha_actualizacion=fecha,
+        )
+        pedido = PedidoCompartido.objects.create(
+            cliente=grecia, vendedor=barzola, fecha=fecha, estado="REGISTRADO",
+            estado_pago="PENDIENTE_EFECTIVO", metodo_pago="EFECTIVO", total="12.90",
+        )
+        DetallePedidoCompartido.objects.create(
+            pedido=pedido, producto=producto, cantidad=1, precio_unitario="12.90",
+        )
+        consulta = ConversacionCompartida.objects.create(
+            cliente=grecia, vendedor=barzola, producto=producto, fecha_creacion=fecha,
+        )
+        MensajeCompartido.objects.create(
+            conversacion=consulta, emisor=grecia, contenido="¿Está disponible?", fecha=fecha,
+        )
+        MensajeEntregaCompartido.objects.create(
+            pedido=pedido, autor=barzola, texto="Coordinamos la entrega.", fecha=fecha,
+        )
+        self.client.force_login(get_user_model().objects.create_superuser("operador"))
+
+        usuario = self.client.get(reverse("admin:admin_api_usuariocompartido_change", args=[grecia.pk]))
+        self.assertContains(usuario, "Consultas:")
+        self.assertContains(usuario, "Pedidos:")
+        producto_vista = self.client.get(reverse("admin:admin_api_productocompartido_change", args=[producto.pk]))
+        self.assertContains(producto_vista, "12")
+        self.assertContains(producto_vista, "Foto 1")
+        pedido_vista = self.client.get(reverse("admin:admin_api_pedidocompartido_change", args=[pedido.pk]))
+        self.assertContains(pedido_vista, "greciahuancob@gmail.com")
+        self.assertContains(pedido_vista, "barzola@gmail.com")
+        self.assertContains(pedido_vista, "Coordinamos la entrega.")
+        consulta_vista = self.client.get(reverse("admin:admin_api_conversacioncompartida_change", args=[consulta.pk]))
+        self.assertContains(consulta_vista, "greciahuancob@gmail.com")
+        self.assertContains(consulta_vista, "barzola@gmail.com")
+        self.assertContains(consulta_vista, "¿Está disponible?")

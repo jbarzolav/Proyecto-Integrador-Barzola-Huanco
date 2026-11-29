@@ -248,6 +248,15 @@ admin.site.register(Group, GrupoPanelAdmin)
 class ConsultaCompartidaAdmin(admin.ModelAdmin):
     actions = None
 
+    def changelist_view(self, request, extra_context=None):
+        contexto = {
+            **(extra_context or {}),
+            "title": self.model._meta.verbose_name_plural[:1].upper()
+            + self.model._meta.verbose_name_plural[1:],
+            "subtitle": "Consulta los registros de la plataforma PulgaTec.",
+        }
+        return super().changelist_view(request, extra_context=contexto)
+
     def get_queryset(self, request):
         return super().get_queryset(request).using(settings.SHARED_DB_ALIAS)
 
@@ -507,16 +516,22 @@ class UmbralStockAdmin(ConsultaCompartidaAdmin):
 
 @admin.register(PedidoCompartido)
 class PedidoCompartidoAdmin(ConsultaCompartidaAdmin):
-    list_display = ("id", "cliente", "vendedor", "estado", "estado_pago", "total", "fecha")
+    list_display = ("id", "cliente", "vendedor", "estado", "estado_pago", "total", "fecha_pedido")
     search_fields = ("cliente__correo", "vendedor__correo", "id")
     list_filter = ("estado", "estado_pago", "metodo_pago")
-    ordering = ("-fecha", "-id")
+    # Django agrega la PK como desempate determinista sin mostrar una segunda
+    # prioridad de ordenamiento en el encabezado.
+    ordering = ("-fecha",)
     fields = ("id", "cliente", "vendedor", "fecha", "estado", "estado_pago", "metodo_pago",
               "total", "productos_comprados", "coordinacion_entrega")
     readonly_fields = fields
 
     def get_queryset(self, request):
         return super().get_queryset(request).select_related("cliente", "vendedor")
+
+    @admin.display(description="Fecha del pedido", ordering="fecha")
+    def fecha_pedido(self, pedido):
+        return date_format(localtime(pedido.fecha), "j M Y, H:i")
 
     @admin.display(description="Productos comprados")
     def productos_comprados(self, pedido):
@@ -538,14 +553,22 @@ class PedidoCompartidoAdmin(ConsultaCompartidaAdmin):
 
 @admin.register(ConversacionCompartida)
 class ConversacionCompartidaAdmin(ConsultaCompartidaAdmin):
-    list_display = ("id", "cliente", "vendedor", "producto", "cantidad_mensajes", "fecha_creacion")
+    list_display = (
+        "id", "cliente", "vendedor", "producto", "cantidad_mensajes", "fecha_creacion_local"
+    )
     search_fields = ("cliente__correo", "vendedor__correo", "producto__nombre")
-    ordering = ("-fecha_creacion", "-id")
+    # La PK sigue resolviendo empates internamente; así el usuario ve un solo
+    # criterio de orden y no los índices 1/2 que agrega Django.
+    ordering = ("-fecha_creacion",)
     fields = ("cliente", "vendedor", "producto", "fecha_creacion", "historial_mensajes")
     readonly_fields = fields
 
     def get_queryset(self, request):
         return super().get_queryset(request).select_related("cliente", "vendedor", "producto")
+
+    @admin.display(description="Fecha de creación", ordering="fecha_creacion")
+    def fecha_creacion_local(self, conversacion):
+        return date_format(localtime(conversacion.fecha_creacion), "j M Y, H:i")
 
     @admin.display(description="Mensajes")
     def cantidad_mensajes(self, conversacion):
@@ -592,7 +615,7 @@ class RegistroAuditoriaAdmin(ConsultaCompartidaAdmin):
     readonly_fields = fields
     search_fields = ("usuario",)
     list_filter = (AccionAuditoriaFilter, "fecha")
-    ordering = ("-fecha", "-id")
+    ordering = ("-fecha",)
 
     def get_queryset(self, request):
         queryset = super().get_queryset(request)
@@ -629,9 +652,9 @@ class RegistroAuditoriaAdmin(ConsultaCompartidaAdmin):
         nuevo = etiquetas.get(nuevo, nuevo or "—")
         return f"{anterior} → {nuevo}"
 
-    @admin.display(description="Fecha", ordering="fecha")
+    @admin.display(description="Fecha y hora", ordering="fecha")
     def fecha_local(self, registro):
-        return date_format(localtime(registro.fecha), "j M Y, g:i a")
+        return date_format(localtime(registro.fecha), "j M Y, H:i")
 
 
 class ItemRevisionInline(admin.TabularInline):

@@ -7076,6 +7076,18 @@ a.bandeja-producto-nombre:focus-visible {
   color: var(--color-brand-dark);
 }
 
+.recomendaciones {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border);
+}
+
+.recomendaciones-titulo {
+  margin: 0 0 18px;
+  color: var(--color-text-primary);
+  font-size: 1.1rem;
+}
+
 .catalogo-grilla:has(> .catalogo-tarjeta:only-child) {
   grid-template-columns: minmax(0, 220px);
   justify-content: start;

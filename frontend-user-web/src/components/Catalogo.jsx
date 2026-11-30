@@ -5,6 +5,7 @@ import {
     buscarProductosPorNombre,
     obtenerFavoritos,
     obtenerCatalogo,
+    obtenerRecomendaciones,
     quitarFavorito,
     obtenerResumenCalificacionesVendedor,
     urlImagen
@@ -113,6 +114,11 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
     const [mensaje, setMensaje] = useState('')
     const [pagina, setPagina] = useState(0)
 
+    // HU 20 - recomendaciones asociadas a la búsqueda, preservadas al paginar.
+    const [recomendaciones, setRecomendaciones] = useState([])
+    const [cargandoRecomendaciones, setCargandoRecomendaciones] = useState(false)
+    const [errorRecomendaciones, setErrorRecomendaciones] = useState('')
+
     // HU 31 - la lista guardada se carga para conservar el estado del favorito al volver.
     const [favoritos, setFavoritos] = useState([])
     const [cargandoFavoritos, setCargandoFavoritos] = useState(false)
@@ -120,6 +126,7 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
     const [idGuardandoFavorito, setIdGuardandoFavorito] = useState(null)
     const [avisoFavorito, setAvisoFavorito] = useState('')
     const [mostrarFavoritos, setMostrarFavoritos] = useState(false)
+    const ultimoTermino = useRef('')
     const solicitudCatalogo = useRef(0)
     const nombresVendedorCache = useRef(new Map())
 
@@ -218,6 +225,8 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
             let data
 
             if (criterio) {
+                cargarRecomendaciones(criterio)
+
                 // HU 06 + HU 09 - búsqueda por nombre con orden del backend
                 data = ordenarLocal(await buscarProductosPorNombre(criterio, sort), sort)
 
@@ -225,6 +234,8 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
                     setMensaje('No se encontraron productos disponibles.')
                 }
             } else {
+                limpiarRecomendaciones()
+
                 // Sin texto: catálogo completo + orden local
                 const catalogo = await obtenerCatalogo()
                 if (!sigueVigente()) return
@@ -242,6 +253,32 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
         } finally {
             if (sigueVigente()) setCargando(false)
         }
+    }
+
+    // HU 20 - recomendaciones; una respuesta vieja no debe reemplazar la búsqueda actual.
+    async function cargarRecomendaciones(criterio) {
+        ultimoTermino.current = criterio
+        setCargandoRecomendaciones(true)
+        setErrorRecomendaciones('')
+
+        try {
+            const datos = await obtenerRecomendaciones(criterio)
+            if (ultimoTermino.current !== criterio) return
+            setRecomendaciones(datos)
+        } catch {
+            if (ultimoTermino.current !== criterio) return
+            setRecomendaciones([])
+            setErrorRecomendaciones('No se pudieron cargar las recomendaciones.')
+        } finally {
+            if (ultimoTermino.current === criterio) setCargandoRecomendaciones(false)
+        }
+    }
+
+    function limpiarRecomendaciones() {
+        ultimoTermino.current = ''
+        setRecomendaciones([])
+        setCargandoRecomendaciones(false)
+        setErrorRecomendaciones('')
     }
 
     // HU 09 - criterios de ordenamiento aplicados al catálogo completo
@@ -270,6 +307,11 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
     const coincideCategoria = (producto) => !categoria || categoriaProducto(producto) === categoria
     const coincideVendedor = (producto) => !vendedor || String(producto.vendedorId) === String(vendedor)
     const productosVisibles = productos.filter(producto => coincideCategoria(producto) && coincideVendedor(producto))
+    const idsEnResultados = new Set(productosVisibles.map(producto => producto.id))
+    const recomendacionesVisibles = recomendaciones.filter(producto =>
+        coincideCategoria(producto) && coincideVendedor(producto) && !idsEnResultados.has(producto.id)
+    )
+    const recomendacionesPendientes = cargandoRecomendaciones || ultimoTermino.current !== termino
     const totalPaginas = Math.ceil(productosVisibles.length / PRODUCTOS_POR_PAGINA)
     const paginaActual = Math.min(pagina, Math.max(0, totalPaginas - 1))
     const indiceInicio = paginaActual * PRODUCTOS_POR_PAGINA
@@ -346,6 +388,24 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
                         Siguiente
                     </button>
                 </nav>
+            )}
+
+            {termino && !cargando && !error && (
+                <section className="recomendaciones" aria-live="polite">
+                    <h3 className="recomendaciones-titulo">Recomendaciones para “{termino}”</h3>
+                    {recomendacionesPendientes && <p className="catalogo-mensaje">Buscando recomendaciones...</p>}
+                    {!recomendacionesPendientes && errorRecomendaciones && (
+                        <div className="alerta error" role="status">{errorRecomendaciones}</div>
+                    )}
+                    {!recomendacionesPendientes && !errorRecomendaciones && recomendacionesVisibles.length === 0 && (
+                        <p className="catalogo-mensaje">No hay recomendaciones relacionadas con esta búsqueda.</p>
+                    )}
+                    {!recomendacionesPendientes && !errorRecomendaciones && recomendacionesVisibles.length > 0 && (
+                        <div className="catalogo-grilla">
+                            {recomendacionesVisibles.map(renderTarjeta)}
+                        </div>
+                    )}
+                </section>
             )}
 
             </>}

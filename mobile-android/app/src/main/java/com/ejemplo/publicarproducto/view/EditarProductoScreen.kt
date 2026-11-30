@@ -52,6 +52,10 @@ fun EditarProductoScreen(
     modifier: Modifier = Modifier,
     viewModel: EditarProductoViewModel = viewModel()
 ) {
+    val resolver = androidx.compose.ui.platform.LocalContext.current.contentResolver
+    val selectorFoto = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    ) { uri -> if (uri != null && productoId != null) viewModel.agregarFoto(productoId, uri, resolver) }
     LaunchedEffect(productoId) {
         productoId?.let {
             viewModel.onIdChange(it.toString())
@@ -98,6 +102,13 @@ fun EditarProductoScreen(
         // Formulario (solo si hay producto cargado)
         // --------------------------------------------------------------
         if (viewModel.producto != null) {
+            val producto = viewModel.producto!!
+            val fotos = producto.imagenes.orEmpty().ifEmpty { listOfNotNull(producto.imagenUrl?.takeIf { it.isNotBlank() }) }
+            androidx.compose.material3.OutlinedButton(
+                enabled = producto.id == productoId && fotos.size < 5 && !viewModel.estaRetirado && viewModel.uiState != EditarUiState.Loading,
+                onClick = { selectorFoto.launch("image/*") }
+            ) { Text("Agregar foto (" + fotos.size + "/5)") }
+
 
             Text(
                 text = if (viewModel.estaRetirado) {

@@ -119,7 +119,7 @@ fun MetricasVentasScreen(
                         onClick = { viewModel.aplicarPeriodoPersonalizado(desde, hasta) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium,
-                        colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)
+                        colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                     ) { Text("Aplicar periodo") }
                 }
             }
@@ -148,7 +148,7 @@ fun MetricasVentasScreen(
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(it, color = MaterialTheme.colorScheme.error)
                     Button(onClick = viewModel::cargar, modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)) { Text("Reintentar") }
+                        colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)) { Text("Reintentar") }
                 }
             }
         }
@@ -156,7 +156,7 @@ fun MetricasVentasScreen(
         if (viewModel.cargando && viewModel.metricas == null) {
             Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                CircularProgressIndicator(color = RojoPulgaTec)
+                CircularProgressIndicator(color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)
                 Text("Cargando tus métricas…", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -298,7 +298,7 @@ private fun ProductoVendidoFila(posicion: Int, producto: ProductoVendidoResponse
             Surface(shape = CircleShape, color = if (posicion == 1) RojoPulgaTec else RojoPulgaTecSuave, modifier = Modifier.size(42.dp)) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(posicion.toString(), fontWeight = FontWeight.Bold,
-                        color = if (posicion == 1) Color.White else com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
+                        color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -306,7 +306,7 @@ private fun ProductoVendidoFila(posicion: Int, producto: ProductoVendidoResponse
                 Text("${producto.unidadesVendidas ?: 0L} unidades vendidas", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text("S/ ${moneda(producto.importeAtribuido)}", fontWeight = FontWeight.Bold, color = RojoPulgaTec)
+            Text("S/ ${moneda(producto.importeAtribuido)}", fontWeight = FontWeight.Bold, color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)
         }
     }
 }

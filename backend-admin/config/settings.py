@@ -69,6 +69,7 @@ TEMPLATES = [
     },
 ]
 STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 PASSWORD_RESET_TIMEOUT = 900
 _mail_ready = all(
     os.getenv(name, "").strip()

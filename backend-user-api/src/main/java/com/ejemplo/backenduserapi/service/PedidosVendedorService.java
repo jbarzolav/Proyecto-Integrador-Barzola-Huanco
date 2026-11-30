@@ -10,6 +10,7 @@ import com.ejemplo.backenduserapi.entity.Usuario;
 import com.ejemplo.backenduserapi.exception.ExperienciaCompraException;
 import com.ejemplo.backenduserapi.repository.PedidoRepository;
 import com.ejemplo.backenduserapi.repository.ProductoRepository;
+import com.ejemplo.backenduserapi.repository.UsuarioRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,17 +24,25 @@ import java.time.LocalDate;
 public class PedidosVendedorService {
     private final PedidoRepository pedidos;
     private final ProductoRepository productos;
+    private final UsuarioRepository usuarios;
 
-    public PedidosVendedorService(PedidoRepository pedidos, ProductoRepository productos) {
+    public PedidosVendedorService(PedidoRepository pedidos, ProductoRepository productos,
+                                  UsuarioRepository usuarios) {
         this.pedidos = pedidos;
         this.productos = productos;
+        this.usuarios = usuarios;
     }
 
     @Transactional(readOnly = true)
     public List<PedidoVendedorResponse> listarPedidos(Usuario vendedor) {
         exigirVendedor(vendedor);
-        return pedidos.findPedidosConProductosDeVendedor(vendedor.getId()).stream()
-                .map(pedido -> respuestaParaVendedor(pedido, vendedor.getId()))
+        List<Pedido> recibidos = pedidos.findPedidosConProductosDeVendedor(vendedor.getId());
+        var nombres = usuarios.findAllById(recibidos.stream().map(Pedido::getClienteId).distinct().toList())
+                .stream().collect(java.util.stream.Collectors.toMap(Usuario::getId,
+                        usuario -> usuario.getNombre() == null || usuario.getNombre().isBlank()
+                                ? "Comprador" : usuario.getNombre()));
+        return recibidos.stream()
+                .map(pedido -> respuestaParaVendedor(pedido, vendedor.getId(), nombres.get(pedido.getClienteId())))
                 .toList();
     }
 
@@ -56,8 +65,13 @@ public class PedidosVendedorService {
                         "Solo puedes filtrar por tus propios productos.");
             }
         }
-        List<PedidoVendedorResponse> filtrados = pedidos.findPedidosConProductosDeVendedor(vendedor.getId()).stream()
-                .map(pedido -> respuestaParaVendedor(pedido, vendedor.getId()))
+        List<Pedido> recibidos = pedidos.findPedidosConProductosDeVendedor(vendedor.getId());
+        var nombres = usuarios.findAllById(recibidos.stream().map(Pedido::getClienteId).distinct().toList())
+                .stream().collect(java.util.stream.Collectors.toMap(Usuario::getId,
+                        usuario -> usuario.getNombre() == null || usuario.getNombre().isBlank()
+                                ? "Comprador" : usuario.getNombre()));
+        List<PedidoVendedorResponse> filtrados = recibidos.stream()
+                .map(pedido -> respuestaParaVendedor(pedido, vendedor.getId(), nombres.get(pedido.getClienteId())))
                 .filter(p -> estadoFiltro == null || estadoFiltro.equals(p.estado()))
                 .filter(p -> desde == null && hasta == null || FiltroPedidos.fechaEnRango(p.fecha(), desde, hasta))
                 .filter(p -> productoId == null || p.productos().stream()
@@ -73,7 +87,7 @@ public class PedidosVendedorService {
         }
     }
 
-    private PedidoVendedorResponse respuestaParaVendedor(Pedido pedido, Long vendedorId) {
+    private PedidoVendedorResponse respuestaParaVendedor(Pedido pedido, Long vendedorId, String nombreComprador) {
         List<DetallePedidoResponse> productos = pedido.getDetalles().stream()
                 .filter(detalle -> vendedorId.equals(detalle.getProducto().getVendedorId()))
                 .map(this::detalleResponse)
@@ -82,7 +96,24 @@ public class PedidosVendedorService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         return new PedidoVendedorResponse(pedido.getId(), pedido.getFecha(), pedido.getEstado(),
                 pedido.getFechaActualizacionEstado(), total, productos,
-                EstadoPedido.permitidosDesde(pedido.getEstado()));
+                estadosPermitidos(pedido), nombreComprador == null ? "Comprador" : nombreComprador);
+    }
+
+    private List<String> estadosPermitidos(Pedido pedido) {
+        if (pedido.getCodigoPedido() != null) {
+            if ("REGISTRADO".equals(pedido.getEstado()) && "EFECTIVO".equals(pedido.getMetodoPago())
+                    && "PENDIENTE_EFECTIVO".equals(pedido.getEstadoPago())) {
+                return pedido.getReservaHasta() != null
+                        && pedido.getReservaHasta().isAfter(java.time.LocalDateTime.now())
+                        ? List.of("EN_PROCESO", "CANCELADO") : List.of("CANCELADO");
+            }
+            if ("EN_PROCESO".equals(pedido.getEstado()) && "PAGADO".equals(pedido.getEstadoPago())
+                    && !"EN_TRAMITE".equals(pedido.getEstadoReembolso())) return List.of("ENTREGADO");
+            if ("EN_PROCESO".equals(pedido.getEstado()) && "EFECTIVO".equals(pedido.getMetodoPago())
+                    && "PENDIENTE_EFECTIVO".equals(pedido.getEstadoPago())) return List.of("CANCELADO");
+            return List.of();
+        }
+        return EstadoPedido.permitidosDesde(pedido.getEstado());
     }
 
     private DetallePedidoResponse detalleResponse(DetallePedido detalle) {

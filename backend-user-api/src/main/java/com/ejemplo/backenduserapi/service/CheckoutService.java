@@ -18,9 +18,12 @@ public class CheckoutService {
     @PersistenceContext private EntityManager em;
     private final ProductoRepository productos;
     private final YapeVendedorRepository numerosYape;
-    public CheckoutService(ProductoRepository productos, YapeVendedorRepository numerosYape) {
+    private final NotificacionService notificaciones;
+    public CheckoutService(ProductoRepository productos, YapeVendedorRepository numerosYape,
+                           NotificacionService notificaciones) {
         this.productos = productos;
         this.numerosYape = numerosYape;
+        this.notificaciones = notificaciones;
     }
 
     public record Linea(Long productoId, int cantidad, BigDecimal precioUnitario) {}
@@ -58,7 +61,11 @@ public class CheckoutService {
             var d=new DetallePedido(p,i.getProducto(),i.getCantidad(),i.getPrecioUnitario());
             d.setItemOrigenId(i.getId()); p.getDetalles().add(d); p.setTotal(p.getTotal().add(d.getSubtotal()));
         }
-        validarReserva(p); em.persist(p); return vista(p);
+        validarReserva(p);
+        em.persist(p);
+        em.flush();
+        notificaciones.notificarNuevaCompra(p);
+        return vista(p);
     }
     /** Yape o efectivo: cualquier otro valor se rechaza antes de tocar el carrito. */
     static String normalizarMetodo(String metodoPago) {
@@ -84,6 +91,8 @@ public class CheckoutService {
     }
     public Vista reintentar(Long id, Usuario u) {
         Pedido p=propio(id,u);
+        if ("EFECTIVO".equals(p.getMetodoPago()) && "EN_PROCESO".equals(p.getEstado()))
+            throw new ResponseStatusException(CONFLICT,"El pedido ya fue aceptado; continúa la coordinación con el vendedor");
         if (Set.of("PENDIENTE","PENDIENTE_YAPE","PENDIENTE_EFECTIVO").contains(p.getEstadoPago())
                 && p.getReservaHasta()!=null && p.getReservaHasta().isAfter(LocalDateTime.now())) return vista(p);
         if (!Set.of("PENDIENTE","RECHAZADO","PENDIENTE_YAPE","PENDIENTE_EFECTIVO").contains(p.getEstadoPago()))

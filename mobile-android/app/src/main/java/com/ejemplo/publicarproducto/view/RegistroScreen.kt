@@ -187,7 +187,7 @@ fun RegistroScreen(
             else -> Unit
         }
         TextButton(onClick = onVolver, enabled = !cargando, modifier = Modifier.fillMaxWidth()) {
-            Text("Volver a iniciar sesión", color = RojoPulgaTecSuave)
+            Text("Volver a iniciar sesión", color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)
         }
     }
 }

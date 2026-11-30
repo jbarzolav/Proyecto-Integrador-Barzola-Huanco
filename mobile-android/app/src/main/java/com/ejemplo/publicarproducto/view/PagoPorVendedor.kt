@@ -58,9 +58,7 @@ fun PagoPorVendedor(
     // Actualiza el comprobante mientras esta pantalla siga abierta para que
     // la coordinación aparezca en cuanto el backend habilite el chat.
     LaunchedEffect(pago?.idPedido, pago?.estadoPago, pago?.codigoOperacion) {
-        val esperandoConfirmacion = pago?.metodoPago != "EFECTIVO" &&
-            !pago?.codigoOperacion.isNullOrBlank() && pago?.estadoPago == "PENDIENTE_YAPE"
-        if (esperandoConfirmacion) {
+        if (pago != null && pago.estadoPago == "PENDIENTE_YAPE" && !pago.codigoOperacion.isNullOrBlank()) {
             while (true) {
                 delay(8_000)
                 vm.refrescar(pago.idPedido)
@@ -81,6 +79,21 @@ fun PagoPorVendedor(
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (pago == null) {
+            if (vm.requiereRetiroCarrito) {
+                Text(
+                    "Hay productos de una compra anterior que aún deben retirarse del carrito.",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                OutlinedButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !vm.ocupado,
+                    onClick = vm::reintentarRetiroDelCarrito,
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Text(if (vm.ocupado) "Actualizando carrito…" else "Reintentar actualización del carrito")
+                }
+            }
             Text("Confirma tu compra", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                 color = RojoPulgaTecOscuro)
             Text("Cada vendedor genera un pedido independiente.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -206,7 +219,7 @@ fun PagoPorVendedor(
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium,
                         colors = ButtonDefaults.buttonColors(containerColor = AzulAccionPago, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec),
-                        enabled = elegidos.isNotEmpty() && !hayElegidosSinStock && !vm.ocupado,
+                        enabled = elegidos.isNotEmpty() && !hayElegidosSinStock && !vm.ocupado && !vm.requiereRetiroCarrito,
                         onClick = {
                             vendedor?.let { id ->
                                 vm.crear(id, elegidos.mapNotNull { it.id }, metodo)
@@ -368,9 +381,7 @@ fun PagoPorVendedor(
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)) {
                 Text("Actualizar estado del pago")
             }
-            val coordinacionDisponible = pago.estadoPago == "PAGADO" ||
-                (pago.metodoPago == "EFECTIVO" && pago.estadoPago == "PENDIENTE_EFECTIVO")
-            if (coordinacionDisponible) {
+            if (pago.puedeCoordinar) {
                 Button(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = { onAbrirCoordinacion(pago.idPedido) },
@@ -379,17 +390,29 @@ fun PagoPorVendedor(
                 ) {
                     Text("Coordinar entrega")
                 }
-            } else if (!pago.codigoOperacion.isNullOrBlank() && pago.estadoPago != "RECHAZADO") {
+
+            } else if (!pago.codigoOperacion.isNullOrBlank() && pago.estadoPago == "PENDIENTE_YAPE") {
                 Text(
                     "El chat de coordinación se habilitará cuando el vendedor confirme el pago. Revisaremos el estado automáticamente.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (pago.estadoPago in listOf("RECHAZADO", "PENDIENTE", "PENDIENTE_YAPE", "PENDIENTE_EFECTIVO")) {
+            if (pago.estadoPago in listOf("RECHAZADO", "PENDIENTE", "PENDIENTE_YAPE", "PENDIENTE_EFECTIVO")
+                && !(pago.metodoPago == "EFECTIVO" && pago.estadoEntrega == "EN_PROCESO")) {
                 TextButton(enabled = !vm.ocupado, onClick = { vm.reintentar(pago.idPedido) },
                     colors = ButtonDefaults.textButtonColors(contentColor = AzulProfundoTecsup)) {
                     Text("Reintentar con este pedido")
+                }
+            }
+            if (vm.requiereRetiroCarrito) {
+                OutlinedButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !vm.ocupado,
+                    onClick = vm::reintentarRetiroDelCarrito,
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Text(if (vm.ocupado) "Actualizando carrito…" else "Reintentar actualización del carrito")
                 }
             }
             TextButton(
@@ -414,7 +437,7 @@ fun PagoPorVendedor(
     }
 }
 
-private fun estadoLegible(estado: String?): String = when (estado) {
+internal fun estadoLegible(estado: String?): String = when (estado) {
     "PENDIENTE_YAPE" -> "Pendiente de confirmación Yape"
     "PENDIENTE_EFECTIVO" -> "Pendiente de pago en efectivo"
     "PAGADO" -> "Pagado"

@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -63,6 +64,16 @@ public class ChatbotService {
         }
 
         String texto = request.getConsulta().trim();
+
+        // Una conversación puede comenzar con un saludo; no lo trates como si
+        // fuera el nombre de un producto ni envíes el catálogo a Gemini.
+        if (esSaludo(texto)) {
+            return new ChatbotResponse(
+                    "¡Hola! Soy el asistente de PulgaTec. Dime qué producto buscas, "
+                            + "por ejemplo un mouse, teclado o audífonos, y te ayudo a encontrarlo.",
+                    List.of()
+            );
+        }
 
         // Solo productos disponibles y con stock positivo.
         List<Producto> disponibles = catalogoDisponible();
@@ -373,6 +384,20 @@ public class ChatbotService {
         }
 
         return new ChatbotResponse(mensaje, sugerencias);
+    }
+
+    private boolean esSaludo(String texto) {
+        String normalizado = Normalizer.normalize(texto, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "")
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z\\s]", " ")
+                .trim()
+                .replaceAll("\\s+", " ");
+
+        return Set.of(
+                "hola", "hola pulgatec", "buenas", "buenos dias",
+                "buenas tardes", "buenas noches", "que tal", "hey"
+        ).contains(normalizado);
     }
 
     // ============================================================

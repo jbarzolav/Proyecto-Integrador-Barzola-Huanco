@@ -10,14 +10,20 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ejemplo.publicarproducto.model.remote.PagoGrupo
 import com.ejemplo.publicarproducto.viewmodel.EntregaViewModel
+
 import com.ejemplo.publicarproducto.view.theme.AzulNocheTecsup
 import com.ejemplo.publicarproducto.view.theme.TurquesaTecsup
+import kotlinx.coroutines.delay
 
 /**
  * Detalle del cobro y de la entrega de un pedido (HU 63 / HU 64 / HU 65).
@@ -31,13 +37,25 @@ fun CoordinarEntrega(
     onChatInicialAbierto: () -> Unit = {},
     compacto: Boolean = false,
     mostrarBotonChat: Boolean = true,
-    onAbrirChat: () -> Unit = {}
+    onAbrirChat: () -> Unit = {},
+    estadoPedido: String? = null,
+    onPagoActualizado: (PagoGrupo?) -> Unit = {}
 ) {
     val vm: EntregaViewModel = viewModel(key = "entrega-$vendedor-$id")
     var abierto by remember(id) { mutableStateOf(false) }
-    LaunchedEffect(id) { vm.cargar(id) }
-    LaunchedEffect(id, abrirChatInicial) {
-        if (abrirChatInicial) {
+    val pago = vm.resumen
+    LaunchedEffect(id, estadoPedido) { vm.cargar(id) }
+    if (!compacto) {
+        LaunchedEffect(id) {
+            while (true) {
+                delay(10_000)
+                vm.cargar(id)
+            }
+        }
+    }
+
+    LaunchedEffect(id, abrirChatInicial, pago?.puedeCoordinar) {
+        if (abrirChatInicial && pago?.puedeCoordinar == true) {
             abierto = true
             vm.abrirChat(id)
             onChatInicialAbierto()
@@ -53,7 +71,7 @@ fun CoordinarEntrega(
         onStopOrDispose { vm.detenerSondeo() }
     }
 
-    val pago = vm.resumen
+    LaunchedEffect(pago) { onPagoActualizado(pago) }
 
     if (compacto && pago == null) {
         OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
@@ -62,11 +80,9 @@ fun CoordinarEntrega(
             Text("Coordinar")
         }
     } else if (compacto && pago != null) {
-        val puedeCoordinar = pago.estadoPago == "PAGADO" ||
-            (pago.metodoPago == "EFECTIVO" && pago.estadoPago == "PENDIENTE_EFECTIVO")
         OutlinedButton(
             onClick = onAbrirChat,
-            enabled = puedeCoordinar && !vm.ocupado,
+            enabled = pago.puedeCoordinar && !vm.ocupado,
             modifier = Modifier.fillMaxWidth()
         ) {
             Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -119,14 +135,33 @@ fun CoordinarEntrega(
                         }
                     } else {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Pago y entrega", fontWeight = FontWeight.Bold,
+                            Text("Pago", fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = AzulNocheTecsup)
+                            val metodo = if (pago.metodoPago == "EFECTIVO") "Efectivo" else "Yape"
+                            val estado = estadoLegible(pago.estadoPago)
+                            val colorCancelado = MaterialTheme.colorScheme.error
                             Text(
-                                "${if (pago.metodoPago == "EFECTIVO") "Efectivo" else "Yape"} · ${estadoPagoVisible(pago.estadoPago)}",
+                                buildAnnotatedString {
+                                    append("$metodo · ")
+                                    if (pago.estadoPago == "CANCELADO") {
+                                        withStyle(SpanStyle(color = colorCancelado, fontWeight = FontWeight.SemiBold)) {
+                                            append(estado)
+                                        }
+                                    } else {
+                                        append(estado)
+                                    }
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            if (!pago.puedeCoordinar && pago.estadoEntrega == "REGISTRADO") {
+                                Text(
+                                    "La coordinación se habilitará cuando el vendedor acepte el pedido.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
@@ -137,6 +172,13 @@ fun CoordinarEntrega(
                 }
 
                 // Vendedor: cobra (Yape confirmado o efectivo entregado)
+                if (pago.estadoPago == "PENDIENTE_YAPE") {
+                    Text(
+                        "El chat estará disponible cuando se confirme el cobro por Yape.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 if (vendedor && (pago.estadoPago == "PENDIENTE_YAPE" || pago.estadoPago == "PENDIENTE_EFECTIVO")) {
                     if (pago.estadoPago == "PENDIENTE_YAPE") {
                         Text(
@@ -156,7 +198,11 @@ fun CoordinarEntrega(
                             Text("Comentario del comprador: $it", style = MaterialTheme.typography.bodySmall)
                         }
                     } else {
-                        Text("Cobra en efectivo al entregar el producto.", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            if (pago.estadoEntrega == "EN_PROCESO") "Cobra en efectivo al entregar el producto."
+                            else "Acepta la compra primero; el cobro en efectivo se confirma al entregar.",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                     }
 
                     Row(
@@ -164,11 +210,20 @@ fun CoordinarEntrega(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Button(
-                            enabled = !vm.ocupado && (pago.estadoPago == "PENDIENTE_EFECTIVO" || !pago.codigoOperacion.isNullOrBlank()),
+                            enabled = !vm.ocupado && (
+                                (pago.estadoPago == "PENDIENTE_EFECTIVO" && pago.estadoEntrega == "EN_PROCESO")
+                                    || (pago.estadoPago == "PENDIENTE_YAPE" && !pago.codigoOperacion.isNullOrBlank())
+                            ),
                             onClick = { confirmandoCobro = true },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(if (pago.estadoPago == "PENDIENTE_EFECTIVO") "Cobrar efectivo" else "Confirmar Yape")
+                            Text(
+                                when {
+                                    pago.estadoPago == "PENDIENTE_EFECTIVO" && pago.estadoEntrega != "EN_PROCESO" -> "Acepta la compra primero"
+                                    pago.estadoPago == "PENDIENTE_EFECTIVO" -> "Cobrar efectivo"
+                                    else -> "Confirmar Yape"
+                                }
+                            )
                         }
 
                         if (pago.estadoPago == "PENDIENTE_YAPE" && !pago.codigoOperacion.isNullOrBlank()) {
@@ -243,7 +298,7 @@ fun CoordinarEntrega(
                 }
 
                 // Botón de Chat y Punto de encuentro
-                if (mostrarBotonChat && (pago.estadoPago == "PAGADO" || (pago.metodoPago == "EFECTIVO" && pago.estadoPago == "PENDIENTE_EFECTIVO"))) {
+                if (mostrarBotonChat && pago.puedeCoordinar) {
                     Button(
                         onClick = { abierto = true; vm.abrirChat(id) },
                         enabled = !vm.ocupado,
@@ -269,12 +324,4 @@ fun CoordinarEntrega(
     }
 
     if (abierto) ChatEntregaScreen(id, vendedor, vm, onCerrar = { abierto = false })
-}
-
-private fun estadoPagoVisible(estado: String?): String = when (estado) {
-    "PAGADO" -> "Pago confirmado"
-    "PENDIENTE_YAPE" -> "Pago Yape pendiente de confirmar"
-    "PENDIENTE_EFECTIVO" -> "Pago al recibir el producto"
-    "CANCELADO" -> "Pago cancelado"
-    else -> "Estado del pago pendiente"
 }

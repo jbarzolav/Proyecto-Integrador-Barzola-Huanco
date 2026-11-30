@@ -272,7 +272,7 @@ private fun FormularioLogin(
                 modifier = Modifier.fillMaxWidth()
             )
             viewModel.errorCorreo?.let { mensaje ->
-                Text(mensaje, color = RojoPulgaTecSuave,
+                Text(mensaje, color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(start = 16.dp, top = 4.dp))
             }
@@ -290,7 +290,7 @@ private fun FormularioLogin(
                 modifier = Modifier.fillMaxWidth()
             )
             viewModel.errorPassword?.let { mensaje ->
-                Text(mensaje, color = RojoPulgaTecSuave,
+                Text(mensaje, color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(start = 16.dp, top = 4.dp))
             }

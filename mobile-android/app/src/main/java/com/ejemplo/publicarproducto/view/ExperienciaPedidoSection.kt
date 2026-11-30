@@ -41,9 +41,12 @@ import com.ejemplo.publicarproducto.viewmodel.MisPedidosViewModel
 internal fun ExperienciaPedidoSection(
     pedido: PedidoResponse,
     viewModel: MisPedidosViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    soloLectura: Boolean = pedido.estado != "ENTREGADO"
 ) {
     val idPedido = pedido.idPedido ?: return
+    val resenas = pedido.resenas.orEmpty()
+    if (soloLectura && pedido.calificacion == null && resenas.isEmpty()) return
     var expandido by rememberSaveable(idPedido) { mutableStateOf(false) }
     var calificacion by rememberSaveable(idPedido) {
         mutableStateOf(pedido.calificacion?.valor ?: 0)
@@ -58,7 +61,7 @@ internal fun ExperienciaPedidoSection(
         pedido.calificacion?.valor?.let { calificacion = it }
     }
 
-    val resena = pedido.resenas.orEmpty().firstOrNull { it.destino.equals(destino, ignoreCase = true) }
+    val resena = resenas.firstOrNull { it.destino.equals(destino, ignoreCase = true) }
     LaunchedEffect(resena?.texto, resena?.fechaModificacion) {
         if (resena != null && editandoResena && resena.texto == textoEdicion.trim()) {
             editandoResena = false
@@ -68,16 +71,39 @@ internal fun ExperienciaPedidoSection(
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         TextButton(onClick = { expandido = !expandido }, modifier = Modifier.fillMaxWidth()) {
             Text(
-                if (pedido.calificacion != null || pedido.resenas.orEmpty().isNotEmpty()) "Tu experiencia"
+                if (pedido.calificacion != null || resenas.isNotEmpty()) "Tu experiencia"
                 else "Calificar compra y escribir reseña",
                 modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold,
                 color = RojoPulgaTecOscuro
             )
-            Text(if (expandido) "Ocultar" else "Abrir", color = RojoPulgaTec)
+            Text(if (expandido) "Ocultar" else "Abrir", color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)
         }
 
         if (expandido) {
-            Text("Califica tu compra", fontWeight = FontWeight.SemiBold, color = RojoPulgaTecOscuro)
+            if (soloLectura) {
+                pedido.calificacion?.valor?.let { valor ->
+                    Text("Tu calificación", fontWeight = FontWeight.SemiBold, color = RojoPulgaTecOscuro)
+                    Text("$valor de 5 estrellas", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                resenas.forEach { guardada ->
+                    val titulo = when (guardada.destino?.uppercase()) {
+                        "PRODUCTO" -> "Reseña anterior del producto"
+                        "VENDEDOR" -> "Reseña anterior del vendedor"
+                        else -> "Reseña anterior"
+                    }
+                    Text(titulo, fontWeight = FontWeight.SemiBold, color = RojoPulgaTecOscuro)
+                    guardada.texto?.takeIf(String::isNotBlank)?.let { comentario ->
+                        Text(comentario, color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+                return@Column
+            }
+
+            Text(
+                if (pedido.calificacion != null) "Tu calificación" else "Califica tu compra",
+                fontWeight = FontWeight.SemiBold,
+                color = RojoPulgaTecOscuro
+            )
             if (pedido.calificacion != null) {
                 Text("Calificaste ${pedido.calificacion.valor ?: 0} de 5 estrellas.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -105,14 +131,14 @@ internal fun ExperienciaPedidoSection(
                     enabled = calificacion in 1..5 && !viewModel.guardando,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)
+                    colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                 ) { Text(if (viewModel.guardando) "Guardando…" else "Guardar calificación") }
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Reseña sobre", fontWeight = FontWeight.SemiBold, color = RojoPulgaTecOscuro)
                 TextButton(onClick = { menuDestino = true }, enabled = !viewModel.guardando) {
-                    Text(if (destino == "PRODUCTO") "Producto ▾" else "Vendedor ▾", color = RojoPulgaTec)
+                    Text(if (destino == "PRODUCTO") "Producto ▾" else "Vendedor ▾", color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)
                 }
                 DropdownMenu(expanded = menuDestino, onDismissRequest = { menuDestino = false }) {
                     DropdownMenuItem(text = { Text("Producto") }, onClick = {
@@ -130,7 +156,7 @@ internal fun ExperienciaPedidoSection(
                     textoEdicion = resena.texto.orEmpty()
                     editandoResena = true
                 }, enabled = !viewModel.guardando) {
-                    Text("Editar reseña", color = RojoPulgaTec)
+                    Text("Editar reseña", color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)
                 }
             } else {
                 val contenido = if (resena != null) textoEdicion else texto
@@ -167,7 +193,7 @@ internal fun ExperienciaPedidoSection(
                         enabled = contenido.trim().isNotEmpty() && !viewModel.guardando,
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)
+                        colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                     ) {
                         Text(when {
                             viewModel.guardando -> "Guardando…"
@@ -177,7 +203,7 @@ internal fun ExperienciaPedidoSection(
                     }
                     if (resena != null) {
                         TextButton(onClick = { editandoResena = false }, enabled = !viewModel.guardando) {
-                            Text("Cancelar", color = RojoPulgaTec)
+                            Text("Cancelar", color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)
                         }
                     }
                 }

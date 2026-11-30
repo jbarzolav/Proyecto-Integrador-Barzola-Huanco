@@ -54,6 +54,7 @@ fun PantallaRaiz(
     onEstadoRecuperacion: (token: String?, activa: Boolean) -> Unit,
     onEstadoRegistro: (activa: Boolean) -> Unit,
     abrirNotificaciones: Boolean = false,
+    avisoSistema: android.content.Intent? = null,
     onNotificacionesAbiertas: () -> Unit = {},
     onPreferenciasCompletadas: () -> Unit = {}
 ) {
@@ -164,6 +165,7 @@ fun PantallaRaiz(
                             sesionViewModel = sesionViewModel,
                             avisosConversacionViewModel = avisosConversacionViewModel,
                             abrirNotificaciones = abrirNotificaciones,
+                            avisoSistema = avisoSistema,
                             onNotificacionesAbiertas = onNotificacionesAbiertas,
                             onOnboardingCompletado = onPreferenciasCompletadas,
                             onCerrarSesion = {

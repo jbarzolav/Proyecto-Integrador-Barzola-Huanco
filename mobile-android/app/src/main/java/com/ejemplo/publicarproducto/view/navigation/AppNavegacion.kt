@@ -115,14 +115,31 @@ fun AppNavegacion(
     avisosConversacionViewModel: AvisosConversacionViewModel,
     onCerrarSesion: () -> Unit = {},
     abrirNotificaciones: Boolean = false,
+    avisoSistema: android.content.Intent? = null,
     onNotificacionesAbiertas: () -> Unit = {},
     onOnboardingCompletado: () -> Unit = {}
 ) {
     val estado = rememberEstadoNavegacion(usuario.id to usuario.rol)
     val estadosPantalla = rememberSaveableStateHolder()
-    LaunchedEffect(abrirNotificaciones) {
+    LaunchedEffect(abrirNotificaciones, avisoSistema) {
         if (abrirNotificaciones) {
             estado.abrirDestino(IndicesNavegacion.NOTIFICACIONES)
+            if (avisoSistema?.getLongExtra("usuario_aviso", 0L) == usuario.id) {
+                val id = avisoSistema.getLongExtra("destino_aviso", 0L)
+                when (avisoSistema.getStringExtra("tipo_aviso")) {
+                    "NUEVA_COMPRA" -> estado.abrirDestino(IndicesNavegacion.VENTAS)
+                    "NUEVO_ENCUENTRO" -> if (id > 0) {
+                        estado.abrirDestino(IndicesNavegacion.COORDINACION)
+                        estado.abrirChatVentaPedido(id)
+                    }
+                    "NUEVO_MENSAJE" -> if (id > 0) {
+                        estado.abrirDestino(IndicesNavegacion.CONSULTAS)
+                        estado.abrirConversacion(id)
+                    }
+                    "STOCK_BAJO" -> if (id > 0) estado.abrirProducto(id)
+                    else -> if (id > 0) estado.abrirPedido(id)
+                }
+            }
             onNotificacionesAbiertas()
         }
     }
@@ -343,7 +360,9 @@ fun AppNavegacion(
                             contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
                         )
                     }
-                    if (puedeUsarAsistente) {
+                    val consultaAbierta = estado.pestana == IndicesNavegacion.CONSULTAS &&
+                        (estado.conversacionActivaId != null || estado.conversacionPendienteId != null)
+                    if (puedeUsarAsistente && !consultaAbierta) {
                         PulgaAsistenteFab(onClick = { estado.abrirDestino(IndicesNavegacion.CHATBOT) })
                     }
                 }
@@ -399,7 +418,7 @@ fun AppNavegacion(
             destino.confirmandoCompra -> {
                 ConfirmarCompraScreen(
                     onVolver = { estado.cerrarConfirmacionCompra() },
-                    onAbrirCoordinacion = { id -> estado.abrirPedido(id) },
+                    onAbrirCoordinacion = { id -> estado.abrirPedido(id, abrirChat = true) },
                     modifier = Modifier.padding(padding)
                 )
             }
@@ -430,12 +449,8 @@ fun AppNavegacion(
                 IndicesNavegacion.NOTIFICACIONES -> BandejaNotificacionesScreen(
                     onVerPedido = { id -> estado.abrirPedido(id) },
                     onVerCoordinacion = { id ->
-                        if (usuario.rol == "VENDEDOR") {
-                            estado.abrirDestino(IndicesNavegacion.VENTAS)
-                            estado.abrirChatVentaPedido(id)
-                        } else {
-                            estado.abrirPedido(id, abrirChat = true)
-                        }
+                        estado.abrirDestino(IndicesNavegacion.COORDINACION)
+                        estado.abrirChatVentaPedido(id)
                     },
                     onVerVentas = { estado.abrirDestino(IndicesNavegacion.VENTAS) },
                     onVerConversacion = { id ->
@@ -528,6 +543,8 @@ fun AppNavegacion(
 
                 // Coordinación es una bandeja propia, separada del historial y de ventas.
                 IndicesNavegacion.COORDINACION -> CoordinacionesScreen(
+                    pedidoInicial = estado.pedidoVentaChatPendienteId,
+                    consumirPedidoInicial = estado::consumirChatVentaPedido,
                     usuarioId = usuario.id,
                     modifier = Modifier.padding(padding)
                 )

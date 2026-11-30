@@ -121,9 +121,9 @@ export default function PagoPedido({ idPedido, onPagoActualizado }) {
     </div>}
     {pago.metodoPago === 'EFECTIVO' && pago.estadoPago === 'PENDIENTE_EFECTIVO' && <p className="pago-nota">Paga en efectivo cuando recibas el pedido. El vendedor confirmará el cobro.</p>}
     {pago.reservaHasta && <p className="pago-reserva">Reserva de stock hasta: {fechaReservaVisible(pago.reservaHasta)}</p>}
-    {vence && ['PENDIENTE_YAPE', 'PENDIENTE_EFECTIVO', 'RECHAZADO'].includes(pago.estadoPago) && <button className="btn-secundario" type="button" disabled={guardando}
+    {vence && !(pago.metodoPago === 'EFECTIVO' && pago.estadoEntrega === 'EN_PROCESO') && ['PENDIENTE_YAPE', 'PENDIENTE_EFECTIVO', 'RECHAZADO'].includes(pago.estadoPago) && <button className="btn-secundario" type="button" disabled={guardando}
       onClick={() => actualizar(() => reintentarCheckout(idPedido))}>{guardando ? 'Renovando reserva…' : 'Reintentar reserva de stock'}</button>}
-    {(pago.estadoPago === 'PAGADO' || (pago.metodoPago === 'EFECTIVO' && pago.estadoPago === 'PENDIENTE_EFECTIVO')) && <Link className="btn-primario pago-chat-enlace" to={`/entrega/${idPedido}`}>Coordinar entrega por chat</Link>}
+    {['EN_PROCESO', 'ENTREGADO'].includes(pago.estadoEntrega) && <Link className="btn-primario pago-chat-enlace" to={`/entrega/${idPedido}`}>Coordinar entrega por chat</Link>}
     {puedeReembolso && <button className="btn-secundario" type="button" disabled={guardando || pago.estadoReembolso === 'EN_TRAMITE'}
       onClick={() => window.confirm('¿Solicitar la devolución de este pedido?') && actualizar(() => solicitarReembolsoPedido(idPedido))}>
       {pago.estadoReembolso === 'EN_TRAMITE' ? 'Devolución en trámite' : 'Solicitar devolución'}

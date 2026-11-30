@@ -36,3 +36,8 @@ backend-user-api/uploads/
 
 # macOS Finder metadata
 .DS_Store
+
+# Generated AWS artifacts and database snapshots
+/aws-release-20261130-ready/
+/backend-admin/staticfiles/
+/mobile-android/work/

@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -39,6 +40,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -115,7 +117,58 @@ fun DetalleProductoScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.White,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+            ) { aviso ->
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = com.ejemplo.publicarproducto.view.theme.FondoTurquesaSuave,
+                    border = BorderStroke(1.dp, com.ejemplo.publicarproducto.view.theme.TurquesaBordeSuave),
+                    shadowElevation = 8.dp
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(shape = CircleShape, color = Color.White, modifier = Modifier.width(38.dp).height(38.dp)) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Default.ShoppingCart,
+                                    contentDescription = null,
+                                    tint = com.ejemplo.publicarproducto.view.theme.TurquesaTexto
+                                )
+                            }
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                aviso.visuals.message,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
+                            )
+                            Text(
+                                "Ya está en tu carrito.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = com.ejemplo.publicarproducto.view.theme.GrisTextoAccesible
+                            )
+                        }
+                        TextButton(
+                            onClick = aviso::performAction,
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = com.ejemplo.publicarproducto.view.theme.TurquesaTexto
+                            )
+                        ) {
+                            Text(aviso.visuals.actionLabel ?: "Ver carrito", maxLines = 1)
+                        }
+                    }
+                }
+            }
+        },
         bottomBar = {
             if (mostrarFooter && producto != null && disponibilidad != null) {
                 Surface(
@@ -369,7 +422,7 @@ private fun DetalleContenido(
             BotonVolverDetalle(onVolver, Modifier.align(Alignment.TopStart).padding(10.dp))
             Text(
                 text = "Sin imagen disponible",
-                color = Color(0xFF737373),
+                color = com.ejemplo.publicarproducto.view.theme.GrisTextoAccesible,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -385,7 +438,7 @@ private fun DetalleContenido(
 
     producto.categoria?.takeIf { it.isNotBlank() }?.let { categoria ->
         Text(text = categoria.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Bold,
-            color = Color(0xFF737373))
+            color = com.ejemplo.publicarproducto.view.theme.GrisTextoAccesible)
     }
 
     Text(
@@ -605,7 +658,7 @@ private fun ResenasProducto(viewModel: DetalleProductoViewModel) {
 @Composable
 private fun FilaDetalle(etiqueta: String, valor: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(etiqueta, color = Color(0xFF737373), fontSize = 14.sp)
+        Text(etiqueta, color = com.ejemplo.publicarproducto.view.theme.GrisTextoAccesible, fontSize = 14.sp)
         Text(valor, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
 }

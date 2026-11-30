@@ -368,7 +368,7 @@ private fun SeccionNumeroYape(usuarioId: Long) {
 
 private val PerfilAmarillo = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup
 private val PerfilGrafito = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
-private val PerfilGrisSeccion = Color(0xFF777777)
+private val PerfilGrisSeccion = com.ejemplo.publicarproducto.view.theme.GrisTextoAccesible
 private val PerfilSeparador = Color(0xFFE2E2E2)
 
 @Composable
@@ -631,8 +631,8 @@ private fun FormularioEdicionPerfil(viewModel: PerfilViewModel) {
                     colors = ButtonDefaults.buttonColors(
                         containerColor = PerfilAmarillo,
                         contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec,
-                        disabledContainerColor = PerfilAmarillo.copy(alpha = 0.55f),
-                        disabledContentColor = Color.White.copy(alpha = 0.65f)
+                        disabledContainerColor = com.ejemplo.publicarproducto.view.theme.FondoTurquesaSuave,
+                        disabledContentColor = PerfilGrafito
                     )
                 ) {
                     Text(if (guardando) "Guardando..." else "Guardar")
@@ -678,7 +678,7 @@ private fun SeccionVendedor(viewModel: PerfilViewModel) {
                         Text(
                             text = "Aún no has completado tu información comercial. " +
                                 "Complétala para generar más confianza en tus clientes.",
-                            color = Color.Gray,
+                            color = com.ejemplo.publicarproducto.view.theme.GrisTextoAccesible,
                             fontSize = 13.sp
                         )
                         Spacer(modifier = Modifier.height(8.dp))

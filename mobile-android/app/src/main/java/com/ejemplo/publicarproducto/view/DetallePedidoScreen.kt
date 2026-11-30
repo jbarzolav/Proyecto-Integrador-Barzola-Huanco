@@ -36,7 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -45,6 +45,7 @@ import coil.compose.AsyncImage
 import com.ejemplo.publicarproducto.model.remote.ConfiguracionServidor
 import com.ejemplo.publicarproducto.model.DetallePedidoResponse
 import com.ejemplo.publicarproducto.model.PedidoDetalleResponse
+import com.ejemplo.publicarproducto.model.remote.PagoGrupo
 import com.ejemplo.publicarproducto.view.components.IndicadorOffline
 import com.ejemplo.publicarproducto.view.components.fechaHoraPedidoVisible
 import com.ejemplo.publicarproducto.view.components.estadoPedidoVisible
@@ -53,6 +54,7 @@ import com.ejemplo.publicarproducto.viewmodel.MisPedidosViewModel
 import com.ejemplo.publicarproducto.view.theme.AzulNocheTecsup
 import com.ejemplo.publicarproducto.view.theme.TurquesaTecsup
 import com.ejemplo.publicarproducto.view.theme.FondoNeutro
+import kotlinx.coroutines.delay
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -67,7 +69,14 @@ fun DetallePedidoScreen(
     abrirChatCoordinacion: Boolean = false,
     onChatCoordinacionAbierto: () -> Unit = {}
 ) {
+    var pagoCompra by remember(idPedido) { mutableStateOf<PagoGrupo?>(null) }
     LaunchedEffect(idPedido) { viewModel.cargar(idPedido) }
+    LaunchedEffect(idPedido) {
+        while (true) {
+            delay(10_000)
+            viewModel.cargar(idPedido)
+        }
+    }
     LaunchedEffect(idPedido) {
         if (comprasViewModel.pedidos.none { it.idPedido == idPedido } && !comprasViewModel.cargando) {
             comprasViewModel.cargar()
@@ -118,7 +127,11 @@ fun DetallePedidoScreen(
                 ResumenEstadoCompra(pedido)
                 ProductosDeCompra(pedido, viewModel.imagenesProductos)
                 comprasViewModel.pedidos.firstOrNull { it.idPedido == idPedido }?.let { pedidoConExperiencia ->
-                    ExperienciaPedidoSection(pedidoConExperiencia, comprasViewModel)
+                    ExperienciaPedidoSection(
+                        pedidoConExperiencia,
+                        comprasViewModel,
+                        soloLectura = pedido.estado != "ENTREGADO"
+                    )
                 }
 
                 // Pago y coordinación están separados del comprobante de productos.
@@ -126,7 +139,9 @@ fun DetallePedidoScreen(
                     idPedido,
                     vendedor = false,
                     abrirChatInicial = abrirChatCoordinacion,
-                    onChatInicialAbierto = onChatCoordinacionAbierto
+                    onChatInicialAbierto = onChatCoordinacionAbierto,
+                    estadoPedido = pedido.estado,
+                    onPagoActualizado = { pagoCompra = it }
                 )
 
                 viewModel.mensajeCancelacion?.let { mensaje ->
@@ -138,7 +153,10 @@ fun DetallePedidoScreen(
                     )
                 }
 
-                if (pedido.estado == "REGISTRADO") {
+                val efectivoAceptadoSinCobrar = pedido.estado == "EN_PROCESO"
+                    && pagoCompra?.metodoPago == "EFECTIVO"
+                    && pagoCompra?.estadoPago == "PENDIENTE_EFECTIVO"
+                if (pedido.estado == "REGISTRADO" || efectivoAceptadoSinCobrar) {
                     var confirmandoCancelacion by remember(pedido.idPedido) { mutableStateOf(false) }
                     TextButton(
                         onClick = { confirmandoCancelacion = true },
@@ -152,7 +170,11 @@ fun DetallePedidoScreen(
                         AlertDialog(
                             onDismissRequest = { confirmandoCancelacion = false },
                             title = { Text("¿Cancelar esta compra?") },
-                            text = { Text("Esta compra se cancelará y no podrás deshacerlo.") },
+                            text = {
+                                Text(if (efectivoAceptadoSinCobrar)
+                                    "El vendedor aceptó el pedido, pero aún no confirmó el cobro en efectivo. Si cancelas, se detendrá la coordinación."
+                                else "Esta compra se cancelará y no podrás deshacerlo.")
+                            },
                             confirmButton = {
                                 TextButton(onClick = {
                                     confirmandoCancelacion = false
@@ -176,7 +198,7 @@ private fun ResumenEstadoCompra(pedido: PedidoDetalleResponse) {
     val (titulo, mensaje) = when (pedido.estado) {
         "EN_PROCESO" -> "En preparación" to "El vendedor está preparando tu compra."
         "ENTREGADO" -> "Compra entregada" to "Esta compra figura como entregada."
-        "CANCELADO" -> "Compra cancelada" to "Esta compra fue cancelada."
+        "CANCELADO" -> "Compra cancelada" to null
         else -> "Pedido recibido" to "Tu compra se registró correctamente."
     }
 
@@ -185,17 +207,21 @@ private fun ResumenEstadoCompra(pedido: PedidoDetalleResponse) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Realizada ${fechaHoraPedidoVisible(pedido.fecha)}", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                estadoPedidoVisible(pedido.estado),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            if (pedido.estado != "CANCELADO") {
+                Text(
+                    estadoPedidoVisible(pedido.estado),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         Text(titulo, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
             color = AzulNocheTecsup)
-        Text(mensaje, style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        HorizontalDivider(Modifier.padding(top = 10.dp), color = TurquesaTecsup.copy(alpha = 0.36f))
+        mensaje?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        HorizontalDivider(Modifier.padding(top = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
@@ -205,7 +231,8 @@ private fun ProductosDeCompra(pedido: PedidoDetalleResponse, imagenesProductos: 
     Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Lo que compraste", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(if (pedido.estado == "CANCELADO") "Productos del pedido" else "Lo que compraste",
+                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Text(
                         if (productos.size == 1) "1 producto" else "${productos.size} productos",
                         style = MaterialTheme.typography.bodySmall,
@@ -225,17 +252,19 @@ private fun ProductosDeCompra(pedido: PedidoDetalleResponse, imagenesProductos: 
                 }
             }
 
-            HorizontalDivider(color = TurquesaTecsup.copy(alpha = 0.36f))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Total de la compra", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("Importe registrado para este pedido", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        if (pedido.estado == "CANCELADO") "Importe del pedido" else "Total de la compra",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
                 Text(
                     formatoSoles(pedido.total),
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     color = AzulNocheTecsup
                 )
             }
@@ -249,14 +278,14 @@ private fun ProductoComprado(producto: DetallePedidoResponse, imagenUrl: String?
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(shape = RectangleShape, color = TurquesaTecsup.copy(alpha = 0.12f)) {
+        Surface(shape = RoundedCornerShape(8.dp), color = TurquesaTecsup.copy(alpha = 0.12f)) {
             val url = ConfiguracionServidor.urlImagen(imagenUrl)
             if (url != null) {
                 AsyncImage(
                     model = url,
                     contentDescription = producto.nombreProducto ?: "Imagen del producto",
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(56.dp).aspectRatio(1f).clip(RectangleShape)
+                    modifier = Modifier.size(56.dp).aspectRatio(1f).clip(RoundedCornerShape(8.dp))
                 )
             } else {
                 Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {

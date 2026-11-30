@@ -143,6 +143,7 @@ class MisPedidosViewModel : BaseOfflineViewModel() {
 
     /** Descarga los pedidos reales del backend y actualiza la copia local. */
     fun cargar() {
+        if (cargando) return
         // R2 - Se recuerda con qué usuario se lanzó la petición: si mientras
         // tanto cambia la sesión, el resultado NO se muestra en la pantalla
         // del usuario nuevo.

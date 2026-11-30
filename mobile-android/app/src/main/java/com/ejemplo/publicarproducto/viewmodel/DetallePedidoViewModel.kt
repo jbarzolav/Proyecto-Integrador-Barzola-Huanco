@@ -94,24 +94,25 @@ class DetallePedidoViewModel : BaseOfflineViewModel() {
         // tanto cambia la sesión, el resultado NO se muestra en la pantalla
         // del usuario nuevo.
         val usuario = usuarioId
+        if (cargando && idPedidoActual.value == idPedido) return
         idPedidoActual.value = idPedido
         cargando = true
         error = null
         viewModelScope.launch {
             try {
                 when (val resultado = contenedor.pedidos.refrescarDetalle(usuario, idPedido)) {
-                    is ResultadoApi.Exito -> if (usuario == usuarioId) sinConexion = false
+                    is ResultadoApi.Exito -> if (usuario == usuarioId && idPedidoActual.value == idPedido) sinConexion = false
                     is ResultadoApi.Error -> {
-                        if (usuario != usuarioId) return@launch
+                        if (usuario != usuarioId || idPedidoActual.value != idPedido) return@launch
                         if (resultado.temporal) sinConexion = true else error = resultado.mensaje
                     }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (usuario == usuarioId) error = "No se pudo cargar el detalle de tu compra. Inténtalo de nuevo."
+                if (usuario == usuarioId && idPedidoActual.value == idPedido) error = "No se pudo cargar el detalle de tu compra. Inténtalo de nuevo."
             } finally {
-                if (usuario == usuarioId) cargando = false
+                if (usuario == usuarioId && idPedidoActual.value == idPedido) cargando = false
             }
         }
     }

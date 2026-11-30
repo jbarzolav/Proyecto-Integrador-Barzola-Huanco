@@ -69,6 +69,8 @@ public class PagoService {
             throw new ExperienciaCompraException(CONFLICT,"Este pedido se paga en efectivo al entregar");
         if (Set.of("PAGADO","REEMBOLSADO","CANCELADO").contains(p.getEstadoPago()))
             throw new ExperienciaCompraException(CONFLICT,"El cobro ya está resuelto");
+        if (p.getReservaHasta()==null || !p.getReservaHasta().isAfter(LocalDateTime.now()))
+            throw new ExperienciaCompraException(CONFLICT,"La reserva venció: reintenta para reservar stock antes de enviar el comprobante");
         String limpio = codigo == null ? "" : codigo;
         if (!limpio.matches("[0-9]{3}"))
             throw new ExperienciaCompraException(BAD_REQUEST,"El código de operación Yape debe tener exactamente 3 dígitos");
@@ -78,6 +80,7 @@ public class PagoService {
         p.setCodigoOperacion(limpio);
         p.setComentarioPago(nota.isEmpty() ? null : nota);
         p.setEstadoPago("PENDIENTE_YAPE");
+        avisos.notificarComprobanteYape(p, limpio);
         return comprobante(p,"Comprobante Yape registrado: el vendedor debe confirmar el cobro.");
     }
 
@@ -91,7 +94,10 @@ public class PagoService {
             return comprobante(p,"Cobro ya confirmado: el pedido está pagado.");
         if (!Set.of("PENDIENTE_YAPE","PENDIENTE_EFECTIVO").contains(p.getEstadoPago()))
             throw new ExperienciaCompraException(CONFLICT,"El pedido no está pendiente de cobro");
-        if (p.getReservaHasta()==null || !p.getReservaHasta().isAfter(LocalDateTime.now()))
+        boolean efectivoAceptado = "EFECTIVO".equals(p.getMetodoPago()) && "EN_PROCESO".equals(p.getEstado());
+        if ("EFECTIVO".equals(p.getMetodoPago()) && !efectivoAceptado)
+            throw new ExperienciaCompraException(CONFLICT,"El vendedor debe aceptar el pedido antes de coordinar y confirmar el efectivo");
+        if (!efectivoAceptado && (p.getReservaHasta()==null || !p.getReservaHasta().isAfter(LocalDateTime.now())))
             throw new ExperienciaCompraException(CONFLICT,"La reserva venció: el comprador debe reintentar el checkout");
         if ("YAPE".equals(p.getMetodoPago())
                 && (p.getCodigoOperacion()==null || !p.getCodigoOperacion().matches("[0-9]{3}")))

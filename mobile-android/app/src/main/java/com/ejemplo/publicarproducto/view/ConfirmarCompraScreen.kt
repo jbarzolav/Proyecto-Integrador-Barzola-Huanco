@@ -148,7 +148,7 @@ fun ConfirmarCompraScreen(
                         onClick = { viewModel.cargarResumen() },
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium,
-                        colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)
+                        colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
                     ) {
                         Text("Reintentar")
                     }
@@ -264,7 +264,7 @@ private fun ComprobantePedido(
                     text = "S/ ${pedido.total?.setScale(2)?.toPlainString() ?: "0.00"}",
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 16.sp,
-                    color = RojoPulgaTec
+                    color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto
                 )
             }
 
@@ -272,7 +272,7 @@ private fun ComprobantePedido(
                 onClick = onVolver,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = MaterialTheme.shapes.medium,
-                colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)
+                colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
             ) {
                 Text("Volver al inicio")
             }

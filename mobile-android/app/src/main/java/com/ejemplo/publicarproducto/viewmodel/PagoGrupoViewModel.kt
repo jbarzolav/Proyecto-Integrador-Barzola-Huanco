@@ -4,6 +4,7 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ejemplo.publicarproducto.model.ErrorResponse
+import com.ejemplo.publicarproducto.model.di.ProveedorDatos
 import com.ejemplo.publicarproducto.model.remote.*
 import com.google.gson.Gson
 import kotlinx.coroutines.CancellationException
@@ -15,22 +16,83 @@ class PagoGrupoViewModel : ViewModel() {
     var pago by mutableStateOf<PagoGrupo?>(null); private set
     var ocupado by mutableStateOf(false); private set
     var error by mutableStateOf<String?>(null); private set
-    private fun ejecutar(accion: suspend () -> PagoGrupo) {
+    private var idsPendientesDeRetirar by mutableStateOf<List<Long>>(emptyList())
+    val requiereRetiroCarrito: Boolean get() = idsPendientesDeRetirar.isNotEmpty()
+
+    private fun ejecutar(
+        accion: suspend () -> PagoGrupo,
+        despuesDeCrear: (suspend (PagoGrupo) -> Unit)? = null
+    ) {
         if (ocupado) return
         ocupado=true; error=null
         viewModelScope.launch {
-            try { pago=accion() }
+            try {
+                val resultado = accion()
+                pago = resultado
+                despuesDeCrear?.invoke(resultado)
+            }
             catch (e: CancellationException) { throw e }
             catch (e: HttpException) { error = mensajeCheckout(e) }
             catch (e: Exception) { error="No se pudo conectar. Comprueba la conexión y actualiza el pedido." }
             finally { ocupado=false }
         }
     }
-    fun crear(vendedor:Long, ids:List<Long>, metodoPago:String) = ejecutar { repo.crear(vendedor,ids,metodoPago) }
-    fun refrescar(id: Long) = ejecutar { repo.resumen(id) }
+
+    fun crear(vendedor:Long, ids:List<Long>, metodoPago:String) = ejecutar(
+        accion = { repo.crear(vendedor,ids,metodoPago) },
+        despuesDeCrear = {
+            // El checkout ya reservó el pedido en el backend. Retiramos del
+            // carrito solo las líneas seleccionadas; el pedido conserva sus
+            // detalles para continuar con el pago y la entrega.
+            idsPendientesDeRetirar = ids.distinct()
+            retirarDelCarrito()
+        }
+    )
+
+    fun reintentarRetiroDelCarrito() {
+        if (ocupado || idsPendientesDeRetirar.isEmpty()) return
+        ocupado = true
+        error = null
+        viewModelScope.launch {
+            try { retirarDelCarrito() }
+            finally { ocupado = false }
+        }
+    }
+
+    private suspend fun retirarDelCarrito() {
+        val carrito = ProveedorDatos.actual.carrito
+        val lectura = carrito.obtenerCarrito()
+        if (lectura !is ResultadoApi.Exito) {
+            error = "El pedido se creó, pero no se pudo actualizar el carrito. Reintenta retirar los productos."
+            return
+        }
+
+        // Reconsultar hace idempotente el reintento si el DELETE anterior sí
+        // llegó al servidor, pero se perdió su respuesta.
+        val presentes = lectura.valor.mapNotNull { it.id }.toSet()
+        val porRetirar = idsPendientesDeRetirar.filter { it in presentes }
+        if (porRetirar.isEmpty()) {
+            idsPendientesDeRetirar = emptyList()
+            return
+        }
+        porRetirar.forEach { id -> carrito.eliminarItem(id) }
+
+        val verificacion = carrito.obtenerCarrito()
+        if (verificacion is ResultadoApi.Exito) {
+            val aunPresentes = verificacion.valor.mapNotNull { it.id }.toSet()
+            idsPendientesDeRetirar = porRetirar.filter { it in aunPresentes }
+        }
+        if (verificacion !is ResultadoApi.Exito || idsPendientesDeRetirar.isNotEmpty()) {
+            error = "El pedido se creó, pero algunos productos siguen en el carrito. Reintenta retirarlos."
+        } else {
+            error = null
+        }
+    }
+
+    fun refrescar(id: Long) = ejecutar(accion = { repo.resumen(id) })
     fun pagarYape(p: PagoGrupo, codigo: String, comentario: String?) =
-        ejecutar { repo.pagarYape(p.idPedido,codigo,comentario) }
-    fun reintentar(id: Long) = ejecutar { repo.reintentar(id) }
+        ejecutar(accion = { repo.pagarYape(p.idPedido,codigo,comentario) })
+    fun reintentar(id: Long) = ejecutar(accion = { repo.reintentar(id) })
     fun limpiar() { if (!ocupado) { pago=null; error=null } }
 }
 

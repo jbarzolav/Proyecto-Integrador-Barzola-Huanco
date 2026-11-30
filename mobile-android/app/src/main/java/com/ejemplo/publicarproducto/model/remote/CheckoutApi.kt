@@ -17,7 +17,11 @@ data class PagoGrupo(val idPedido: Long, val codigoPedido: String, val vendedorI
     val moneda: String, val estadoPago: String, val estadoEntrega: String, val referencia: String,
     val estadoReembolso: String?, val metodoPago: String? = null, val codigoOperacion: String? = null,
     val fechaPago: String? = null, val telefonoYape: String? = null, val comentarioPago: String? = null,
-    val mensaje: String? = null)
+    val mensaje: String? = null) {
+
+    val puedeCoordinar: Boolean
+        get() = estadoEntrega == "EN_PROCESO" || estadoEntrega == "ENTREGADO"
+}
 
 interface CheckoutApi {
     @POST("api/pedidos/checkout") suspend fun crear(@Body seleccion: SeleccionGrupo): PagoGrupo

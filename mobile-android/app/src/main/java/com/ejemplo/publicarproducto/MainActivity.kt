@@ -39,9 +39,11 @@ class MainActivity : ComponentActivity() {
 
     private var registrando by mutableStateOf(false)
     private var abrirNotificaciones by mutableStateOf(false)
+    private var avisoSistema by mutableStateOf<Intent?>(null)
 
     private fun recibirEnlace(intent: Intent?) {
         if (intent?.getBooleanExtra("abrir_notificaciones", false) == true) {
+            avisoSistema = intent
             abrirNotificaciones = true
         }
         val uri = intent?.data ?: return
@@ -105,6 +107,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onEstadoRegistro = { activa -> registrando = activa },
                         abrirNotificaciones = abrirNotificaciones,
+                        avisoSistema = avisoSistema,
                         onNotificacionesAbiertas = { abrirNotificaciones = false },
                         onPreferenciasCompletadas = ::solicitarPermisoNotificacionesDespuesDelOnboarding
                     )

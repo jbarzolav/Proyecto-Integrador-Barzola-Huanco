@@ -703,7 +703,7 @@ fun BuscarProductosScreen(
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec,
-                        disabledContainerColor = Color(0xFFE8E8E8), disabledContentColor = Color(0xFF777777)
+                        disabledContainerColor = Color(0xFFE8E8E8), com.ejemplo.publicarproducto.view.theme.GrisTextoAccesible
                     )
                 ) { Text("Aplicar filtros") }
                 TextButton(onClick = {
@@ -839,11 +839,11 @@ private fun FilaFavorito(
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text("S/ ${producto.precio ?: "0.00"}", style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                if (producto.estado.equals("DISPONIBLE", ignoreCase = true)) {
+                if (producto.estadoVisibleEnVitrina() == "DISPONIBLE") {
                     Text("Disponible", style = MaterialTheme.typography.labelMedium,
                         color = com.ejemplo.publicarproducto.view.theme.VerdeExito)
                 } else if (!producto.estado.isNullOrBlank()) {
-                    Text(producto.estado.orEmpty().replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
+                    Text(producto.estadoVisibleEnVitrina().replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase),
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -911,7 +911,7 @@ private fun TarjetaProductoListado(
                     fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (!producto.estado.isNullOrBlank()) {
-                        Text(producto.estado.orEmpty().replace('_', ' '), style = MaterialTheme.typography.labelSmall,
+                        Text(producto.estadoVisibleEnVitrina().replace('_', ' '), style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import ImagenCarrito from './ImagenCarrito.jsx'
 import { actualizarEstadoPedido, listarPedidosRecibidos } from '../api/pedidosVendedor.js'
@@ -29,6 +29,26 @@ export default function PedidosRecibidos() {
   const [aplicados, setAplicados] = useState({})
   const [pagina, setPagina] = useState(null)
   const [numero, setNumero] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
+  const ultimoRefrescoAutomatico = useRef(0)
+
+  // Mantiene la bandeja actualizada entre dispositivos y al volver a la pestaña.
+  useEffect(() => {
+    const actualizarAlVolver = () => {
+      const ahora = Date.now()
+      if (document.visibilityState !== 'visible' || ahora - ultimoRefrescoAutomatico.current < 3000) return
+      ultimoRefrescoAutomatico.current = ahora
+      setRefreshKey((actual) => actual + 1)
+    }
+    const intervalo = window.setInterval(actualizarAlVolver, 30000)
+    window.addEventListener('focus', actualizarAlVolver)
+    document.addEventListener('visibilitychange', actualizarAlVolver)
+    return () => {
+      window.clearInterval(intervalo)
+      window.removeEventListener('focus', actualizarAlVolver)
+      document.removeEventListener('visibilitychange', actualizarAlVolver)
+    }
+  }, [])
 
   useEffect(() => {
     if (hash.startsWith('#pedido-')) {
@@ -62,7 +82,7 @@ export default function PedidosRecibidos() {
     }
     cargarPedidos()
     return () => { vigente = false }
-  }, [aplicados])
+  }, [aplicados, refreshKey])
 
   function aplicarFiltros(evento) {
     evento.preventDefault()
@@ -95,7 +115,9 @@ export default function PedidosRecibidos() {
 
   /** HU 49.1 - Guarda el estado elegido y confirma el resultado. */
   async function guardarEstado(pedido) {
-    const nuevoEstado = seleccion[pedido.idPedido]
+    const permitidos = pedido.estadosPermitidos || []
+    const elegido = seleccion[pedido.idPedido]
+    const nuevoEstado = permitidos.includes(elegido) ? elegido : permitidos[0]
     if (!nuevoEstado || guardandoId !== null) return
     setGuardandoId(pedido.idPedido)
     setError('')
@@ -119,12 +141,18 @@ export default function PedidosRecibidos() {
     }
   }
 
-  if (cargando) return <section className="tarjeta"><p>Cargando pedidos recibidos...</p></section>
+  if (cargando && pedidos.length === 0) return <section className="tarjeta"><p>Cargando pedidos recibidos...</p></section>
   return <section className="tarjeta pedidos-recibidos">
     <header className="mis-compras-cabecera">
       <h2>Pedidos recibidos</h2>
-      <Link className="btn-secundario" to="/notificaciones">Ver notificaciones</Link>
+      <div className="botones">
+        <button className="btn-secundario" type="button" onClick={() => setRefreshKey((actual) => actual + 1)} disabled={cargando}>
+          {cargando ? 'Actualizando…' : 'Actualizar'}
+        </button>
+        <Link className="btn-secundario" to="/notificaciones">Ver notificaciones</Link>
+      </div>
     </header>
+    {cargando && <p role="status" aria-live="polite">Actualizando pedidos…</p>}
     <form className="filtros-pedidos pedidos-recibidos-filtros" onSubmit={aplicarFiltros}>
       <details className="pedidos-filtros-control">
         <summary className="pedidos-filtros-toggle">
@@ -170,7 +198,9 @@ export default function PedidosRecibidos() {
     {!error && resultados.length === 0 && <p>{(termino || Object.values(aplicados).some(Boolean)) ? 'No hay pedidos que coincidan con los filtros.' : 'Aún no tienes pedidos que incluyan tus productos.'}</p>}
     {!error && resultados.slice(inicio, inicio + PEDIDOS_POR_PAGINA).map((pedido) => {
       const permitidos = pedido.estadosPermitidos || []
-      const elegido = seleccion[pedido.idPedido] || ''
+      const seleccionado = seleccion[pedido.idPedido]
+      const elegido = permitidos.includes(seleccionado) ? seleccionado : permitidos[0] || ''
+      const esAceptarCompra = pedido.estado === 'REGISTRADO' && elegido === 'EN_PROCESO'
       return <article className="pedido-historial" id={`pedido-${pedido.idPedido}`} key={pedido.idPedido}>
         <header className="mis-compras-cabecera">
           <div>
@@ -204,7 +234,7 @@ export default function PedidosRecibidos() {
         </Link>
         {permitidos.length > 0 && <div className="pedido-recibido-estado">
           <label className="campo" htmlFor={`estado-${pedido.idPedido}`}>Actualizar estado</label>
-          <select
+          {permitidos.length > 1 && <select
             id={`estado-${pedido.idPedido}`}
             value={elegido}
             disabled={guardandoId !== null}
@@ -212,14 +242,14 @@ export default function PedidosRecibidos() {
           >
             <option value="">Selecciona un estado</option>
             {permitidos.map((estado) => <option key={estado} value={estado}>{estadoPedidoVisible(estado)}</option>)}
-          </select>
+          </select>}
           <button
             className="btn-primario"
             type="button"
             disabled={!elegido || guardandoId !== null}
             onClick={() => guardarEstado(pedido)}
           >
-            {guardandoId === pedido.idPedido ? 'Guardando...' : 'Guardar estado'}
+            {guardandoId === pedido.idPedido ? 'Guardando...' : esAceptarCompra ? 'Aceptar compra' : elegido === 'CANCELADO' ? 'Cancelar pedido' : 'Guardar estado'}
           </button>
         </div>}
       </article>

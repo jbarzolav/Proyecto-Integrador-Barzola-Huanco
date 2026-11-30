@@ -12,14 +12,14 @@ export default function ProgresoPedido({ pago }) {
       id: 'pago', titulo: estadoPago === 'REEMBOLSADO' ? 'Pago reembolsado' : 'Confirmación del pago',
       detalle: rechazado ? 'El vendedor observó el comprobante; registra uno nuevo.'
         : pagado ? 'El vendedor confirmó el cobro.'
-          : pago?.metodoPago === 'EFECTIVO' ? 'Se confirma cuando se entregue el efectivo.'
+          : pago?.metodoPago === 'EFECTIVO' ? 'El vendedor debe aceptar el pedido; el efectivo se confirma al entregar.'
             : 'El vendedor debe confirmar el pago Yape.',
       estado: pagado ? 'completo' : rechazado ? 'atencion' : cancelado ? 'cancelado' : 'actual',
     },
     {
       id: 'entrega', titulo: 'Entrega',
-      detalle: entregado ? 'Pedido entregado.' : pago?.metodoPago === 'EFECTIVO' && estadoPago === 'PENDIENTE_EFECTIVO' ? 'Coordina el encuentro por el chat; el vendedor confirmará el efectivo al entregarlo.' : pagado && !cancelado ? 'Coordina la entrega por el chat del pedido.' : 'Se habilita cuando el pago quede confirmado.',
-      estado: entregado ? 'completo' : cancelado ? 'cancelado' : pagado ? 'actual' : 'pendiente',
+      detalle: entregado ? 'Pedido entregado.' : estadoPago === 'PENDIENTE_EFECTIVO' && pago?.estadoEntrega === 'EN_PROCESO' ? 'Coordina la entrega por el chat; el vendedor confirmará el efectivo al entregarlo.' : estadoPago === 'PENDIENTE_EFECTIVO' ? 'El chat se habilita cuando el vendedor acepte el pedido.' : pago?.estadoEntrega === 'EN_PROCESO' && pagado && !cancelado ? 'Coordina la entrega por el chat del pedido.' : 'Se habilita cuando el vendedor confirme el pago.',
+      estado: entregado ? 'completo' : cancelado ? 'cancelado' : pago?.estadoEntrega === 'EN_PROCESO' || pagado ? 'actual' : 'pendiente',
     },
   ]
   if (pago?.estadoReembolso) {

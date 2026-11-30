@@ -102,6 +102,22 @@ public class NotificacionService {
                 });
     }
 
+    /** Avisa a cada vendedor cuando el comprador registra el código del comprobante Yape. */
+    @Transactional
+    public void notificarComprobanteYape(com.ejemplo.backenduserapi.entity.Pedido pedido, String codigoOperacion) {
+        pedido.getDetalles().stream()
+                .map(detalle -> detalle.getProducto().getVendedorId())
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .forEach(vendedorId -> {
+                    String clave = "yape:" + pedido.getId() + ":" + vendedorId + ":" + codigoOperacion;
+                    guardarSiNuevo(new Notificacion(NUEVA_COMPRA,
+                            "Comprobante Yape recibido para el pedido N.º " + pedido.getId()
+                                    + ". Revisa y confirma el pago.",
+                            LocalDateTime.now(), vendedorId, pedido.getId(), clave));
+                });
+    }
+
     private String nombreProductoParaAviso(String nombre) {
         if (nombre == null || nombre.isBlank()) return "Producto";
         String limpio = nombre.trim();

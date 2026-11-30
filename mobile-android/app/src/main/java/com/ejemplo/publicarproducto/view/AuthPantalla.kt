@@ -74,7 +74,7 @@ internal fun PantallaAutenticacion(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text("PULGATEC", color = RojoPulgaTec,
+                Text("PULGATEC", color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto,
                     style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(6.dp))
                 Text(titulo, color = TextoAutenticacion,

@@ -12,5 +12,11 @@ import java.util.List;
 public record PedidoVendedorResponse(Long idPedido, LocalDateTime fecha, String estado,
                                     LocalDateTime fechaActualizacion, BigDecimal total,
                                     List<DetallePedidoResponse> productos,
-                                    List<String> estadosPermitidos) {
+                                    List<String> estadosPermitidos,
+                                    String nombreComprador) {
+    public PedidoVendedorResponse(Long idPedido, LocalDateTime fecha, String estado,
+                                  LocalDateTime fechaActualizacion, BigDecimal total,
+                                  List<DetallePedidoResponse> productos, List<String> estadosPermitidos) {
+        this(idPedido, fecha, estado, fechaActualizacion, total, productos, estadosPermitidos, null);
+    }
 }

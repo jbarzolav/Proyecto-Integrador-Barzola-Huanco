@@ -13,12 +13,12 @@ import androidx.compose.ui.unit.sp
 
 /** Sistema visual PulgaTec con turquesa PulgaTec, grafito y superficies claras. */
 private val EsquemaPulgaTec = lightColorScheme(
-    primary = RojoPulgaTec,
-    onPrimary = GrafitoPulgaTec,
+    primary = TurquesaTexto,
+    onPrimary = Color.White,
     primaryContainer = RojoPulgaTecSuave,
     onPrimaryContainer = GrafitoPulgaTec,
-    secondary = TurquesaTexto,
-    onSecondary = Color.White,
+    secondary = TurquesaTecsup,
+    onSecondary = GrafitoPulgaTec,
     secondaryContainer = FondoTurquesaSuave,
     onSecondaryContainer = TextoPrincipal,
     tertiary = CoralPulgaTecMedio,

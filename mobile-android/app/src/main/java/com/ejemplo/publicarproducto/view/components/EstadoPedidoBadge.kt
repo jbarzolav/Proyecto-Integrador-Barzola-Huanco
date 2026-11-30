@@ -1,7 +1,7 @@
 package com.ejemplo.publicarproducto.view.components
 
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -18,13 +18,17 @@ import com.ejemplo.publicarproducto.view.theme.RojoError
 import com.ejemplo.publicarproducto.view.theme.RojoErrorFondo
 
 @Composable
-fun EstadoPedidoBadge(estado: String?, modifier: Modifier = Modifier) {
+fun EstadoPedidoBadge(
+    estado: String?,
+    modifier: Modifier = Modifier,
+    shape: Shape = RectangleShape
+) {
     val (fondo, tinta) = when (estado) {
         "ENTREGADO" -> VerdeExitoFondo to VerdeExito
         "CANCELADO" -> RojoErrorFondo to RojoError
         else -> TurquesaTecsup.copy(alpha = 0.14f) to AzulNocheTecsup
     }
-    Surface(modifier = modifier, color = fondo, shape = RectangleShape) {
+    Surface(modifier = modifier, color = fondo, shape = shape) {
         Text(
             text = estadoPedidoVisible(estado),
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),

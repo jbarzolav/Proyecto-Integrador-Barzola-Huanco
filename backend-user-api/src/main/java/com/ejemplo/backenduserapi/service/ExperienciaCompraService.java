@@ -106,6 +106,7 @@ public class ExperienciaCompraService {
     @Transactional
     public PedidoExperienciaResponse calificar(Long idPedido, CalificacionRequest request, Usuario usuario) {
         Pedido pedido = pedidoPropio(idPedido, usuario);
+        exigirPedidoEntregado(pedido);
         Integer valor = request.getValor();
         if (valor == null || valor < VALOR_MINIMO || valor > VALOR_MAXIMO) {
             throw error(HttpStatus.BAD_REQUEST, "La calificación debe estar entre 1 y 5.");
@@ -124,6 +125,7 @@ public class ExperienciaCompraService {
     @Transactional
     public PedidoExperienciaResponse resenar(Long idPedido, ResenaRequest request, Usuario usuario) {
         Pedido pedido = pedidoPropio(idPedido, usuario);
+        exigirPedidoEntregado(pedido);
         String destino = request.getDestino() == null
                 ? "" : request.getDestino().trim().toUpperCase(Locale.ROOT);
         if (!PRODUCTO.equals(destino) && !VENDEDOR.equals(destino)) {
@@ -183,8 +185,13 @@ public class ExperienciaCompraService {
         if (!usuario.getId().equals(pedido.getClienteId())) {
             throw error(HttpStatus.FORBIDDEN, "No puedes operar con una compra de otro cliente.");
         }
-        // El dominio actual no tiene estados de pedido: un pedido registrado es una compra elegible.
         return pedido;
+    }
+
+    private void exigirPedidoEntregado(Pedido pedido) {
+        if (!"ENTREGADO".equals(pedido.getEstado())) {
+            throw error(HttpStatus.CONFLICT, "Solo puedes calificar y reseñar una compra entregada.");
+        }
     }
 
     private void exigirCliente(Usuario usuario) {

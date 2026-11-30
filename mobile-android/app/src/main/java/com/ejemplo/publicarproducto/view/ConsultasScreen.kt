@@ -78,9 +78,9 @@ fun ConsultaProducto(productoId: Long) {
 private fun FormularioMensaje(model: ConsultasViewModel, productoId: Long?, conversacionId: Long?) {
     Surface(
         tonalElevation = 2.dp,
-        shadowElevation = 10.dp,
+        shadowElevation = 3.dp,
         color = Color(0xFFFFFEFA),
-        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -127,17 +127,23 @@ private fun FormularioMensaje(model: ConsultasViewModel, productoId: Long?, conv
                     )
                 )
 
+                val longitudMensaje = model.texto.trim().length
+                val sePuedeEnviar = !model.enviando && longitudMensaje in 1..(model.maximo ?: 0)
                 IconButton(
                     onClick = { model.enviar(productoId, conversacionId) },
-                    enabled = !model.enviando && model.maximo != null &&
-                        model.texto.trim().isNotEmpty() && model.texto.trim().length <= (model.maximo ?: 0),
+                    enabled = sePuedeEnviar,
                     modifier = Modifier.size(52.dp).background(
-                        if (model.enviando) MaterialTheme.colorScheme.surfaceVariant else GrafitoConsultas,
+                        if (sePuedeEnviar) MaterialTheme.colorScheme.primary else CremaConsultas,
                         CircleShape
                     )
                 ) {
                     if (model.enviando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar mensaje", tint = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
+                    else Icon(
+                        Icons.AutoMirrored.Filled.Send,
+                        contentDescription = "Enviar mensaje",
+                        tint = if (sePuedeEnviar) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
             if (model.enviando || model.cargando) {
@@ -208,30 +214,30 @@ fun ConsultasScreen(
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Consultas", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
+                        Text("Consultas", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold,
                             color = GrafitoConsultas)
                         Text(if (esVendedor) "Conversa con quienes buscan tus productos" else "Tus conversaciones de compra",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = { model.cargar(true) }, enabled = !model.cargando && !model.enviando,
-                        modifier = Modifier.size(44.dp).clip(RoundedCornerShape(6.dp)).background(CremaConsultas)) {
+                        modifier = Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(CremaConsultas)) {
                         Icon(Icons.Default.Refresh, contentDescription = "Actualizar consultas", tint = GrafitoConsultas)
                     }
                 }
 
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(6.dp)).background(CremaConsultas), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(CremaConsultas), contentAlignment = Alignment.Center) {
                         Icon(Icons.Default.ChatBubbleOutline, contentDescription = null, tint = GrafitoConsultas, modifier = Modifier.size(22.dp))
                     }
                     Column(Modifier.weight(1f)) {
-                        Text("Hablemos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = GrafitoConsultas)
+                        Text("Hablemos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = GrafitoConsultas)
                         Text(if (esVendedor) "Responde consultas y coordina ventas." else "Pregunta por un producto y coordina con su vendedor.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text("${model.conversaciones.size}", style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold, color = GrafitoConsultas)
+                            fontWeight = FontWeight.SemiBold, color = GrafitoConsultas)
                         Text("chats", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -243,10 +249,10 @@ fun ConsultasScreen(
                     placeholder = { Text("Buscar producto o mensaje") },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = RojoPulgaTecOscuro) },
                     singleLine = true,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = GrafitoConsultas, unfocusedTextColor = GrafitoConsultas,
-                        focusedBorderColor = GrafitoConsultas, unfocusedBorderColor = BordeCalidoConsultas,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary, unfocusedBorderColor = BordeCalidoConsultas,
                         focusedLabelColor = GrafitoConsultas, cursorColor = GrafitoConsultas,
                         focusedContainerColor = Color.White, unfocusedContainerColor = Color.White
                     )
@@ -258,11 +264,11 @@ fun ConsultasScreen(
                             selected = filtroActivo == filtro,
                             onClick = { filtroActivo = filtro },
                             label = { Text(filtro) },
-                            shape = RoundedCornerShape(6.dp),
+                            shape = RoundedCornerShape(10.dp),
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+                                selectedContainerColor = CremaConsultas,
+                                selectedLabelColor = GrafitoConsultas,
+                                selectedLeadingIconColor = GrafitoConsultas,
                                 containerColor = Color.White,
                                 labelColor = GrafitoConsultas
                             )
@@ -326,9 +332,9 @@ fun ConsultasScreen(
                             Box {
                                 if (imagen != null) {
                                     AsyncImage(model = imagen, contentDescription = "Imagen de ${c.productoNombre}",
-                                        contentScale = ContentScale.Crop, modifier = Modifier.size(60.dp).clip(RoundedCornerShape(4.dp)))
+                                        contentScale = ContentScale.Crop, modifier = Modifier.size(60.dp).clip(RoundedCornerShape(8.dp)))
                                 } else {
-                                    Box(modifier = Modifier.size(60.dp).clip(RoundedCornerShape(4.dp)).background(CremaConsultas)) {
+                                    Box(modifier = Modifier.size(60.dp).clip(RoundedCornerShape(8.dp)).background(CremaConsultas)) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(Icons.Default.ChatBubbleOutline, contentDescription = null, tint = GrafitoConsultas)
                                         }
@@ -339,7 +345,7 @@ fun ConsultasScreen(
                                 }
                             }
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(c.productoNombre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                                Text(c.productoNombre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                                     color = GrafitoConsultas, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
                                     c.ultimoMensaje?.contenido ?: "Sin mensajes",
@@ -351,8 +357,10 @@ fun ConsultasScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(c.otroParticipanteNombre?.takeIf(String::isNotBlank) ?: if (c.ultimoMensaje == null) "Nueva consulta" else c.ultimoMensaje.emisorRol.lowercase().replaceFirstChar(Char::uppercase),
                                         style = MaterialTheme.typography.labelSmall, color = GrafitoConsultas)
-                                    Text("· ${if (c.productoDisponible == false) "No disponible" else "Producto"}", style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (c.productoDisponible != false) {
+                                        Text("· Producto", style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                 }
                                 if (c.productoDisponible == false) {
                                     Text("Producto no disponible", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
@@ -361,7 +369,7 @@ fun ConsultasScreen(
                             Text(c.ultimoMensaje?.fecha?.let(::fechaHoraChatVisible).orEmpty(),
                                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        HorizontalDivider(color = Color(0xFFE7E7E7), thickness = 1.dp)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f), thickness = 1.dp)
                     }
                 }
             }
@@ -379,10 +387,10 @@ fun ConsultasScreen(
                             model = imagen,
                             contentDescription = "Imagen de ${c.productoNombre}",
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(4.dp))
+                            modifier = Modifier.size(56.dp).clip(MaterialTheme.shapes.small)
                         )
                     } else {
-                        Box(Modifier.size(56.dp).clip(RoundedCornerShape(4.dp)).background(CremaConsultas), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(56.dp).clip(MaterialTheme.shapes.small).background(CremaConsultas), contentAlignment = Alignment.Center) {
                             Icon(Icons.Default.ChatBubbleOutline, contentDescription = null, tint = GrafitoConsultas)
                         }
                     }
@@ -400,7 +408,7 @@ fun ConsultasScreen(
                         }
                     }
                 }
-                HorizontalDivider(color = Color(0xFFE7E7E7), thickness = 1.dp)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
             }
 
             // Lista de mensajes (LazyColumn para scroll fluido y eficiente con teclado)
@@ -443,20 +451,20 @@ fun ConsultasScreen(
                     ) {
                         Surface(
                             modifier = Modifier.widthIn(max = maxWidth * 0.84f),
-                            shape = if (propio) RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp)
-                                else RoundedCornerShape(22.dp, 22.dp, 22.dp, 6.dp),
-                                color = if (propio) com.ejemplo.publicarproducto.view.theme.TurquesaTecsup else MaterialTheme.colorScheme.surface
+                            shape = if (propio) RoundedCornerShape(16.dp, 16.dp, 6.dp, 16.dp)
+                                else RoundedCornerShape(16.dp, 16.dp, 16.dp, 6.dp),
+                            color = if (propio) CremaConsultas else MaterialTheme.colorScheme.surfaceVariant
                         ) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
                                     text = "${if (propio) "Tú" else if (esVendedor) "Cliente" else "Vendedor"} · ${fechaHoraChatVisible(m.fecha)}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (propio) com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = m.contenido,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = if (propio) com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec else MaterialTheme.colorScheme.onSurface
+                                    color = GrafitoConsultas
                                 )
                             }
                         }

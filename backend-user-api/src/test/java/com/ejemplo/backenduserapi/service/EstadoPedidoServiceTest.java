@@ -17,6 +17,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import jakarta.persistence.EntityManager;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -29,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -43,6 +46,7 @@ class EstadoPedidoServiceTest {
     @Mock private PedidoRepository pedidos;
     @Mock private HistorialEstadoPedidoRepository historial;
     @Mock private NotificacionService notificaciones;
+    @Mock private EntityManager em;
     @InjectMocks private EstadoPedidoService servicio;
 
     private Usuario vendedor;
@@ -50,6 +54,7 @@ class EstadoPedidoServiceTest {
 
     @BeforeEach
     void preparar() {
+        ReflectionTestUtils.setField(servicio, "em", em);
         vendedor = usuario(40L, Rol.VENDEDOR);
         // Fecha del pedido en el pasado: la fecha del cambio siempre es posterior.
         pedido = new Pedido(10L, LocalDateTime.now().minusHours(1));
@@ -153,6 +158,48 @@ class EstadoPedidoServiceTest {
 
         assertEquals(403, excepcion.getEstado().value());
         assertEquals("Solo un vendedor puede actualizar el estado de un pedido.", excepcion.getMessage());
+        verify(historial, never()).save(any());
+    }
+
+    @Test
+    void compradorPuedeCancelarEfectivoAceptadoMientrasSigaSinCobro() {
+        Usuario comprador = usuario(10L, Rol.CLIENTE);
+        pedido.iniciarCheckout(40L, "EFECTIVO");
+        pedido.setEstadoPago("PENDIENTE_EFECTIVO");
+        pedido.setEstado("EN_PROCESO");
+        when(pedidos.findById(20L)).thenReturn(Optional.of(pedido));
+        doNothing().when(em).refresh(pedido, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        when(historial.save(any())).thenAnswer(invocacion -> invocacion.getArgument(0));
+        when(historial.findByPedidoIdOrderByFechaCambioDesc(20L)).thenReturn(List.of());
+
+        var respuesta = servicio.cancelarCompra(20L, comprador);
+
+        assertEquals("EN_PROCESO", respuesta.estadoAnterior());
+        assertEquals("CANCELADO", respuesta.estado());
+        assertEquals("CANCELADO", pedido.getEstado());
+        assertEquals("CANCELADO", pedido.getEstadoPago());
+        verify(notificaciones).notificarCambioEstado(any(HistorialEstadoPedido.class));
+    }
+
+    @Test
+    void compradorNoPuedeCancelarYapeEnProcesoNiPedidoYaPagado() {
+        Usuario comprador = usuario(10L, Rol.CLIENTE);
+        pedido.iniciarCheckout(40L, "YAPE");
+        pedido.setEstadoPago("PENDIENTE_YAPE");
+        pedido.setEstado("EN_PROCESO");
+        when(pedidos.findById(20L)).thenReturn(Optional.of(pedido));
+        doNothing().when(em).refresh(pedido, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+
+        var pendiente = assertThrows(ExperienciaCompraException.class,
+                () -> servicio.cancelarCompra(20L, comprador));
+        assertEquals(400, pendiente.getEstado().value());
+        assertEquals("PENDIENTE_YAPE", pedido.getEstadoPago());
+
+        pedido.setEstadoPago("PAGADO");
+        var pagado = assertThrows(ExperienciaCompraException.class,
+                () -> servicio.cancelarCompra(20L, comprador));
+        assertEquals(409, pagado.getEstado().value());
+        assertEquals("PAGADO", pedido.getEstadoPago());
         verify(historial, never()).save(any());
     }
 

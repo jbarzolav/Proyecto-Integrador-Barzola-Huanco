@@ -109,7 +109,7 @@ fun RecuperacionScreen(
                         Text(if (cargando) "Guardando..." else "Guardar contraseña")
                     }
                     TextButton(onClick = viewModel::usarOtroCodigo, enabled = !cargando) {
-                        Text("Usar otro código", color = RojoPulgaTecSuave)
+                        Text("Usar otro código", color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)
                     }
                 }
             }
@@ -125,12 +125,12 @@ fun RecuperacionScreen(
                 modifier = Modifier.fillMaxWidth()) { Text("Ingresar el código") }
         }
         TextButton(onClick = onVolver, enabled = !cargando, modifier = Modifier.fillMaxWidth()) {
-            Text("Volver a iniciar sesión", color = RojoPulgaTecSuave)
+            Text("Volver a iniciar sesión", color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)
         }
         if (viewModel.paso != PasoRecuperacion.CORREO && !completado) {
             TextButton(onClick = viewModel::volverAlCorreo, enabled = !cargando,
                 modifier = Modifier.fillMaxWidth()) {
-                Text("Solicitar un nuevo código", color = RojoPulgaTecSuave)
+                Text("Solicitar un nuevo código", color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)
             }
         }
     }

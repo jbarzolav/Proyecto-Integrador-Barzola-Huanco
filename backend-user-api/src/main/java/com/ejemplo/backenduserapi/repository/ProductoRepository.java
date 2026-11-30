@@ -16,9 +16,8 @@ import java.math.BigDecimal;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 public interface ProductoRepository extends JpaRepository<Producto, Long> {
-    // Reserva: cuenta los pedidos con cobro pendiente (estado antiguo PENDIENTE
-    // o los nuevos PENDIENTE_YAPE / PENDIENTE_EFECTIVO) mientras dure la reserva.
-    @Query("select coalesce(sum(d.cantidad),0) from DetallePedido d where d.producto.id=:producto and d.pedido.estadoPago in ('PENDIENTE','PENDIENTE_YAPE','PENDIENTE_EFECTIVO') and d.pedido.reservaHasta>:ahora and (:excluir is null or d.pedido.id<>:excluir)")
+    // Efectivo aceptado conserva las unidades reservadas hasta cobrar o cerrar el pedido.
+    @Query("select coalesce(sum(d.cantidad),0) from DetallePedido d where d.producto.id=:producto and ((d.pedido.estadoPago in ('PENDIENTE','PENDIENTE_YAPE','PENDIENTE_EFECTIVO') and d.pedido.reservaHasta>:ahora) or (d.pedido.estado='EN_PROCESO' and d.pedido.metodoPago='EFECTIVO' and d.pedido.estadoPago='PENDIENTE_EFECTIVO')) and (:excluir is null or d.pedido.id<>:excluir)")
     long reservadas(@Param("producto") Long producto, @Param("ahora") java.time.LocalDateTime ahora, @Param("excluir") Long excluir);
     // Serializa la creación/reutilización de conversaciones sobre un producto.
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)

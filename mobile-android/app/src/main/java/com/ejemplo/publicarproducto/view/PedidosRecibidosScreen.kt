@@ -49,6 +49,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
 import coil.compose.AsyncImage
 import com.ejemplo.publicarproducto.model.PedidoVendedorResponse
 import com.ejemplo.publicarproducto.model.remote.ConfiguracionServidor
@@ -77,6 +78,12 @@ fun PedidosRecibidosScreen(
         // También refresca ventas ya guardadas: versiones anteriores podían
         // haberlas almacenado sin imagen y esa caché impedía actualizar las fotos.
         if (!viewModel.cargando) viewModel.cargar()
+    }
+    LaunchedEffect(viewModel) {
+        while (true) {
+            delay(10_000)
+            if (!viewModel.cargando) viewModel.cargar()
+        }
     }
     LaunchedEffect(pedidoAChat) {
         pedidoAChat?.let {
@@ -193,7 +200,7 @@ fun PedidosRecibidosScreen(
             Row(Modifier.padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(resumen.joinToString(" · "), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                 TextButton(onClick = viewModel::limpiarFiltros,
-                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = RojoPulgaTec)) { Text("Limpiar") }
+                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)) { Text("Limpiar") }
             }
         }
         // Mejora técnica Offline First: modo sin conexión, pendientes y avisos.
@@ -205,7 +212,7 @@ fun PedidosRecibidosScreen(
         )
         val avisos = viewModel.notificaciones.filter { it.tipo == "NUEVA_COMPRA" }
         if (avisos.isNotEmpty()) TextButton(onClick = { mostrarAvisos = !mostrarAvisos },
-            colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = RojoPulgaTec)) {
+            colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)) {
             Text(if (mostrarAvisos) "Ocultar avisos" else "Avisos de compra (${avisos.size})")
         }
         if (mostrarAvisos) Card(Modifier.fillMaxWidth()) {
@@ -255,7 +262,7 @@ fun PedidosRecibidosScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(viewModel.error.orEmpty(), color = MaterialTheme.colorScheme.error)
                 Button(onClick = viewModel::cargar, modifier = Modifier.fillMaxWidth(),
-                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)) { Text("Reintentar") }
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = RojoPulgaTec, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)) { Text("Reintentar") }
                 }
             }
             viewModel.pedidos.isEmpty() -> item(key = "ventas-vacio") {
@@ -292,12 +299,22 @@ private fun PedidoRecibidoCard(
     onChatAbierto: () -> Unit = {}
 ) {
     var menuAbierto by remember(pedido.idPedido) { mutableStateOf(false) }
-    var seleccionado by remember(pedido.idPedido) { mutableStateOf("") }
+    var seleccionado by remember(pedido.idPedido, pedido.estadosPermitidos) {
+        mutableStateOf(pedido.estadosPermitidos.orEmpty().firstOrNull() ?: "")
+    }
     val permitidos = pedido.estadosPermitidos.orEmpty()
+    val estadoPendiente = viewModel.estadosPendientes[pedido.idPedido]
+    val enProceso = pedido.estado == "EN_PROCESO"
     var detalle by rememberSaveable(pedido.idPedido) { mutableStateOf(abrirChat) }
     var abrirChatSolicitado by rememberSaveable(pedido.idPedido) { mutableStateOf(false) }
     LaunchedEffect(viewModel.pedidoEnfocadoId) {
         if (viewModel.pedidoEnfocadoId == pedido.idPedido) detalle = true
+    }
+    LaunchedEffect(abrirChat, enProceso) {
+        if (!enProceso) {
+            abrirChatSolicitado = false
+            if (abrirChat) onChatAbierto()
+        }
     }
 
     Surface(
@@ -319,17 +336,19 @@ private fun PedidoRecibidoCard(
                         Text("Compra recibida", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
                         EstadoPedidoBadge(pedido.estado)
                     }
+                    Text("Comprador: " + (pedido.nombreComprador?.takeIf { it.isNotBlank() } ?: "Comprador"),
+                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = RojoPulgaTecOscuro)
                     Text(fechaHoraPedidoVisible(pedido.fecha), style = MaterialTheme.typography.bodySmall, color = RojoPulgaTecOscuro.copy(alpha = 0.72f))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text("${pedido.productos.size} ${if (pedido.productos.size == 1) "producto" else "productos"}", style = MaterialTheme.typography.bodyMedium, color = RojoPulgaTecOscuro)
-                        Text("Total: S/ ${pedido.total.setScale(2).toPlainString()}", fontWeight = FontWeight.Bold, color = RojoPulgaTec)
+                        Text("Total: S/ ${pedido.total.setScale(2).toPlainString()}", fontWeight = FontWeight.Bold, color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)
                     }
                 }
             }
 
-            viewModel.estadosPendientes[pedido.idPedido]?.let { pendiente ->
+            estadoPendiente?.let { pendiente ->
                 Text(
-                    "Estado pendiente de sincronizar: ${estadoPedidoVisible(pendiente)}",
+                    "Cambio pendiente: ${estadoPedidoVisible(pendiente)}. El servidor aún no lo confirmó; los filtros muestran el estado confirmado.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -341,17 +360,19 @@ private fun PedidoRecibidoCard(
                     colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)) {
                     Text(if (detalle) "Ocultar productos" else "Ver productos · ${pedido.productos.size}")
                 }
-                Box(Modifier.weight(1f)) {
-                    CoordinarEntrega(
-                        pedido.idPedido,
-                        vendedor = true,
-                        compacto = true,
-                        onChatInicialAbierto = onChatAbierto,
-                        onAbrirChat = {
-                            detalle = true
-                            abrirChatSolicitado = true
-                        }
-                    )
+                if (enProceso) {
+                    Box(Modifier.weight(1f)) {
+                        CoordinarEntrega(
+                            pedido.idPedido,
+                            vendedor = true,
+                            compacto = true,
+                            estadoPedido = pedido.estado,
+                            onAbrirChat = {
+                                detalle = true
+                                abrirChatSolicitado = true
+                            }
+                        )
+                    }
                 }
             }
 
@@ -404,25 +425,28 @@ private fun PedidoRecibidoCard(
                 CoordinarEntrega(
                     pedido.idPedido,
                     vendedor = true,
-                    abrirChatInicial = abrirChat || abrirChatSolicitado,
+                    abrirChatInicial = enProceso && (abrirChat || abrirChatSolicitado),
                     onChatInicialAbierto = {
                         abrirChatSolicitado = false
                         onChatAbierto()
                     },
-                    mostrarBotonChat = false
+                    mostrarBotonChat = false,
+                    estadoPedido = pedido.estado
                 )
                 if (permitidos.isNotEmpty()) {
                     Text("Cambiar estado del pedido", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Box {
-                        OutlinedButton(onClick = { menuAbierto = true }, enabled = viewModel.guardandoId == null) {
-                            Text(if (seleccionado !in permitidos) "Elegir nuevo estado" else estadoPedidoVisible(seleccionado))
-                        }
-                        DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
-                            permitidos.forEach { estado ->
-                                DropdownMenuItem(text = { Text(estadoPedidoVisible(estado)) }, onClick = {
-                                    seleccionado = estado
-                                    menuAbierto = false
-                                })
+                    if (permitidos.size > 1) {
+                        Box {
+                            OutlinedButton(onClick = { menuAbierto = true }, enabled = viewModel.guardandoId == null) {
+                                Text(if (seleccionado !in permitidos) "Elegir nuevo estado" else estadoPedidoVisible(seleccionado))
+                            }
+                            DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
+                                permitidos.forEach { estado ->
+                                    DropdownMenuItem(text = { Text(estadoPedidoVisible(estado)) }, onClick = {
+                                        seleccionado = estado
+                                        menuAbierto = false
+                                    })
+                                }
                             }
                         }
                     }
@@ -430,8 +454,15 @@ private fun PedidoRecibidoCard(
                         onClick = { viewModel.actualizarEstado(pedido.idPedido, seleccionado) },
                         enabled = viewModel.guardandoId == null,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)
-                    ) { Text(if (viewModel.guardandoId == pedido.idPedido) "Guardando..." else "Guardar estado") }
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = RojoPulgaTec, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
+                    ) {
+                        Text(when {
+                            viewModel.guardandoId == pedido.idPedido -> "Guardando..."
+                            pedido.estado == "REGISTRADO" && seleccionado == "EN_PROCESO" -> "Aceptar compra"
+                            seleccionado == "CANCELADO" -> "Cancelar pedido"
+                            else -> "Guardar estado"
+                        })
+                    }
                 }
             }
         }

@@ -266,7 +266,7 @@ private fun IndicadorEscribiendo() {
         border = BorderStroke(1.dp, RojoPulgaTecSuave)) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = RojoPulgaTec)
+            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)
             Text("Preparando respuesta…", style = MaterialTheme.typography.bodySmall, color = RojoPulgaTecOscuro)
         }
     }
@@ -326,7 +326,7 @@ private fun BurbujaMensaje(
                     )
                     if (mostrarReintento) {
                         TextButton(onClick = onReintentar,
-                            colors = ButtonDefaults.textButtonColors(contentColor = RojoPulgaTec)) { Text("Reintentar") }
+                            colors = ButtonDefaults.textButtonColors(contentColor = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)) { Text("Reintentar") }
                     }
                 }
             }
@@ -378,7 +378,7 @@ private fun TarjetaProducto(
             Text(
                 text = "S/ ${producto.precio ?: "0.00"}",
                 fontWeight = FontWeight.SemiBold,
-                color = RojoPulgaTec,
+                color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto,
                 fontSize = 14.sp
             )
 
@@ -393,7 +393,7 @@ private fun TarjetaProducto(
             Text(
                 text = "Ver producto →",
                 fontSize = 11.sp,
-                color = RojoPulgaTec,
+                color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto,
                 fontWeight = FontWeight.SemiBold
             )
         }

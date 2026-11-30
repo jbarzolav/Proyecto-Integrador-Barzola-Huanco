@@ -108,7 +108,7 @@ fun ChatEntregaScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "$rolOtro · Coordinación de entrega",
+                                    text = "$rolOtro · Coordinación",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.72f)
                                 )
@@ -138,9 +138,8 @@ fun ChatEntregaScreen(
             },
             bottomBar = {
                 Surface(
-                    shadowElevation = 8.dp,
-                    tonalElevation = 8.dp,
-                    color = FondoNeutro
+                    shadowElevation = 3.dp,
+                    color = MaterialTheme.colorScheme.surface
                 ) {
                     Column(
                         Modifier
@@ -156,7 +155,7 @@ fun ChatEntregaScreen(
                             onClick = { encuentro = true },
                             enabled = vm.hilo != null && !vm.chatOcupado,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = MaterialTheme.shapes.large,
+                            shape = MaterialTheme.shapes.medium,
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)
                         ) {
                             Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp), tint = GrafitoChat)
@@ -174,10 +173,10 @@ fun ChatEntregaScreen(
                                 placeholder = { Text("Escribe un mensaje") },
                                 modifier = Modifier.weight(1f),
                                 maxLines = 4,
-                                shape = MaterialTheme.shapes.large,
+                                shape = MaterialTheme.shapes.medium,
                                 enabled = vm.hilo != null && !vm.chatOcupado,
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = AmarilloChatBorde,
+                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
                                     focusedLabelColor = GrafitoChat,
                                     cursorColor = GrafitoChat
                                 )
@@ -186,8 +185,8 @@ fun ChatEntregaScreen(
                                 onClick = { vm.enviar(id) },
                                 enabled = vm.hilo != null && !vm.chatOcupado && vm.borrador.isNotBlank(),
                                 colors = IconButtonDefaults.filledIconButtonColors(
-                                    containerColor = GrafitoChat,
-                                    contentColor = Color.White
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
                                 )
                             ) {
                                 Icon(Icons.AutoMirrored.Filled.Send, "Enviar mensaje")
@@ -278,14 +277,14 @@ fun ChatEntregaScreen(
                                 Surface(
                                     Modifier.widthIn(max = maxWidth * 0.84f),
                                     shape = MaterialTheme.shapes.medium,
-                                color = if (propio) com.ejemplo.publicarproducto.view.theme.TurquesaTecsup else Color(0xFFFFFEFA)
+                                    color = if (propio) AmarilloChat else MaterialTheme.colorScheme.surface
                                 ) {
                                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(
                                             emisor,
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (propio) com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                         Text(mensaje.texto, style = MaterialTheme.typography.bodyMedium,
                                             color = if (propio) com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec else MaterialTheme.colorScheme.onSurface)
@@ -296,7 +295,7 @@ fun ChatEntregaScreen(
                                                     .format(DateTimeFormatter.ofPattern("dd/MM · HH:mm"))
                                             }.getOrDefault(""),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = if (propio) com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.align(Alignment.End)
                                         )
                                     }

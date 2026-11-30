@@ -61,10 +61,27 @@ public class EstadoPedidoService {
         exigirVendedor(vendedor);
 
         Pedido pedido = pedidoDelVendedor(idPedido, vendedor);
+        boolean cancelarEfectivoPendiente = false;
         if (pedido.getCodigoPedido()!=null) {
-            bloquear(pedido, "Solo se puede entregar un pedido pagado; el comprador gestiona su devolución.");
-            if (!"PAGADO".equals(pedido.getEstadoPago()) || "EN_TRAMITE".equals(pedido.getEstadoReembolso()) || !"ENTREGADO".equalsIgnoreCase(estadoSolicitado(request)))
-                throw error(HttpStatus.CONFLICT,"Solo se puede entregar un pedido pagado; el comprador gestiona su devolución.");
+            bloquear(pedido, "El estado del pedido cambió. Actualiza e inténtalo de nuevo.");
+            boolean aceptarEfectivo = "REGISTRADO".equals(pedido.getEstado())
+                    && "EN_PROCESO".equalsIgnoreCase(estadoSolicitado(request))
+                    && "EFECTIVO".equals(pedido.getMetodoPago())
+                    && "PENDIENTE_EFECTIVO".equals(pedido.getEstadoPago())
+                    && pedido.getReservaHasta() != null
+                    && pedido.getReservaHasta().isAfter(LocalDateTime.now());
+            cancelarEfectivoPendiente = ("REGISTRADO".equals(pedido.getEstado())
+                    || "EN_PROCESO".equals(pedido.getEstado()))
+                    && "CANCELADO".equalsIgnoreCase(estadoSolicitado(request))
+                    && "EFECTIVO".equals(pedido.getMetodoPago())
+                    && "PENDIENTE_EFECTIVO".equals(pedido.getEstadoPago());
+            boolean entregarCompraPagada = "EN_PROCESO".equals(pedido.getEstado())
+                    && "ENTREGADO".equalsIgnoreCase(estadoSolicitado(request))
+                    && "PAGADO".equals(pedido.getEstadoPago())
+                    && !"EN_TRAMITE".equals(pedido.getEstadoReembolso());
+            if (!aceptarEfectivo && !cancelarEfectivoPendiente && !entregarCompraPagada)
+                throw error(HttpStatus.CONFLICT,
+                        "El pedido en línea solo puede aceptarse en efectivo pendiente o entregarse si ya está pagado.");
         }
 
         EstadoPedido destino = EstadoPedido.desde(estadoSolicitado(request));
@@ -85,38 +102,43 @@ public class EstadoPedidoService {
                     "No se permite pasar de " + origen.name() + " a " + destino.name() + ".");
         }
 
-        return aplicarCambio(pedido, origen, destino, vendedor);
+        if (pedido.getCodigoPedido() != null && cancelarEfectivoPendiente) {
+            pedido.setEstadoPago("CANCELADO");
+        }
+
+        PedidoEstadoActualizadoResponse respuesta = aplicarCambio(pedido, origen, destino, vendedor);
+        return respuesta;
     }
 
     /**
-     * HU 59.5 / HU 65 - El comprador cancela su propia compra mientras
-     * esté registrada.
-     *
-     *  - 404 si el pedido no existe; 403 si pertenece a otro cliente.
-     *  - 400 si ya no está en REGISTRADO (una compra en proceso solo la
-     *    cancela el vendedor con PATCH /estado, y ENTREGADO / CANCELADO
-     *    son estados finales).
-     *  - 200 con el estado nuevo, su fecha y el historial completo.
+     * El comprador puede cancelar un pedido registrado o un pedido en proceso
+     * de pago en efectivo que el vendedor aceptó, siempre que aún no haya cobrado.
+     * Un pago confirmado debe pasar por la solicitud de reembolso.
      */
     @Transactional
     public PedidoEstadoActualizadoResponse cancelarCompra(Long idPedido, Usuario comprador) {
         Pedido pedido = pedidoDelComprador(idPedido, comprador);
         if (pedido.getCodigoPedido()!=null) {
             bloquear(pedido, "El intento está cerrado. Un cobro aprobado requiere reembolso.");
-            if (!java.util.Set.of("PENDIENTE","RECHAZADO","PENDIENTE_YAPE","PENDIENTE_EFECTIVO").contains(pedido.getEstadoPago()))
+            if (!java.util.Set.of("PENDIENTE", "RECHAZADO", "PENDIENTE_YAPE", "PENDIENTE_EFECTIVO")
+                    .contains(pedido.getEstadoPago()))
                 throw error(HttpStatus.CONFLICT,"El intento está cerrado. Un cobro aprobado requiere reembolso.");
-            pedido.setEstadoPago("CANCELADO");
         }
 
         EstadoPedido origen = EstadoPedido.desde(pedido.getEstado());
         if (origen == null) {
             throw error(HttpStatus.BAD_REQUEST, "El estado actual del pedido no es válido.");
         }
-        if (origen != EstadoPedido.REGISTRADO) {
+        boolean efectivoAceptadoSinCobrar = origen == EstadoPedido.EN_PROCESO
+                && pedido.getCodigoPedido() != null
+                && "EFECTIVO".equals(pedido.getMetodoPago())
+                && "PENDIENTE_EFECTIVO".equals(pedido.getEstadoPago());
+        if (origen != EstadoPedido.REGISTRADO && !efectivoAceptadoSinCobrar) {
             throw error(HttpStatus.BAD_REQUEST,
-                    "Solo se puede cancelar una compra registrada: el pedido está en estado " + origen.name() + ".");
+                    "Solo puedes cancelar un pedido registrado o un pedido en efectivo aún no cobrado.");
         }
 
+        if (pedido.getCodigoPedido() != null) pedido.setEstadoPago("CANCELADO");
         return aplicarCambio(pedido, origen, EstadoPedido.CANCELADO, comprador);
     }
 
@@ -171,7 +193,21 @@ public class EstadoPedidoService {
                 .toList();
 
         return new PedidoEstadoActualizadoResponse(pedido.getId(), origen.name(), destino.name(), ahora,
-                destino.getSiguientes(), registros);
+                estadosPermitidos(pedido), registros);
+    }
+
+    private List<String> estadosPermitidos(Pedido pedido) {
+        if (pedido.getCodigoPedido() == null) return EstadoPedido.permitidosDesde(pedido.getEstado());
+        if ("REGISTRADO".equals(pedido.getEstado()) && "EFECTIVO".equals(pedido.getMetodoPago())
+                && "PENDIENTE_EFECTIVO".equals(pedido.getEstadoPago())) {
+            return pedido.getReservaHasta() != null && pedido.getReservaHasta().isAfter(LocalDateTime.now())
+                    ? List.of("EN_PROCESO", "CANCELADO") : List.of("CANCELADO");
+        }
+        if ("EN_PROCESO".equals(pedido.getEstado()) && "PAGADO".equals(pedido.getEstadoPago())
+                && !"EN_TRAMITE".equals(pedido.getEstadoReembolso())) return List.of("ENTREGADO");
+        if ("EN_PROCESO".equals(pedido.getEstado()) && "EFECTIVO".equals(pedido.getMetodoPago())
+                && "PENDIENTE_EFECTIVO".equals(pedido.getEstadoPago())) return List.of("CANCELADO");
+        return List.of();
     }
 
     private Pedido pedidoDelVendedor(Long idPedido, Usuario vendedor) {

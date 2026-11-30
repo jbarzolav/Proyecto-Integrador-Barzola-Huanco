@@ -163,7 +163,7 @@ fun BandejaNotificacionesScreen(
             }
             if (pendientes > 0) {
                 TextButton(onClick = model::marcarTodas, enabled = !model.accionando,
-                    colors = ButtonDefaults.textButtonColors(contentColor = RojoPulgaTec),
+                    colors = ButtonDefaults.textButtonColors(contentColor = com.ejemplo.publicarproducto.view.theme.TurquesaTexto),
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
                     Text("Marcar todas como leídas")
                 }
@@ -209,7 +209,7 @@ fun BandejaNotificacionesScreen(
                 Text(it, Modifier.fillMaxWidth().padding(14.dp), color = MaterialTheme.colorScheme.error)
             }
         }
-        if (model.cargando) LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = RojoPulgaTec)
+        if (model.cargando) LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)
         if (!model.cargando && model.error == null && datos?.notificaciones?.isEmpty() == true) {
             Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
@@ -284,7 +284,7 @@ private fun AvisoTarjeta(
             Text(titulo, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold, color = RojoPulgaTecOscuro)
             Text(if (pendiente) "Sin leer" else "Leida", style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Medium, color = if (pendiente) RojoPulgaTec else MaterialTheme.colorScheme.onSurfaceVariant)
+                fontWeight = FontWeight.Medium, color = if (pendiente) com.ejemplo.publicarproducto.view.theme.TurquesaTexto else MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             val imagen = com.ejemplo.publicarproducto.model.remote.ConfiguracionServidor.urlImagen(aviso.productoImagenUrl)
@@ -305,7 +305,7 @@ private fun AvisoTarjeta(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = onVerDetalle, colors = ButtonDefaults.textButtonColors(contentColor = RojoPulgaTec)) { Text(accion) }
+            TextButton(onClick = onVerDetalle, colors = ButtonDefaults.textButtonColors(contentColor = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)) { Text(accion) }
             if (pendiente) TextButton(onClick = onMarcarLeida, enabled = !accionando,
                 colors = ButtonDefaults.textButtonColors(contentColor = RojoPulgaTecOscuro)) {
                 Text(if (accionando) "Marcando..." else "Marcar como leida")

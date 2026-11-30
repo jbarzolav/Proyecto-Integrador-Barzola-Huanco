@@ -13,5 +13,6 @@ data class PedidoVendedorResponse(
     val fechaActualizacion: String?,
     val total: BigDecimal,
     val productos: List<DetallePedidoResponse>,
-    val estadosPermitidos: List<String>? = null
+    val estadosPermitidos: List<String>? = null,
+    val nombreComprador: String? = null
 )

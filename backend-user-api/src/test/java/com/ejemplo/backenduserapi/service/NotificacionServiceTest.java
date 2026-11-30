@@ -7,6 +7,7 @@ import com.ejemplo.backenduserapi.entity.Pedido;
 import com.ejemplo.backenduserapi.entity.Producto;
 import com.ejemplo.backenduserapi.entity.Usuario;
 import com.ejemplo.backenduserapi.repository.NotificacionRepository;
+import com.ejemplo.backenduserapi.repository.PedidoRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -28,6 +29,7 @@ import static org.mockito.Mockito.when;
 class NotificacionServiceTest {
 
     @Mock private NotificacionRepository repositorio;
+    @Mock private PedidoRepository pedidos;
     @InjectMocks private NotificacionService servicio;
 
     @Test
@@ -98,6 +100,23 @@ class NotificacionServiceTest {
         servicio.notificarNuevaCompra(pedido);
 
         verify(repositorio, never()).save(any());
+    }
+
+    @Test
+    void avisaAlVendedorCuandoSeRegistraComprobanteYape() {
+        Pedido pedido = pedido(91L, 10L);
+        pedido.getDetalles().add(detalle(pedido, 30L));
+        when(repositorio.existsByClaveEvento("yape:91:30:482")).thenReturn(false);
+
+        servicio.notificarComprobanteYape(pedido, "482");
+
+        ArgumentCaptor<Notificacion> captor = ArgumentCaptor.forClass(Notificacion.class);
+        verify(repositorio).save(captor.capture());
+        assertEquals(NotificacionService.NUEVA_COMPRA, captor.getValue().getTipo());
+        assertEquals(30L, captor.getValue().getDestinatarioId());
+        assertEquals(91L, captor.getValue().getPedidoId());
+        assertEquals("yape:91:30:482", captor.getValue().getClaveEvento());
+        org.junit.jupiter.api.Assertions.assertTrue(captor.getValue().getResumen().contains("Revisa y confirma el pago"));
     }
 
     private Pedido pedido(Long id, Long clienteId) {

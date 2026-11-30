@@ -120,9 +120,9 @@ export default function DetallePedidoRecibido() {
           <input value={motivo} maxLength={200} onChange={evento => setMotivo(evento.target.value)} placeholder="Opcional" />
         </label>}
         <div className="botones">
-          <button className="btn-primario" type="button" disabled={!!accion || (pago.metodoPago === 'YAPE' && !/^\d{3}$/.test(pago.codigoOperacion || ''))}
+          <button className="btn-primario" type="button" disabled={!!accion || (pago.metodoPago === 'EFECTIVO' && pago.estadoEntrega !== 'EN_PROCESO') || (pago.metodoPago === 'YAPE' && !/^\d{3}$/.test(pago.codigoOperacion || ''))}
             onClick={() => ejecutar('confirmar', () => confirmarCobroPedido(idPedido))}>
-            {accion === 'confirmar' ? 'Confirmando…' : 'Confirmar cobro'}
+            {accion === 'confirmar' ? 'Confirmando…' : pago.metodoPago === 'EFECTIVO' && pago.estadoEntrega !== 'EN_PROCESO' ? 'Aceptar compra primero' : 'Confirmar cobro'}
           </button>
           {pago.metodoPago === 'YAPE' && <button className="btn-secundario" type="button" disabled={!!accion || !pago.codigoOperacion}
             onClick={() => window.confirm('¿Rechazar este código del comprobante?') && ejecutar('rechazar', () => rechazarCobroPedido(idPedido, motivo.trim()))}>
@@ -143,7 +143,7 @@ export default function DetallePedidoRecibido() {
           </button>
         </div>
       </div>}
-      {(pago.estadoPago === 'PAGADO' || (pago.metodoPago === 'EFECTIVO' && pago.estadoPago === 'PENDIENTE_EFECTIVO')) && <Link className="btn-primario pago-chat-enlace" to={`/entrega/${idPedido}`}>Coordinar entrega por chat</Link>}
+      {['EN_PROCESO', 'ENTREGADO'].includes(pago.estadoEntrega) && <Link className="btn-primario pago-chat-enlace" to={`/entrega/${idPedido}`}>Coordinar entrega por chat</Link>}
     </>}
     <div className="botones"><Link className="btn-secundario" to="/pedidos-recibidos">Volver a pedidos recibidos</Link></div>
   </section>

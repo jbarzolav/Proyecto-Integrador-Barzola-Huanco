@@ -38,11 +38,9 @@ public class EntregaService {
     }
     public Hilo abrir(Long id, Usuario u) {
         var p=participante(id,u);
-        boolean pagoConfirmado="PAGADO".equals(p.getEstadoPago());
-        boolean coordinacionEfectivo="EFECTIVO".equals(p.getMetodoPago())
-                && "PENDIENTE_EFECTIVO".equals(p.getEstadoPago());
-        if (!pagoConfirmado && !coordinacionEfectivo)
-            throw new ResponseStatusException(CONFLICT,"El chat se habilita tras confirmar Yape o para coordinar la entrega en efectivo");
+        boolean pedidoAceptado = "EN_PROCESO".equals(p.getEstado()) || "ENTREGADO".equals(p.getEstado());
+        if (!pedidoAceptado)
+            throw new ResponseStatusException(CONFLICT,"El chat se habilita cuando el vendedor acepta el pedido");
         Long vendedorId=p.getVendedorId()!=null ? p.getVendedorId() : p.getDetalles().stream()
                 .map(d->d.getProducto().getVendedorId()).filter(java.util.Objects::nonNull).findFirst().orElse(null);
         Usuario comprador=em.find(Usuario.class,p.getClienteId());
@@ -75,8 +73,7 @@ public class EntregaService {
         return comprador || vendedor;
     }
     private boolean chatHabilitado(Pedido p) {
-        return "PAGADO".equals(p.getEstadoPago()) ||
-                ("EFECTIVO".equals(p.getMetodoPago()) && "PENDIENTE_EFECTIVO".equals(p.getEstadoPago()));
+        return "EN_PROCESO".equals(p.getEstado()) || "ENTREGADO".equals(p.getEstado());
     }
     private ResumenChat resumen(Pedido p, Usuario u) {
         Long vendedorId = p.getVendedorId() != null ? p.getVendedorId() : p.getDetalles().stream()

@@ -48,6 +48,8 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun CoordinacionesScreen(
     usuarioId: Long,
+    pedidoInicial: Long? = null,
+    consumirPedidoInicial: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: CoordinacionesEntregaViewModel = viewModel(key = "coordinaciones-pantalla-$usuarioId")
 ) {
@@ -55,6 +57,13 @@ fun CoordinacionesScreen(
     var estadoPago by rememberSaveable { mutableStateOf("") }
     var periodoDias by rememberSaveable { mutableStateOf(0) }
     var chatSeleccionado by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    LaunchedEffect(pedidoInicial) {
+        if (pedidoInicial != null) {
+            chatSeleccionado = pedidoInicial
+            consumirPedidoInicial()
+        }
+    }
 
     LaunchedEffect(viewModel) {
         while (true) {
@@ -72,7 +81,9 @@ fun CoordinacionesScreen(
                     .any { it.lowercase().contains(termino) }
             val coincidePago = estadoPago.isBlank() || chat.estadoPago == estadoPago
             val fecha = fechaLocal(chat.fechaPedido)
-            val coincidePeriodo = fechaLimite == null || fecha == null || !fecha.isBefore(fechaLimite)
+            // Con un período activo, las fechas ausentes o inválidas no pueden
+            // considerarse dentro del rango solicitado.
+            val coincidePeriodo = fechaLimite == null || (fecha != null && !fecha.isBefore(fechaLimite))
             coincideTexto && coincidePago && coincidePeriodo
         }
         .sortedWith(compareByDescending<ResumenChatEntregaDto> { it.fechaUltimoMensaje.orEmpty() }
@@ -80,7 +91,7 @@ fun CoordinacionesScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 80.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         item(key = "coordinacion-header") {
@@ -107,7 +118,8 @@ fun CoordinacionesScreen(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                 singleLine = true,
                 placeholder = { Text("Buscar persona o producto") },
-                label = { Text("Buscar") }
+                label = { Text("Buscar") },
+                shape = MaterialTheme.shapes.medium
             )
         }
         item(key = "coordinacion-filtros-pago") {
@@ -122,9 +134,10 @@ fun CoordinacionesScreen(
                             selected = estadoPago == valor,
                             onClick = { estadoPago = valor },
                             label = { Text(titulo, maxLines = 1) },
+                            shape = MaterialTheme.shapes.medium,
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
                             )
                         )
                     }
@@ -142,9 +155,10 @@ fun CoordinacionesScreen(
                             selected = periodoDias == dias,
                             onClick = { periodoDias = dias },
                             label = { Text(titulo) },
+                            shape = MaterialTheme.shapes.medium,
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
                             )
                         )
                     }
@@ -153,7 +167,7 @@ fun CoordinacionesScreen(
         }
         when {
             viewModel.cargando && viewModel.chats.isEmpty() -> item(key = "coordinacion-loading") {
-                CircularProgressIndicator(color = RojoPulgaTec)
+                CircularProgressIndicator(color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)
             }
             viewModel.error != null && viewModel.chats.isEmpty() -> item(key = "coordinacion-error") {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -229,7 +243,7 @@ private fun FilaCoordinacion(chat: ResumenChatEntregaDto, onClick: () -> Unit) {
             Text("Abrir conversación  →", style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold)
         }
-        HorizontalDivider()
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
     }
 }
 

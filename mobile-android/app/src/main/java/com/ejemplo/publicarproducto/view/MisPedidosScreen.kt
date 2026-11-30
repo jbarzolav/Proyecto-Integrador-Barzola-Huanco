@@ -63,6 +63,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
 import com.ejemplo.publicarproducto.model.PedidoResponse
 import com.ejemplo.publicarproducto.view.theme.FondoNeutro
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
@@ -78,13 +79,16 @@ fun MisPedidosScreen(
     modifier: Modifier = Modifier,
     viewModel: MisPedidosViewModel = viewModel()
 ) {
-    // R6 - Antes esta pantalla repetía cada 15 s una llamada a
-    // `cargarNotificaciones()`, que ya era un no-op: los avisos se observan
-    // de forma reactiva desde la copia local de Room (`observarAvisos`), así
-    // que el bucle solo consumía recursos sin aportar nada. Se elimina y el
-    // aviso sigue llegando solo cuando cambia la copia local.
+    // Los cambios hechos desde la web se reflejan en la lista Android mientras
+    // esta pantalla está abierta. Los avisos siguen observándose desde Room.
     LaunchedEffect(Unit) {
         if (viewModel.pedidos.isEmpty() && !viewModel.cargando) viewModel.cargar()
+    }
+    LaunchedEffect(viewModel) {
+        while (true) {
+            delay(10_000)
+            if (!viewModel.cargando) viewModel.cargar()
+        }
     }
     var filtrosExpandidos by rememberSaveable { mutableStateOf(false) }
     val teclado = LocalSoftwareKeyboardController.current
@@ -188,13 +192,13 @@ fun MisPedidosScreen(
                                         filtrosExpandidos = false
                                     }
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec),
+                                colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec),
                                 shape = RoundedCornerShape(8.dp)
                             ) { Text("Aplicar") }
                             TextButton(onClick = {
                                 viewModel.limpiarFiltros()
                                 filtrosExpandidos = false
-                            }, colors = ButtonDefaults.textButtonColors(contentColor = RojoPulgaTec)) { Text("Limpiar") }
+                            }, colors = ButtonDefaults.textButtonColors(contentColor = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)) { Text("Limpiar") }
                         }
                         viewModel.errorFiltro?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     }
@@ -211,7 +215,7 @@ fun MisPedidosScreen(
             Text("Historial de compras", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                 color = RojoPulgaTecOscuro)
             Text(if (viewModel.cargando) "—" else pedidosFiltrados.size.toString(),
-                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = RojoPulgaTec)
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(estados, key = { if (it.first.isBlank()) "TODOS" else it.first }) { (estado, etiqueta) ->
@@ -219,8 +223,9 @@ fun MisPedidosScreen(
                     selected = filtrosActivos.estado.equals(estado, ignoreCase = true),
                     onClick = { viewModel.filtrarEstadoRapido(estado) },
                     label = { Text("$etiqueta · ${conteos[estado] ?: 0}") },
+                    shape = MaterialTheme.shapes.medium,
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = RojoPulgaTec,
+                        selectedContainerColor = RojoPulgaTecSuave,
                         selectedLabelColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec
                     )
                 )
@@ -231,13 +236,13 @@ fun MisPedidosScreen(
                 Text("Filtros de fecha o monto aplicados", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
                     color = RojoPulgaTecOscuro)
                 TextButton(onClick = viewModel::limpiarFiltros,
-                    colors = ButtonDefaults.textButtonColors(contentColor = RojoPulgaTec)) { Text("Limpiar") }
+                    colors = ButtonDefaults.textButtonColors(contentColor = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)) { Text("Limpiar") }
             }
         }
 
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 12.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 80.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item(key = "pedidos-offline") {
@@ -259,7 +264,7 @@ fun MisPedidosScreen(
                 viewModel.cargando && viewModel.pedidos.isEmpty() -> item(key = "pedidos-cargando") {
                     Column(Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CircularProgressIndicator(color = RojoPulgaTec)
+                        CircularProgressIndicator(color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)
                         Text("Cargando tus pedidos…", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -268,7 +273,7 @@ fun MisPedidosScreen(
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(viewModel.error.orEmpty(), color = MaterialTheme.colorScheme.error)
                             Button(onClick = viewModel::cargar, modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)) { Text("Reintentar") }
+                                colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)) { Text("Reintentar") }
                         }
                     }
                 }
@@ -305,12 +310,12 @@ private fun PedidoCard(
                 Text(fechaHoraPedidoVisible(pedido.fecha), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            EstadoPedidoBadge(pedido.estado)
+            EstadoPedidoBadge(pedido.estado, shape = MaterialTheme.shapes.small)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Total", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (pedido.estado == "CANCELADO") "Importe del pedido" else "Total", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("S/ " + (pedido.total?.setScale(2)?.toPlainString() ?: "0.00"),
-                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = RojoPulgaTec)
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)
         }
         val detalles = pedido.detalles.orEmpty()
         if (detalles.isEmpty()) {
@@ -323,7 +328,7 @@ private fun PedidoCard(
                             modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface)
                         Text("x " + (detalle.cantidad ?: 0), modifier = Modifier.padding(start = 8.dp),
-                            style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = RojoPulgaTec)
+                            style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = com.ejemplo.publicarproducto.view.theme.TurquesaTexto)
                     }
                 }
             }
@@ -331,7 +336,7 @@ private fun PedidoCard(
         ExperienciaPedidoSection(pedido, viewModel)
         Row(Modifier.fillMaxWidth()) {
             Button(onClick = { pedido.idPedido?.let(onVerDetalle) }, modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp), colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTec)) {
+                shape = MaterialTheme.shapes.medium, colors = ButtonDefaults.buttonColors(containerColor = RojoPulgaTecSuave, contentColor = RojoPulgaTecOscuro)) {
                 Text("Ver pedido")
             }
         }
@@ -359,6 +364,6 @@ private fun PedidoCard(
                 dismissButton = { TextButton(onClick = { confirmandoCancelacion = false }) { Text("No, volver") } }
             )
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
     }
 }

@@ -112,6 +112,32 @@ class EditarProductoViewModel : ViewModel() {
     // HU 03 - Cargar producto (GET) y precargar el formulario
     // ------------------------------------------------------------------
 
+    fun agregarFoto(id: Long, uri: android.net.Uri, resolver: android.content.ContentResolver) {
+        if (producto?.id != id || estaRetirado || uiState == EditarUiState.Loading) return
+        uiState = EditarUiState.Loading
+        viewModelScope.launch {
+            val mime = resolver.getType(uri).orEmpty()
+            val bytes = try {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    resolver.openInputStream(uri)?.use { it.readBytes() }
+                }
+            } catch (_: java.io.IOException) { null }
+              catch (_: SecurityException) { null }
+            if (producto?.id != id) return@launch
+            if (bytes == null || mime !in setOf("image/jpeg", "image/png")) {
+                uiState = EditarUiState.Error("Selecciona una foto JPG o PNG que puedas abrir.")
+                return@launch
+            }
+            when (val respuesta = repositorio.subirImagen(id, bytes, null, mime)) {
+                is ResultadoApi.Exito -> if (producto?.id == id) {
+                    producto = respuesta.valor
+                    uiState = EditarUiState.Success("Foto agregada.")
+                }
+                is ResultadoApi.Error -> if (producto?.id == id) uiState = EditarUiState.Error(respuesta.mensaje)
+            }
+        }
+    }
+
     fun cargarProducto() {
         val id = idTexto.trim().toLongOrNull()
 

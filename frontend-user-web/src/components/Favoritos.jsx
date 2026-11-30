@@ -59,6 +59,13 @@ export default function Favoritos() {
     const totalPaginas = Math.max(1, Math.ceil(resultados.length / FAVORITOS_POR_PAGINA))
     const paginaActual = Math.min(pagina, totalPaginas)
     const inicio = (paginaActual - 1) * FAVORITOS_POR_PAGINA
+    const hayFiltrosActivos = Boolean(busqueda.trim() || categoriaActiva)
+
+    function limpiarFiltros() {
+        setBusqueda('')
+        setCategoria('')
+        setPagina(1)
+    }
 
     useEffect(() => {
         if (pagina !== paginaActual) setPagina(paginaActual)
@@ -87,6 +94,11 @@ export default function Favoritos() {
                     {categorias.map(nombre => <option key={nombre} value={nombre}>{nombre}</option>)}
                 </select>
             </label>
+        </div>}
+        {favoritos.length > 0 && hayFiltrosActivos && <div className="catalogo-filtros-acciones">
+            <button className="btn-secundario" type="button" onClick={limpiarFiltros}>
+                Limpiar filtros
+            </button>
         </div>}
         {!cargando && favoritos.length > 0 && resultados.length === 0 &&
             <p role="status">No hay favoritos que coincidan con tu búsqueda y categoría.</p>}

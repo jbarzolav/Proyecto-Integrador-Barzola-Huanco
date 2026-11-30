@@ -5,7 +5,6 @@ import {
     buscarProductosPorNombre,
     obtenerFavoritos,
     obtenerCatalogo,
-    obtenerRecomendaciones,
     quitarFavorito,
     obtenerResumenCalificacionesVendedor,
     urlImagen
@@ -18,6 +17,7 @@ const CLASES_ESTADO = {
     INACTIVO: 'badge-inactivo',
     RETIRADO: 'badge-retirado',
 }
+const PRODUCTOS_POR_PAGINA = 12
 
 // HU 07 + HU 08 + HU 20 - Tarjeta única del catálogo: la usan tanto los
 // resultados de búsqueda como las recomendaciones (mismos estilos y la
@@ -111,11 +111,8 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
     const [cargando, setCargando] = useState(true)
     const [error, setError] = useState('')
     const [mensaje, setMensaje] = useState('')
+    const [pagina, setPagina] = useState(0)
 
-    // HU 20 - recomendaciones relacionadas con el término buscado
-    const [recomendaciones, setRecomendaciones] = useState([])
-    const [cargandoRecomendaciones, setCargandoRecomendaciones] = useState(false)
-    const [errorRecomendaciones, setErrorRecomendaciones] = useState('')
     // HU 31 - la lista guardada se carga para conservar el estado del favorito al volver.
     const [favoritos, setFavoritos] = useState([])
     const [cargandoFavoritos, setCargandoFavoritos] = useState(false)
@@ -123,8 +120,6 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
     const [idGuardandoFavorito, setIdGuardandoFavorito] = useState(null)
     const [avisoFavorito, setAvisoFavorito] = useState('')
     const [mostrarFavoritos, setMostrarFavoritos] = useState(false)
-    // Último término realmente solicitado: descarta respuestas desactualizadas
-    const ultimoTermino = useRef('')
     const solicitudCatalogo = useRef(0)
     const nombresVendedorCache = useRef(new Map())
 
@@ -223,10 +218,6 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
             let data
 
             if (criterio) {
-                // HU 20 - recomendaciones en paralelo (sin await): la sección
-                // muestra su propio estado de carga de forma independiente
-                cargarRecomendaciones(criterio)
-
                 // HU 06 + HU 09 - búsqueda por nombre con orden del backend
                 data = ordenarLocal(await buscarProductosPorNombre(criterio, sort), sort)
 
@@ -234,9 +225,6 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
                     setMensaje('No se encontraron productos disponibles.')
                 }
             } else {
-                // Sin término no hay recomendaciones que mostrar (HU 20)
-                limpiarRecomendaciones()
-
                 // Sin texto: catálogo completo + orden local
                 const catalogo = await obtenerCatalogo()
                 if (!sigueVigente()) return
@@ -254,37 +242,6 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
         } finally {
             if (sigueVigente()) setCargando(false)
         }
-    }
-
-    // HU 20 - GET /api/recomendaciones?termino={texto}
-    // Estados: cargando / resultados / vacío / error (en la sección inferior).
-    async function cargarRecomendaciones(criterio) {
-        ultimoTermino.current = criterio
-        setCargandoRecomendaciones(true)
-        setErrorRecomendaciones('')
-
-        try {
-            const datos = await obtenerRecomendaciones(criterio)
-
-            // Si el usuario ya buscó otra cosa, esta respuesta ya no sirve
-            if (ultimoTermino.current !== criterio) return
-            setRecomendaciones(datos)
-        } catch {
-            if (ultimoTermino.current !== criterio) return
-            setRecomendaciones([])
-            setErrorRecomendaciones('No se pudieron cargar las recomendaciones.')
-        } finally {
-            if (ultimoTermino.current === criterio) {
-                setCargandoRecomendaciones(false)
-            }
-        }
-    }
-
-    function limpiarRecomendaciones() {
-        ultimoTermino.current = ''
-        setRecomendaciones([])
-        setCargandoRecomendaciones(false)
-        setErrorRecomendaciones('')
     }
 
     // HU 09 - criterios de ordenamiento aplicados al catálogo completo
@@ -309,19 +266,18 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
         }
     }
 
-    // HU 20 - derivados para la sección de recomendaciones
     const termino = nombre.trim()
-    // Evita duplicados entre los resultados de búsqueda y las recomendaciones
     const coincideCategoria = (producto) => !categoria || categoriaProducto(producto) === categoria
     const coincideVendedor = (producto) => !vendedor || String(producto.vendedorId) === String(vendedor)
     const productosVisibles = productos.filter(producto => coincideCategoria(producto) && coincideVendedor(producto))
-    const idsEnResultados = new Set(productosVisibles.map((producto) => producto.id))
-    const recomendacionesVisibles = recomendaciones.filter(
-        (producto) => coincideCategoria(producto) && !idsEnResultados.has(producto.id)
-    )
-    // Cargando real o término tecleado aún no solicitado (debounce)
-    const recomendacionesPendientes =
-        cargandoRecomendaciones || ultimoTermino.current !== termino
+    const totalPaginas = Math.ceil(productosVisibles.length / PRODUCTOS_POR_PAGINA)
+    const paginaActual = Math.min(pagina, Math.max(0, totalPaginas - 1))
+    const indiceInicio = paginaActual * PRODUCTOS_POR_PAGINA
+    const productosPagina = productosVisibles.slice(indiceInicio, indiceInicio + PRODUCTOS_POR_PAGINA)
+
+    useEffect(() => {
+        setPagina(0)
+    }, [nombre, sort, categoria, vendedor, mostrarFavoritos])
 
     return (
         <section className="tarjeta catalogo">
@@ -334,6 +290,14 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
             <p className="catalogo-ayuda">
                 Selecciona un producto para ver su detalle.
             </p>
+
+            {!mostrarFavoritos && !cargando && !error && !mensaje && termino && (
+                <p className="catalogo-resultados-resumen" role="status">
+                    <strong>{productosVisibles.length}</strong>{' '}
+                    {productosVisibles.length === 1 ? 'producto coincide' : 'productos coinciden'} con “{termino}”.{' '}
+                    {productosVisibles.length === 1 && 'Borra la búsqueda para volver a ver todas las publicaciones.'}
+                </p>
+            )}
 
             {puedeGuardar && (
                 <div className="catalogo-favoritos-barra">
@@ -365,46 +329,25 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
             )}
 
             <div className="catalogo-grilla">
-                {productosVisibles.map(renderTarjeta)}
+                {productosPagina.map(renderTarjeta)}
             </div>
 
-            {/* HU 20 - recomendaciones asociadas al término buscado */}
-            {termino && !cargando && !error && (
-                <div className="recomendaciones">
-                    <h3 className="recomendaciones-titulo">
-                        Recomendaciones para “{termino}”
-                    </h3>
-
-                    {recomendacionesPendientes && (
-                        <p className="catalogo-mensaje">
-                            Buscando recomendaciones...
-                        </p>
-                    )}
-
-                    {!recomendacionesPendientes && errorRecomendaciones && (
-                        <div className="alerta error">
-                            {errorRecomendaciones}
-                        </div>
-                    )}
-
-                    {!recomendacionesPendientes &&
-                        !errorRecomendaciones &&
-                        recomendacionesVisibles.length === 0 && (
-                            <p className="catalogo-mensaje">
-                                No hay recomendaciones relacionadas con esta
-                                búsqueda.
-                            </p>
-                        )}
-
-                    {!recomendacionesPendientes &&
-                        !errorRecomendaciones &&
-                        recomendacionesVisibles.length > 0 && (
-                            <div className="catalogo-grilla">
-                                {recomendacionesVisibles.map(renderTarjeta)}
-                            </div>
-                        )}
-                </div>
+            {!mostrarFavoritos && !cargando && !error && totalPaginas > 1 && (
+                <nav className="catalogo-paginacion" aria-label="Páginas del catálogo">
+                    <button type="button" className="btn-secundario" disabled={paginaActual === 0}
+                        onClick={() => setPagina((actual) => Math.max(0, actual - 1))}>
+                        Anterior
+                    </button>
+                    <span aria-live="polite">
+                        Página {paginaActual + 1} de {totalPaginas} · Mostrando {indiceInicio + 1}–{Math.min(indiceInicio + PRODUCTOS_POR_PAGINA, productosVisibles.length)} de {productosVisibles.length} productos
+                    </span>
+                    <button type="button" className="btn-secundario" disabled={paginaActual + 1 >= totalPaginas}
+                        onClick={() => setPagina((actual) => Math.min(totalPaginas - 1, actual + 1))}>
+                        Siguiente
+                    </button>
+                </nav>
             )}
+
             </>}
         </section>
     )

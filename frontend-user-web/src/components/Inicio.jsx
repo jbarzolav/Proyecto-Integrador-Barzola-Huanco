@@ -12,6 +12,14 @@ export default function Inicio({ actualizar }) {
     const [categorias, setCategorias] = useState([])
     const [vendedor, setVendedor] = useState('')
     const [vendedores, setVendedores] = useState([])
+    const hayFiltrosActivos = Boolean(nombre.trim() || categoria || vendedor || sort)
+
+    function limpiarFiltros() {
+        setNombre('')
+        setCategoria('')
+        setVendedor('')
+        setSort('')
+    }
 
     return (
         <section className="inicio">
@@ -58,6 +66,11 @@ export default function Inicio({ actualizar }) {
                     <option value="nombre_desc">Nombre: Z-A</option>
                 </select>
             </div>
+            {hayFiltrosActivos && <div className="catalogo-filtros-acciones">
+                <button className="btn-secundario" type="button" onClick={limpiarFiltros}>
+                    Limpiar filtros
+                </button>
+            </div>}
 
             <Catalogo nombre={nombre} sort={sort} actualizar={actualizar} categoria={categoria}
                 vendedor={vendedor} alCargarCategorias={setCategorias} alCargarVendedores={setVendedores} />

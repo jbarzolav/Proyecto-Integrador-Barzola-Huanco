@@ -187,7 +187,7 @@ export default function PedidosRecibidos() {
             </select>
           </label>
           <div className="pedidos-filtros-acciones">
-            <button className="btn-secundario" type="button" onClick={limpiarFiltros}>Limpiar</button>
+            <button className="btn-secundario" type="button" onClick={limpiarFiltros}>Limpiar filtros</button>
             <button className="btn-primario" type="submit">Aplicar filtros</button>
           </div>
         </div>

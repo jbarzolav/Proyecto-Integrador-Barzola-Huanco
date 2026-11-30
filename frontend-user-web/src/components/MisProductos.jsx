@@ -57,6 +57,13 @@ export default function MisProductos({ actualizar, onEditar, onActualizado }) {
         (!filtro || estadoVisible(producto) === filtro) &&
         (!categoria || producto.categoria?.trim() === categoria)
     )
+    const hayFiltrosActivos = Boolean(busqueda.trim() || filtro || categoria)
+
+    function limpiarFiltros() {
+        setBusqueda('')
+        setFiltro('')
+        setCategoria('')
+    }
 
     useEffect(() => {
         let vigente = true
@@ -104,6 +111,11 @@ export default function MisProductos({ actualizar, onEditar, onActualizado }) {
                     </select>
                 </label>
             </div>
+            {hayFiltrosActivos && <div className="catalogo-filtros-acciones">
+                <button className="btn-secundario" type="button" onClick={limpiarFiltros}>
+                    Limpiar filtros
+                </button>
+            </div>}
 
             {cargando && <p>Cargando productos...</p>}
 

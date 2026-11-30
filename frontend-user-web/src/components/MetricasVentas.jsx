@@ -146,6 +146,14 @@ export default function MetricasVentas() {
     setCriterios({ desde: personalizado.desde, hasta: personalizado.hasta })
   }
 
+  function restablecerPeriodo() {
+    setPreset('30')
+    setPersonalizado({ desde: '', hasta: '' })
+    setCriterios(rangoDelPeriodo('30'))
+    setError('')
+    setTipoError('')
+  }
+
   const periodo = metricas?.periodoActual
   const hayVentas = useMemo(
     () => !!periodo && Number(periodo.cantidadPedidos) > 0,
@@ -178,6 +186,10 @@ export default function MetricasVentas() {
         </label>
         <button className="btn-primario" type="submit">Aplicar</button>
       </>}
+      {(preset !== '30' || personalizado.desde || personalizado.hasta) && <button
+        className="btn-secundario" type="button" onClick={restablecerPeriodo}>
+        Restablecer período
+      </button>}
     </form>
 
     {error && <div className="alerta error" role="alert">{error}</div>}

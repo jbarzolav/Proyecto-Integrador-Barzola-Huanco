@@ -146,18 +146,24 @@ export default function UmbralesStock({ onEditar, actualizar }) {
     {error && <div className="alerta error" role="alert">{error}</div>}
     {mensaje && <div className="alerta exito" role="status">{mensaje}</div>}
 
-    {publicaciones.length > 0 && <label className="campo umbrales-filtro">
-      Filtrar publicaciones
-      <select value={filtro} onChange={evento => {
-        setFiltro(evento.target.value)
+    {publicaciones.length > 0 && <div className="umbrales-filtros-acciones">
+      <label className="campo umbrales-filtro">
+        Filtrar publicaciones
+        <select value={filtro} onChange={evento => {
+          setFiltro(evento.target.value)
+          setEditandoId(null)
+        }}>
+          <option value="">Todas</option>
+          <option value="agotados">Agotados</option>
+          <option value="bajo">Stock bajo</option>
+          <option value="sin-alerta">Sin alerta</option>
+        </select>
+      </label>
+      {filtro && <button className="btn-secundario" type="button" onClick={() => {
+        setFiltro('')
         setEditandoId(null)
-      }}>
-        <option value="">Todas</option>
-        <option value="agotados">Agotados</option>
-        <option value="bajo">Stock bajo</option>
-        <option value="sin-alerta">Sin alerta</option>
-      </select>
-    </label>}
+      }}>Limpiar filtros</button>}
+    </div>}
     {!error && publicaciones.length === 0 && <p>Aún no tienes publicaciones.</p>}
     {publicaciones.length > 0 && visibles.length === 0 && <p role="status">No hay publicaciones para este filtro.</p>}
 

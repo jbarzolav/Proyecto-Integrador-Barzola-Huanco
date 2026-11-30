@@ -157,6 +157,15 @@ export default function BandejaNotificaciones() {
     return (evento) => { setter(evento.target.value); setPagina(0) }
   }
 
+  const hayFiltrosActivos = Boolean(tipo || estado || fecha)
+
+  function limpiarFiltros() {
+    setTipo('')
+    setEstado('')
+    setFecha('')
+    setPagina(0)
+  }
+
   async function marcarLeida(aviso, destino) {
     if (accionando) return
     try {
@@ -229,8 +238,13 @@ export default function BandejaNotificaciones() {
           {OPCIONES_FECHA.map((opcion) => <option key={opcion.valor} value={opcion.valor}>{opcion.etiqueta}</option>)}
         </select>
       </label>
-      <button className="btn-secundario" type="button" disabled={cargando}
-        onClick={() => setVersion((valor) => valor + 1)}>Actualizar</button>
+      <div className="bandeja-filtros-acciones">
+        <button className="btn-secundario" type="button" disabled={cargando}
+          onClick={() => setVersion((valor) => valor + 1)}>Actualizar</button>
+        {hayFiltrosActivos && <button className="btn-secundario" type="button" onClick={limpiarFiltros}>
+          Limpiar filtros
+        </button>}
+      </div>
     </div>
 
     {error && <div className="alerta error" role="alert">{error}</div>}

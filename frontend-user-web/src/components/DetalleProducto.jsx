@@ -274,16 +274,20 @@ export default function DetalleProducto({ onCarritoActualizado, onVerCarrito }) 
                 <div className="galeria">
                     {imagenActiva ? (
                         <div className="galeria-carrusel" aria-label={`Fotos de ${producto.nombre}`}>
-                            <img className="galeria-principal" src={imagenActiva}
-                                alt={`${producto.nombre}, foto ${indiceImagenVisible + 1} de ${imagenesCarrusel.length}`} />
-                            {imagenesCarrusel.length > 1 && <>
-                                <button type="button" className="galeria-control galeria-anterior"
-                                    onClick={() => moverCarrusel(-1)} aria-label="Ver foto anterior">‹</button>
-                                <button type="button" className="galeria-control galeria-siguiente"
-                                    onClick={() => moverCarrusel(1)} aria-label="Ver foto siguiente">›</button>
-                                <span className="galeria-contador" aria-live="polite">
-                                    {indiceImagenVisible + 1} / {imagenesCarrusel.length}
-                                </span>
+                            <div className="galeria-foto-marco">
+                                <img className="galeria-principal" src={imagenActiva}
+                                    alt={`${producto.nombre}, foto ${indiceImagenVisible + 1} de ${imagenesCarrusel.length}`} />
+                                {imagenesCarrusel.length > 1 && <>
+                                    <button type="button" className="galeria-control galeria-anterior"
+                                        onClick={() => moverCarrusel(-1)} aria-label="Ver foto anterior">‹</button>
+                                    <button type="button" className="galeria-control galeria-siguiente"
+                                        onClick={() => moverCarrusel(1)} aria-label="Ver foto siguiente">›</button>
+                                    <span className="galeria-contador" aria-live="polite">
+                                        {indiceImagenVisible + 1} / {imagenesCarrusel.length}
+                                    </span>
+                                </>}
+                            </div>
+                            {imagenesCarrusel.length > 1 && (
                                 <div className="galeria-miniaturas" role="group" aria-label="Elegir foto del producto">
                                     {imagenesCarrusel.map((url, indice) => <button key={`${url}-${indice}`} type="button"
                                         className={indice === indiceImagenVisible ? 'activa' : ''}
@@ -292,7 +296,7 @@ export default function DetalleProducto({ onCarritoActualizado, onVerCarrito }) 
                                         <img src={url} alt="" />
                                     </button>)}
                                 </div>
-                            </>}
+                            )}
                         </div>
                     ) : (
                         <div className="galeria-vacia">

@@ -33,7 +33,7 @@
         {{ form.confirmar.errors }}
       </div>
       <div class="card-actions">
-        <a class="button button-secondary" href="{% url 'admin:admin_api_usuariocompartido_changelist' %}">Cancelar</a>
+        <a class="button button-secondary" href="{{ usuarios_url }}">Cancelar</a>
         <button type="submit" class="button">Confirmar {{ title|lower }}</button>
       </div>
     </form>

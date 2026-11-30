@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from unittest.mock import call, patch
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group, Permission
 
 from django.db import connection
 from django.test import SimpleTestCase, TestCase, TransactionTestCase
@@ -241,20 +242,27 @@ class MySqlSharedReadTests(TransactionTestCase):
         role_url = reverse("admin:pulgatec_cambiar_rol", args=[50])
         formulario = self.client.get(role_url)
         self.assertContains(formulario, "Guardar cambio")
+        self.assertContains(formulario, "Administrador que autoriza")
+        self.assertContains(formulario, "safe@example.test")
+        self.assertContains(formulario, "Contraseña del administrador")
+        self.assertNotContains(formulario, "Correo del administrador de PulgaTec")
         self.assertContains(formulario, 'id="guardar-cambio-rol" type="submit" value="Guardar cambio" disabled')
         response = self.client.post(role_url, {
-            "rol": "VENDEDOR", "correo": "admin@example.test", "password": "clave-de-prueba",
+            "rol": "VENDEDOR", "password": "clave-de-prueba",
         })
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "El rol se actualizó correctamente")
         self.assertContains(response, "Rol anterior")
         self.assertContains(response, "Rol nuevo")
         self.assertContains(response, f'{audit_url}?accion=CAMBIO_ROL')
-        self.assertContains(response, users_url)
+        self.assertContains(
+            response,
+            reverse("admin:admin_api_usuariocompartido_vendedores"),
+        )
         assign.assert_called_once_with(50, "Bearer sesion-temporal", {"rol": "VENDEDOR"})
         self.assertEqual(request_spring.call_args_list, [
             call("/api/auth/login", method="POST",
-                 body={"correo": "admin@example.test", "password": "clave-de-prueba"}),
+                 body={"correo": "safe@example.test", "password": "clave-de-prueba"}),
             call("/api/auth/me", authorization="Bearer sesion-temporal"),
             call("/api/auth/logout", method="POST", authorization="Bearer sesion-temporal"),
         ])
@@ -270,6 +278,8 @@ class MySqlSharedReadTests(TransactionTestCase):
         primera_pagina = self.client.get(url, {"q": "cliente", "rol": "CLIENTE", "p": "1"})
         self.assertEqual(primera_pagina.status_code, 200)
         self.assertContains(primera_pagina, "26 usuarios de PulgaTec")
+        self.assertContains(primera_pagina, "Comprador")
+        self.assertContains(primera_pagina, "Vendedor")
         self.assertContains(primera_pagina, 'href="?p=2')
         segunda_pagina = self.client.get(url, {"q": "cliente", "rol": "CLIENTE", "p": "2"})
         self.assertEqual(segunda_pagina.status_code, 200)
@@ -280,7 +290,7 @@ class MySqlSharedReadTests(TransactionTestCase):
         role_url = reverse("admin:pulgatec_cambiar_rol", args=[50])
         with patch("admin_api.admin.AdminService.cambiar_rol_desde_django") as change_role:
             response = self.client.post(role_url, {
-                "rol": "ADMINISTRADOR", "correo": "admin@example.test", "password": "clave-de-prueba",
+                "rol": "ADMINISTRADOR", "password": "clave-de-prueba",
             })
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Selecciona un rol distinto al actual.")
@@ -293,7 +303,7 @@ class MySqlSharedReadTests(TransactionTestCase):
             503, {"messages": ["No fue posible completar el cambio de rol."]}
         )):
             response = self.client.post(role_url, {
-                "rol": "VENDEDOR", "correo": "admin@example.test", "password": "clave-de-prueba",
+                "rol": "VENDEDOR", "password": "clave-de-prueba",
             })
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "No fue posible completar el cambio de rol.")
@@ -306,6 +316,106 @@ class MySqlSharedReadTests(TransactionTestCase):
         self.client.force_login(staff)
         response = self.client.get(reverse("admin:pulgatec_cambiar_rol", args=[50]))
         self.assertEqual(response.status_code, 403)
+        self.assertContains(response, "No tienes permiso para realizar esta acción", status_code=403)
+
+
+class PermisosPanelUsuariosTests(TransactionTestCase):
+    """Las cuentas de consulta no deben ver acciones que acabarían en un 403."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        with connection.schema_editor() as editor:
+            editor.create_model(UsuarioCompartido)
+
+    @classmethod
+    def tearDownClass(cls):
+        with connection.schema_editor() as editor:
+            editor.delete_model(UsuarioCompartido)
+        super().tearDownClass()
+
+    def test_soporte_solo_lectura_no_ve_acciones_y_403_es_amigable(self):
+        comprador = UsuarioCompartido.objects.create(
+            id=301, correo="comprador@example.test", rol="CLIENTE", activo=True,
+        )
+        soporte = get_user_model().objects.create_user(
+            "soporte@example.test", email="soporte@example.test", is_staff=True,
+        )
+        permiso = Permission.objects.get(
+            content_type__app_label="admin_api",
+            content_type__model="usuariocompartido",
+            codename="view_usuariocompartido",
+        )
+        soporte.user_permissions.add(permiso)
+        self.client.force_login(soporte)
+
+        listado = self.client.get(reverse("admin:admin_api_usuariocompartido_compradores"))
+        self.assertEqual(listado.status_code, 200)
+        self.assertContains(listado, comprador.correo)
+        self.assertNotContains(listado, "Cambiar rol")
+        self.assertNotContains(listado, "Desactivar")
+
+        for url in (
+            reverse("admin:pulgatec_cambiar_rol", args=[comprador.pk]),
+            reverse("admin:pulgatec_estado_usuario", args=[comprador.pk]),
+        ):
+            respuesta = self.client.get(url)
+            self.assertEqual(respuesta.status_code, 403, msg=url)
+            self.assertContains(
+                respuesta,
+                "No tienes permiso para realizar esta acción",
+                status_code=403,
+            )
+
+    def test_permisos_directos_no_permiten_editar_o_borrar_cuentas_del_panel(self):
+        operador = get_user_model().objects.create_user(
+            "operador@example.test", email="operador@example.test", is_staff=True,
+        )
+        operador.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label="auth",
+            content_type__model="user",
+            codename__in=("change_user", "delete_user"),
+        ))
+        objetivo = get_user_model().objects.create_user(
+            "cuenta@example.test", email="cuenta@example.test",
+        )
+        self.client.force_login(operador)
+
+        change_url = reverse("admin:auth_user_change", args=[objetivo.pk])
+        vista = self.client.get(change_url)
+        self.assertEqual(vista.status_code, 200)
+        self.assertContains(vista, objetivo.email)
+        self.assertNotContains(vista, 'name="_save"')
+
+        casos = (
+            (change_url, lambda url: self.client.post(url, {"username": "cuenta@example.test"})),
+            (reverse("admin:auth_user_delete", args=[objetivo.pk]), self.client.get),
+        )
+        for url, solicitar in casos:
+            respuesta = solicitar(url)
+            self.assertEqual(respuesta.status_code, 403, msg=url)
+            self.assertContains(
+                respuesta,
+                "No tienes permiso para realizar esta acción",
+                status_code=403,
+            )
+
+    def test_grupo_solo_consulta_no_muestra_acciones_de_edicion(self):
+        operador = get_user_model().objects.create_user(
+            "auditor@example.test", email="auditor@example.test", is_staff=True,
+        )
+        operador.user_permissions.add(Permission.objects.get(
+            content_type__app_label="auth",
+            content_type__model="group",
+            codename="view_group",
+        ))
+        Group.objects.create(name="Consulta")
+        self.client.force_login(operador)
+
+        respuesta = self.client.get(reverse("admin:auth_group_changelist"))
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertNotContains(respuesta, "Editar")
+        self.assertNotContains(respuesta, "Eliminar")
 
 
 class ListaRevisionAdminTests(TestCase):
@@ -367,7 +477,7 @@ class PresentacionRelacionTests(TransactionTestCase):
             precio="12.90", stock=12, categoria="Otros", estado="DISPONIBLE",
             imagen_url="/imagenes/demo/cuaderno.jpg", vendedor=barzola,
         )
-        PerfilVendedorCompartido.objects.create(
+        perfil_barzola = PerfilVendedorCompartido.objects.create(
             usuario=barzola, nombre_comercial="Tienda Barzola",
             descripcion="Útiles", telefono_contacto="900000000",
         )
@@ -397,6 +507,43 @@ class PresentacionRelacionTests(TransactionTestCase):
         usuario = self.client.get(reverse("admin:admin_api_usuariocompartido_change", args=[grecia.pk]))
         self.assertContains(usuario, "Consultas:")
         self.assertContains(usuario, "Pedidos:")
+        self.assertContains(usuario, "No aplica: cuenta compradora")
+
+        compradores = self.client.get(
+            reverse("admin:admin_api_usuariocompartido_compradores")
+        )
+        vendedores = self.client.get(
+            reverse("admin:admin_api_usuariocompartido_vendedores")
+        )
+        self.assertEqual(compradores.status_code, 200)
+        self.assertEqual(vendedores.status_code, 200)
+        self.assertContains(compradores, "Usuarios compradores")
+        self.assertContains(compradores, "Usuarios vendedores")
+        self.assertEqual(
+            list(compradores.context["cl"].queryset.values_list("pk", flat=True)),
+            [grecia.pk],
+        )
+        self.assertEqual(
+            list(vendedores.context["cl"].queryset.values_list("pk", flat=True)),
+            [barzola.pk],
+        )
+
+        vendedor_vista = self.client.get(
+            reverse("admin:admin_api_usuariocompartido_change", args=[barzola.pk])
+        )
+        self.assertContains(vendedor_vista, "Tienda Barzola")
+        self.assertContains(
+            vendedor_vista,
+            reverse("admin:admin_api_perfilvendedorcompartido_change", args=[perfil_barzola.pk]),
+        )
+        perfiles_filtrados = self.client.get(
+            reverse("admin:admin_api_perfilvendedorcompartido_changelist"),
+            {"vendedor": barzola.pk},
+        )
+        self.assertEqual(
+            list(perfiles_filtrados.context["cl"].queryset.values_list("pk", flat=True)),
+            [perfil_barzola.pk],
+        )
         producto_vista = self.client.get(reverse("admin:admin_api_productocompartido_change", args=[producto.pk]))
         self.assertContains(producto_vista, "12")
         self.assertContains(producto_vista, "Foto 1")
@@ -408,3 +555,94 @@ class PresentacionRelacionTests(TransactionTestCase):
         self.assertContains(consulta_vista, "greciahuancob@gmail.com")
         self.assertContains(consulta_vista, "barzola@gmail.com")
         self.assertContains(consulta_vista, "¿Está disponible?")
+
+        producto_bajo = ProductoCompartido.objects.create(
+            nombre="Kit de geometría", descripcion="Producto con stock bajo",
+            precio="8.50", stock=4, categoria="Útiles", estado="DISPONIBLE",
+            vendedor=barzola,
+        )
+        alerta = UmbralStockCompartido.objects.create(
+            producto=producto_bajo, umbral=4, alerta_disparada=True,
+            alertas_emitidas=2, fecha_actualizacion=fecha,
+        )
+        alerta_vista = self.client.get(
+            reverse("admin:admin_api_umbralstockcompartido_change", args=[alerta.pk])
+        )
+        self.assertEqual(alerta_vista.status_code, 200)
+        self.assertContains(alerta_vista, "Kit de geometría")
+        self.assertContains(alerta_vista, "barzola@gmail.com")
+        self.assertContains(alerta_vista, "Tienda Barzola")
+        self.assertContains(alerta_vista, "Stock bajo")
+        self.assertContains(alerta_vista, "Aviso emitido")
+        self.assertContains(alerta_vista, "2")
+
+        veliz = UsuarioCompartido.objects.create(correo="veliz@gmail.com", rol="VENDEDOR")
+        producto_veliz = ProductoCompartido.objects.create(
+            nombre="Mouse de demostración", descripcion="Stock suficiente",
+            precio="20.00", stock=9, categoria="Tecnología", estado="DISPONIBLE",
+            vendedor=veliz,
+        )
+        alerta_veliz = UmbralStockCompartido.objects.create(
+            producto=producto_veliz, umbral=3, alerta_disparada=False,
+            alertas_emitidas=0, fecha_actualizacion=fecha,
+        )
+        lista_alertas = self.client.get(
+            reverse("admin:admin_api_umbralstockcompartido_changelist"),
+            {"vendedor": veliz.pk, "estado_stock": "suficiente"},
+        )
+        self.assertContains(lista_alertas, "Limpiar filtros")
+        lista_alertas_sin_filtro = self.client.get(
+            reverse("admin:admin_api_umbralstockcompartido_changelist")
+        )
+        self.assertContains(lista_alertas_sin_filtro, "Limpiar filtros")
+        self.assertEqual(
+            list(lista_alertas.context["cl"].queryset.values_list("pk", flat=True)),
+            [alerta_veliz.pk],
+        )
+        busqueda_filtrada = self.client.get(
+            reverse("admin:admin_api_umbralstockcompartido_changelist"),
+            {"q": "Mouse", "vendedor": veliz.pk, "estado_stock": "suficiente"},
+        )
+        self.assertContains(busqueda_filtrada, 'href="?q=Mouse"')
+
+        pedido_veliz = PedidoCompartido.objects.create(
+            cliente=grecia, vendedor=veliz, fecha=fecha, estado="REGISTRADO",
+            estado_pago="PENDIENTE_EFECTIVO", metodo_pago="EFECTIVO", total="20.00",
+        )
+        pedidos_filtrados = self.client.get(
+            reverse("admin:admin_api_pedidocompartido_changelist"),
+            {"vendedor": veliz.pk, "cliente": grecia.pk},
+        )
+        self.assertEqual(
+            list(pedidos_filtrados.context["cl"].queryset.values_list("pk", flat=True)),
+            [pedido_veliz.pk],
+        )
+
+        consulta_veliz = ConversacionCompartida.objects.create(
+            cliente=grecia, vendedor=veliz, producto=producto_veliz, fecha_creacion=fecha,
+        )
+        consultas_filtradas = self.client.get(
+            reverse("admin:admin_api_conversacioncompartida_changelist"),
+            {"cliente": grecia.pk, "vendedor": veliz.pk, "producto": producto_veliz.pk},
+        )
+        self.assertEqual(
+            list(consultas_filtradas.context["cl"].queryset.values_list("pk", flat=True)),
+            [consulta_veliz.pk],
+        )
+
+        for numero in range(18):
+            ProductoCompartido.objects.create(
+                nombre=f"Producto de paginación {numero:02}", descripcion="Registro para paginación",
+                precio="1.00", stock=1, categoria="Otros", estado="DISPONIBLE",
+                vendedor=barzola,
+            )
+        pagina_uno = self.client.get(reverse("admin:admin_api_productocompartido_changelist"))
+        changelist = pagina_uno.context["cl"]
+        self.assertEqual(changelist.paginator.per_page, 20)
+        self.assertEqual(changelist.paginator.num_pages, 2)
+        self.assertEqual(len(changelist.result_list), 20)
+        pagina_dos = self.client.get(
+            reverse("admin:admin_api_productocompartido_changelist"), {"p": 2}
+        )
+        self.assertEqual(pagina_dos.context["cl"].page_num, 2)
+        self.assertEqual(len(pagina_dos.context["cl"].result_list), 1)

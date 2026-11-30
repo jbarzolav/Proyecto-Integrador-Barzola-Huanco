@@ -1,0 +1,14 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<section class="admin-card permission-denied-card" aria-labelledby="permission-denied-title">
+    <p class="eyebrow">Permisos de la cuenta</p>
+    <h2 id="permission-denied-title">No tienes permiso para realizar esta acción</h2>
+    <p class="card-lead">
+        Tu cuenta puede consultar la información disponible, pero esta operación requiere permisos de administrador.
+        Vuelve al panel para continuar con las opciones habilitadas para tu cuenta.
+    </p>
+    <div class="card-actions">
+        <a class="button" href="{{ dashboard_url }}">Volver al panel</a>
+    </div>
+</section>
+{% endblock %}

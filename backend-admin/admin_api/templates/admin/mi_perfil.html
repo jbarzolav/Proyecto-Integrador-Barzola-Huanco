@@ -1,0 +1,25 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<section class="admin-card profile-card">
+  <p class="eyebrow">Cuenta conectada</p>
+  <h2>{{ perfil_nombre }}</h2>
+  <p class="card-lead">Esta ficha muestra únicamente la cuenta con la que iniciaste sesión.</p>
+
+  <dl class="profile-details">
+    <div><dt>Nombre de usuario</dt><dd>{{ user.get_username }}</dd></div>
+    <div><dt>Correo electrónico</dt><dd>{{ user.email|default:"No registrado" }}</dd></div>
+    <div><dt>Acceso al panel</dt><dd>{% if user.is_staff %}Habilitado{% else %}No habilitado{% endif %}</dd></div>
+    <div><dt>Permisos</dt><dd>{% if user.is_superuser %}Administrador con acceso completo{% else %}Acceso según los grupos asignados{% endif %}</dd></div>
+    <div><dt>Grupos</dt><dd>{% if grupos_perfil %}{{ grupos_perfil|join:", " }}{% else %}Sin grupos asignados{% endif %}</dd></div>
+    <div><dt>Estado de la cuenta</dt><dd>{% if user.is_active %}Activa{% else %}Inactiva{% endif %}</dd></div>
+    <div><dt>Último ingreso</dt><dd>{% if ultimo_ingreso %}{{ ultimo_ingreso|date:"d/m/Y H:i" }}{% else %}Sin ingresos registrados{% endif %}</dd></div>
+    <div><dt>Cuenta creada</dt><dd>{{ fecha_alta|date:"d/m/Y H:i" }}</dd></div>
+  </dl>
+
+  <div class="card-actions">
+    <a class="button" href="{% url 'admin:editar_mi_perfil' %}">Editar mi perfil</a>
+    <a class="button" href="{% url 'admin:password_change' %}">Cambiar contraseña</a>
+    <a class="button button-secondary" href="{% url 'admin:index' %}">Volver al panel</a>
+  </div>
+</section>
+{% endblock %}

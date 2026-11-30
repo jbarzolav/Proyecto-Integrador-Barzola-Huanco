@@ -90,6 +90,9 @@ class UmbralStockCompartido(models.Model):
         verbose_name = "alerta de stock"
         verbose_name_plural = "alertas de stock"
 
+    def __str__(self):
+        return f"Alerta de stock · {self.producto} · {self.producto.vendedor.correo}"
+
 
 class PedidoCompartido(models.Model):
     id = models.BigAutoField(primary_key=True)
@@ -110,6 +113,9 @@ class PedidoCompartido(models.Model):
         db_table = "pedidos"
         verbose_name = "pedido"
         verbose_name_plural = "pedidos"
+
+    def __str__(self):
+        return f"Pedido #{self.pk} · {self.cliente.correo}"
 
 
 class DetallePedidoCompartido(models.Model):
@@ -143,6 +149,9 @@ class ConversacionCompartida(models.Model):
         db_table = "conversaciones"
         verbose_name = "consulta y conversación"
         verbose_name_plural = "consultas y conversaciones"
+
+    def __str__(self):
+        return f"Consulta #{self.pk} · {self.producto.nombre} · {self.cliente.correo}"
 
 
 class MensajeCompartido(models.Model):
@@ -211,3 +220,6 @@ class ItemRevision(models.Model):
     class Meta:
         verbose_name = "ítem de revisión"
         verbose_name_plural = "ítems de revisión"
+
+    def __str__(self):
+        return self.tarea

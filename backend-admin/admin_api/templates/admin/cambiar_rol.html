@@ -20,18 +20,19 @@
 <section class="admin-card role-form-card" aria-labelledby="role-form-title">
     <p class="eyebrow">Gestión de acceso</p>
     <h2 id="role-form-title">Cambiar rol de usuario</h2>
-    <p class="card-lead">Confirma el cambio con una cuenta administradora de PulgaTec. La operación se valida y registra en Spring.</p>
     {% if mensaje_error %}<p class="account-state-note">{{ mensaje_error }}</p>{% endif %}
     <div class="account-summary">
         <span>Cuenta seleccionada</span>
         <strong>{{ usuario.correo }}</strong>
         <span>Rol actual <b class="role-value">{{ usuario.rol }}</b></span>
+        <span>Administrador que autoriza</span>
+        <strong>{{ correo_admin|default:"No disponible" }}</strong>
     </div>
     <form method="post" class="role-form">
         {% csrf_token %}
         {{ form.as_p }}
         <div class="card-actions">
-            <a class="button button-secondary" href="{% url 'admin:admin_api_usuariocompartido_changelist' %}">Cancelar</a>
+            <a class="button button-secondary" href="{{ usuarios_url }}">Cancelar</a>
             <input id="guardar-cambio-rol" type="submit" value="Guardar cambio" disabled>
         </div>
     </form>

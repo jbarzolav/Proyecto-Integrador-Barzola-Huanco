@@ -1,0 +1,25 @@
+{% extends "admin/change_list.html" %}
+{% load admin_list %}
+
+{% block filters %}
+  {% if cl.has_filters %}
+    <nav id="changelist-filter" aria-labelledby="changelist-filter-header">
+      <h2 id="changelist-filter-header">Filtro</h2>
+      <div id="changelist-filter-extra-actions">
+        {% if cl.is_facets_optional %}
+          <h3>
+            {% if cl.add_facets %}
+              <a href="{{ cl.remove_facet_link }}" class="hidelink">Ocultar recuentos</a>
+            {% else %}
+              <a href="{{ cl.add_facet_link }}" class="viewlink">Mostrar recuentos</a>
+            {% endif %}
+          </h3>
+        {% endif %}
+        <h3>
+          <a class="admin-clear-filters" href="{{ cl.clear_all_filters_qs }}">Limpiar filtros</a>
+        </h3>
+      </div>
+      {% for spec in cl.filter_specs %}{% admin_list_filter cl spec %}{% endfor %}
+    </nav>
+  {% endif %}
+{% endblock %}

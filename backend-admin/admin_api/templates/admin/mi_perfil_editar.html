@@ -1,0 +1,27 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<section class="admin-card profile-card">
+  {% if guardado %}
+    <p class="eyebrow">Cambios guardados</p>
+    <h2>Tu perfil se actualizó</h2>
+    <p class="card-lead">El nombre actualizado aparecerá en tu ficha y en el encabezado del panel.</p>
+    <div class="card-actions">
+      <a class="button" href="{% url 'admin:mi_perfil' %}">Ver mi perfil</a>
+      <a class="button button-secondary" href="{% url 'admin:index' %}">Volver al panel</a>
+    </div>
+  {% else %}
+    <p class="eyebrow">Datos personales</p>
+    <h2>Editar mi perfil</h2>
+    <p class="card-lead">Puedes actualizar tu nombre y apellidos. El correo de inicio de sesión y los permisos no cambiarán.</p>
+    <form method="post" class="role-form profile-edit-form">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {{ form.as_p }}
+      <div class="card-actions">
+        <a class="button button-secondary" href="{% url 'admin:mi_perfil' %}">Cancelar</a>
+        <button class="button" type="submit">Guardar perfil</button>
+      </div>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

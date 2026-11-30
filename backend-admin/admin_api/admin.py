@@ -7,7 +7,7 @@ from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.admin.widgets import FilteredSelectMultiple
 from django.core.exceptions import PermissionDenied
-from django.db.models import OuterRef, Q, Subquery, Sum
+from django.db.models import F, OuterRef, Q, Subquery, Sum
 from django.http import Http404
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
@@ -82,11 +82,30 @@ class EstadoCuentaPanelFilter(AccesoCuentaFilter):
     etiqueta_no = "Inactiva"
 
 
+class TipoCuentaFilter(admin.SimpleListFilter):
+    title = "Tipo de cuenta"
+    parameter_name = "rol"
+
+    def lookups(self, request, model_admin):
+        return (
+            ("CLIENTE", "Comprador"),
+            ("VENDEDOR", "Vendedor"),
+            ("ADMINISTRADOR", "Administrador"),
+        )
+
+    def queryset(self, request, queryset):
+        if self.value():
+            return queryset.filter(rol=self.value())
+        return queryset
+
+
 class PanelUserAdmin(UserAdmin):
     # Evita mostrar el selector de acciones masivas cuando la única acción disponible es borrar.
     actions = None
+    list_per_page = 20
+    list_max_show_all = 100
     add_form = PanelUserCreationForm
-    list_display = ("username", "email", "is_staff", "is_superuser", "is_active")
+    list_display = ("nombre_perfil", "email", "ultimo_ingreso", "is_staff", "is_superuser", "is_active")
     list_filter = (AccesoPanelFilter, AccesoCompletoFilter, EstadoCuentaPanelFilter)
     search_fields = ("username", "email", "first_name", "last_name")
     ordering = ("username",)
@@ -112,7 +131,22 @@ class PanelUserAdmin(UserAdmin):
         }),
     )
 
+    @admin.display(description="Nombre del perfil", ordering="first_name")
+    def nombre_perfil(self, obj):
+        nombre = " ".join(parte for parte in (obj.first_name, obj.last_name) if parte).strip()
+        return nombre or "Perfil por completar"
+
+    @admin.display(description="Último ingreso", ordering="last_login")
+    def ultimo_ingreso(self, obj):
+        return localtime(obj.last_login).strftime("%d/%m/%Y %H:%M") if obj.last_login else "Sin ingresos registrados"
+
     def has_add_permission(self, request):
+        return request.user.is_superuser
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_delete_permission(self, request, obj=None):
         return request.user.is_superuser
 
 
@@ -181,6 +215,8 @@ class GrupoPanelForm(forms.ModelForm):
 class GrupoPanelAdmin(admin.ModelAdmin):
     # La gestión de grupos se realiza desde sus formularios, no con borrado masivo.
     actions = None
+    list_per_page = 20
+    list_max_show_all = 100
     form = GrupoPanelForm
     list_display = ("name", "cantidad_permisos")
     search_fields = ("name",)
@@ -216,15 +252,20 @@ class GrupoPanelAdmin(admin.ModelAdmin):
         return super().delete_view(request, object_id, extra_context=extra_context)
 
     def get_list_display(self, request):
+        puede_editar = self.has_change_permission(request)
+        puede_eliminar = self.has_delete_permission(request)
+        if not (puede_editar or puede_eliminar):
+            return self.list_display
+
         @admin.display(description="Acciones")
         def acciones(grupo):
             enlaces = []
-            if self.has_change_permission(request, grupo):
+            if puede_editar and self.has_change_permission(request, grupo):
                 enlaces.append(format_html(
                     '<a class="admin-table-action" href="{}">Editar</a>',
                     reverse("admin:auth_group_change", args=[grupo.pk]),
                 ))
-            if self.has_delete_permission(request, grupo):
+            if puede_eliminar and self.has_delete_permission(request, grupo):
                 enlaces.append(format_html(
                     '<a class="admin-table-action admin-table-action--danger" href="{}">Eliminar</a>',
                     reverse("admin:auth_group_delete", args=[grupo.pk]),
@@ -247,13 +288,15 @@ admin.site.register(Group, GrupoPanelAdmin)
 
 class ConsultaCompartidaAdmin(admin.ModelAdmin):
     actions = None
+    list_per_page = 20
+    list_max_show_all = 100
 
     def changelist_view(self, request, extra_context=None):
         contexto = {
-            **(extra_context or {}),
             "title": self.model._meta.verbose_name_plural[:1].upper()
             + self.model._meta.verbose_name_plural[1:],
             "subtitle": "Consulta los registros de la plataforma PulgaTec.",
+            **(extra_context or {}),
         }
         return super().changelist_view(request, extra_context=contexto)
 
@@ -274,8 +317,10 @@ class CambioRolForm(forms.Form):
     rol = forms.ChoiceField(
         label="Nuevo rol", choices=AsignarRolSerializer().fields["rol"].choices.items()
     )
-    correo = forms.EmailField(label="Correo de administrador de PulgaTec")
-    password = forms.CharField(label="Contraseña de PulgaTec", widget=forms.PasswordInput)
+    password = forms.CharField(
+        label="Contraseña del administrador",
+        widget=forms.PasswordInput,
+    )
 
 
 class EstadoCuentaForm(forms.Form):
@@ -293,9 +338,55 @@ class UsuarioCompartidoAdmin(ConsultaCompartidaAdmin):
               "perfil_comercial", "resumen_publicaciones", "resumen_consultas", "resumen_pedidos")
     readonly_fields = fields
     search_fields = ("correo",)
-    list_filter = ("rol", "activo")
+    list_filter = (TipoCuentaFilter, "activo")
     ordering = ("id",)
-    list_per_page = 25
+    list_per_page = 20
+
+    def get_list_filter(self, request):
+        if request.resolver_match and request.resolver_match.url_name in {
+            "admin_api_usuariocompartido_compradores",
+            "admin_api_usuariocompartido_vendedores",
+        }:
+            return ("activo",)
+        return super().get_list_filter(request)
+
+    def get_list_display(self, request):
+        columnas = super().get_list_display(request)
+        if request.user.is_superuser:
+            return columnas
+        return tuple(columna for columna in columnas if columna != "acciones")
+
+    def _lista_por_rol(self, request, rol, titulo):
+        parametros = request.GET.copy()
+        parametros["rol"] = rol
+        request.GET = parametros
+        return self.changelist_view(request, extra_context={
+            "title": titulo,
+            "subtitle": "Cuentas de PulgaTec filtradas por tipo de usuario.",
+        })
+
+    def listar_compradores(self, request):
+        return self._lista_por_rol(request, "CLIENTE", "Usuarios compradores")
+
+    def listar_vendedores(self, request):
+        return self._lista_por_rol(request, "VENDEDOR", "Usuarios vendedores")
+
+    def _url_lista_por_rol(self, rol):
+        ruta = {
+            "CLIENTE": "admin:admin_api_usuariocompartido_compradores",
+            "VENDEDOR": "admin:admin_api_usuariocompartido_vendedores",
+        }.get(rol, "admin:admin_api_usuariocompartido_changelist")
+        return reverse(ruta)
+
+    def _correo_admin_spring(self, request):
+        administradores = UsuarioCompartido.objects.using(settings.SHARED_DB_ALIAS).filter(
+            rol="ADMINISTRADOR", activo=True
+        )
+        correo_sesion = (request.user.email or "").strip()
+        if correo_sesion and administradores.filter(correo__iexact=correo_sesion).exists():
+            return correo_sesion
+        correos = list(administradores.order_by("id").values_list("correo", flat=True)[:2])
+        return correos[0] if len(correos) == 1 else None
 
     @admin.display(description="Estado", boolean=True, ordering="activo")
     def estado(self, usuario):
@@ -306,7 +397,12 @@ class UsuarioCompartidoAdmin(ConsultaCompartidaAdmin):
         perfil = PerfilVendedorCompartido.objects.using(settings.SHARED_DB_ALIAS).filter(
             usuario_id=usuario.pk
         ).first()
-        return perfil.nombre_comercial if perfil else "—"
+        if perfil:
+            url = reverse("admin:admin_api_perfilvendedorcompartido_change", args=(perfil.pk,))
+            return format_html('<a href="{}">{}</a>', url, perfil.nombre_comercial)
+        if usuario.rol == "CLIENTE":
+            return "No aplica: cuenta compradora"
+        return "Sin perfil comercial registrado"
 
     @admin.display(description="Publicaciones y stock")
     def resumen_publicaciones(self, usuario):
@@ -350,6 +446,10 @@ class UsuarioCompartidoAdmin(ConsultaCompartidaAdmin):
 
     def get_urls(self):
         return [
+            path("compradores/", self.admin_site.admin_view(self.listar_compradores),
+                 name="admin_api_usuariocompartido_compradores"),
+            path("vendedores/", self.admin_site.admin_view(self.listar_vendedores),
+                 name="admin_api_usuariocompartido_vendedores"),
             path("<int:usuario_id>/rol/", self.admin_site.admin_view(self.asignar_rol),
                  name="pulgatec_cambiar_rol"),
             path("<int:usuario_id>/estado/", self.admin_site.admin_view(self.cambiar_estado),
@@ -362,12 +462,15 @@ class UsuarioCompartidoAdmin(ConsultaCompartidaAdmin):
         usuario = self.get_object(request, str(usuario_id))
         if usuario is None:
             raise Http404
+        correo_admin = self._correo_admin_spring(request)
         if not usuario.activo:
             return TemplateResponse(request, "admin/cambiar_rol.html", {
                 **self.admin_site.each_context(request),
                 "title": "Cuenta inactiva",
                 "usuario": usuario,
                 "form": CambioRolForm(),
+                "usuarios_url": self._url_lista_por_rol(usuario.rol),
+                "correo_admin": correo_admin,
                 "mensaje_error": "Reactiva la cuenta antes de cambiar su rol.",
             }, status=409)
         form = CambioRolForm(request.POST if request.method == "POST" else None,
@@ -376,7 +479,10 @@ class UsuarioCompartidoAdmin(ConsultaCompartidaAdmin):
             datos = form.cleaned_data
             if datos["rol"] == usuario.rol:
                 form.add_error("rol", "Selecciona un rol distinto al actual.")
+            elif not correo_admin:
+                form.add_error(None, "No se encontró una única cuenta administradora activa en PulgaTec.")
             else:
+                datos["correo"] = correo_admin
                 status, result = AdminService.cambiar_rol_desde_django(usuario.pk, datos)
                 if status == 200:
                     rol_nuevo = result.get("rol", datos["rol"]) if isinstance(result, dict) else datos["rol"]
@@ -388,7 +494,7 @@ class UsuarioCompartidoAdmin(ConsultaCompartidaAdmin):
                         "guardado": True,
                         "rol_anterior": usuario.rol,
                         "rol_nuevo": rol_nuevo,
-                        "usuarios_url": reverse("admin:admin_api_usuariocompartido_changelist"),
+                        "usuarios_url": self._url_lista_por_rol(rol_nuevo),
                         "auditoria_url": f"{auditoria_url}?accion=CAMBIO_ROL",
                     })
                 error = result.get("messages") if isinstance(result, dict) else None
@@ -398,6 +504,8 @@ class UsuarioCompartidoAdmin(ConsultaCompartidaAdmin):
             "title": "Cambiar rol",
             "usuario": usuario,
             "form": form,
+            "usuarios_url": self._url_lista_por_rol(usuario.rol),
+            "correo_admin": correo_admin,
         })
 
     def cambiar_estado(self, request, usuario_id):
@@ -421,7 +529,7 @@ class UsuarioCompartidoAdmin(ConsultaCompartidaAdmin):
                     "usuario": usuario,
                     "activar": activar,
                     "guardado": True,
-                    "usuarios_url": reverse("admin:admin_api_usuariocompartido_changelist"),
+                    "usuarios_url": self._url_lista_por_rol(usuario.rol),
                     "auditoria_url": f"{auditoria_url}?accion={accion}",
                 })
             error = result.get("messages") if isinstance(result, dict) else None
@@ -432,13 +540,34 @@ class UsuarioCompartidoAdmin(ConsultaCompartidaAdmin):
             "usuario": usuario,
             "activar": activar,
             "form": form,
+            "usuarios_url": self._url_lista_por_rol(usuario.rol),
         })
+
+
+class VendedorPerfilFilter(admin.SimpleListFilter):
+    title = "Vendedor"
+    parameter_name = "vendedor"
+
+    def lookups(self, request, model_admin):
+        ids = model_admin.get_queryset(request).order_by().values_list(
+            "usuario_id", flat=True
+        )
+        usuarios = UsuarioCompartido.objects.using(settings.SHARED_DB_ALIAS).filter(
+            pk__in=ids
+        ).order_by("correo")
+        return [(str(usuario.pk), usuario.correo) for usuario in usuarios]
+
+    def queryset(self, request, queryset):
+        if self.value():
+            return queryset.filter(usuario_id=self.value())
+        return queryset
 
 
 @admin.register(PerfilVendedorCompartido)
 class PerfilVendedorAdmin(ConsultaCompartidaAdmin):
     list_display = ("nombre_comercial", "usuario", "telefono_contacto", "publicaciones")
     search_fields = ("nombre_comercial", "usuario__correo")
+    list_filter = (VendedorPerfilFilter,)
     fields = ("usuario", "nombre_comercial", "descripcion", "telefono_contacto", "publicaciones")
     readonly_fields = fields
 
@@ -452,11 +581,93 @@ class PerfilVendedorAdmin(ConsultaCompartidaAdmin):
         ).count()
 
 
+class UsuarioRelacionadoFilter(admin.SimpleListFilter):
+    """Filter shared records using only the clients or sellers they reference."""
+
+    field_path = None
+    def lookups(self, request, model_admin):
+        ids = model_admin.get_queryset(request).order_by().values_list(
+            self.field_path, flat=True
+        ).distinct()
+        usuarios = UsuarioCompartido.objects.using(settings.SHARED_DB_ALIAS).filter(
+            pk__in=ids
+        ).order_by("correo")
+        return [
+            (
+                str(usuario.pk),
+                f"{usuario.nombre} · {usuario.correo}" if usuario.nombre else usuario.correo,
+            )
+            for usuario in usuarios
+        ]
+
+    def queryset(self, request, queryset):
+        if self.value():
+            return queryset.filter(**{self.field_path: self.value()})
+        return queryset
+
+
+class VendedorProductoFilter(UsuarioRelacionadoFilter):
+    title = "Vendedor"
+    parameter_name = "vendedor"
+    field_path = "vendedor_id"
+
+
+class VendedorAlertaFilter(UsuarioRelacionadoFilter):
+    title = "Vendedor"
+    parameter_name = "vendedor"
+    field_path = "producto__vendedor_id"
+
+
+class VendedorPedidoFilter(UsuarioRelacionadoFilter):
+    title = "Vendedor"
+    parameter_name = "vendedor"
+    field_path = "vendedor_id"
+
+
+class ClientePedidoFilter(UsuarioRelacionadoFilter):
+    title = "Cliente"
+    parameter_name = "cliente"
+    field_path = "cliente_id"
+
+
+class VendedorConversacionFilter(UsuarioRelacionadoFilter):
+    title = "Vendedor"
+    parameter_name = "vendedor"
+    field_path = "vendedor_id"
+
+
+class ClienteConversacionFilter(UsuarioRelacionadoFilter):
+    title = "Cliente"
+    parameter_name = "cliente"
+    field_path = "cliente_id"
+
+
+class ProductoConversacionFilter(admin.SimpleListFilter):
+    title = "Producto"
+    parameter_name = "producto"
+
+    def lookups(self, request, model_admin):
+        ids = model_admin.get_queryset(request).order_by().values_list(
+            "producto_id", flat=True
+        ).distinct()
+        productos = ProductoCompartido.objects.using(settings.SHARED_DB_ALIAS).filter(
+            pk__in=ids
+        ).order_by("nombre", "pk")
+        return [(str(producto.pk), producto.nombre) for producto in productos]
+
+    def queryset(self, request, queryset):
+        if self.value():
+            return queryset.filter(producto_id=self.value())
+        return queryset
+
+
 @admin.register(ProductoCompartido)
 class ProductoCompartidoAdmin(ConsultaCompartidaAdmin):
-    list_display = ("nombre", "vendedor", "stock", "umbral_stock", "estado", "precio", "cantidad_fotos")
+    list_display = (
+        "nombre", "vendedor", "stock", "umbral_stock", "estado", "precio", "cantidad_fotos"
+    )
     search_fields = ("nombre", "vendedor__correo")
-    list_filter = ("estado", "categoria")
+    list_filter = ("estado", "categoria", VendedorProductoFilter)
     ordering = ("id",)
     fields = ("nombre", "descripcion", "vendedor", "precio", "stock", "umbral_stock",
               "categoria", "estado", "fotos_producto")
@@ -494,22 +705,94 @@ class ProductoCompartidoAdmin(ConsultaCompartidaAdmin):
         return format_html_join(" · ", '<a href="{}" target="_blank" rel="noopener">Foto {}</a>', enlaces) or "—"
 
 
+class EstadoStockFilter(admin.SimpleListFilter):
+    title = "Estado del stock"
+    parameter_name = "estado_stock"
+
+    def lookups(self, request, model_admin):
+        return (("bajo", "Stock bajo"), ("suficiente", "Stock suficiente"))
+
+    def queryset(self, request, queryset):
+        if self.value() == "bajo":
+            return queryset.filter(producto__stock__lte=F("umbral"))
+        if self.value() == "suficiente":
+            return queryset.filter(producto__stock__gt=F("umbral"))
+        return queryset
+
+
 @admin.register(UmbralStockCompartido)
 class UmbralStockAdmin(ConsultaCompartidaAdmin):
-    list_display = ("producto", "stock_actual", "umbral", "alerta_activa", "alertas_emitidas")
+    list_display = (
+        "producto", "vendedor", "stock_actual", "umbral", "estado_stock",
+        "aviso_emitido", "alertas_emitidas",
+    )
     search_fields = ("producto__nombre", "producto__vendedor__correo")
-    fields = ("producto", "stock_actual", "umbral", "alerta_activa", "alertas_emitidas", "fecha_actualizacion")
-    readonly_fields = fields
+    list_filter = (EstadoStockFilter, VendedorAlertaFilter)
+    ordering = ("producto__nombre",)
+    fieldsets = (
+        ("Publicación y responsable", {
+            "description": "Producto publicado y vendedor responsable de mantener su stock.",
+            "fields": ("producto_enlace", "vendedor_enlace", "tienda_vendedor"),
+        }),
+        ("Situación del inventario", {
+            "description": "El stock se considera bajo cuando llega al umbral o queda por debajo.",
+            "fields": ("stock_actual", "umbral", "estado_stock"),
+        }),
+        ("Avisos", {
+            "description": (
+                "El indicador confirma si ya se emitió un aviso en el episodio actual; "
+                "el contador conserva los episodios notificados."
+            ),
+            "fields": ("aviso_emitido", "alertas_emitidas", "fecha_actualizacion"),
+        }),
+    )
+    readonly_fields = (
+        "producto_enlace", "vendedor_enlace", "tienda_vendedor", "stock_actual",
+        "umbral", "estado_stock", "aviso_emitido", "alertas_emitidas", "fecha_actualizacion",
+    )
 
     def get_queryset(self, request):
-        return super().get_queryset(request).select_related("producto")
+        return super().get_queryset(request).select_related("producto", "producto__vendedor")
+
+    @admin.display(description="Producto")
+    def producto_enlace(self, alerta):
+        url = reverse("admin:admin_api_productocompartido_change", args=(alerta.producto_id,))
+        return format_html('<a href="{}">{} · #{}</a>', url, alerta.producto.nombre, alerta.producto_id)
+
+    @admin.display(description="Vendedor", ordering="producto__vendedor__correo")
+    def vendedor(self, alerta):
+        return alerta.producto.vendedor.correo
+
+    @admin.display(description="Vendedor")
+    def vendedor_enlace(self, alerta):
+        vendedor = alerta.producto.vendedor
+        url = reverse("admin:admin_api_usuariocompartido_change", args=(vendedor.pk,))
+        nombre = vendedor.nombre or vendedor.correo
+        return format_html('<a href="{}">{} · {}</a>', url, nombre, vendedor.correo)
+
+    @admin.display(description="Tienda del vendedor")
+    def tienda_vendedor(self, alerta):
+        perfil = PerfilVendedorCompartido.objects.using(settings.SHARED_DB_ALIAS).filter(
+            usuario_id=alerta.producto.vendedor_id
+        ).first()
+        if not perfil:
+            return "Sin perfil comercial registrado"
+        url = reverse("admin:admin_api_perfilvendedorcompartido_change", args=(perfil.pk,))
+        return format_html('<a href="{}">{}</a>', url, perfil.nombre_comercial)
 
     @admin.display(description="Stock actual")
     def stock_actual(self, alerta):
         return alerta.producto.stock
 
-    @admin.display(description="Alerta activa", boolean=True)
-    def alerta_activa(self, alerta):
+    @admin.display(description="Estado del stock", ordering="producto__stock")
+    def estado_stock(self, alerta):
+        bajo = alerta.producto.stock <= alerta.umbral
+        texto = "Stock bajo" if bajo else "Stock suficiente"
+        clase = "stock-status stock-status--low" if bajo else "stock-status stock-status--ok"
+        return format_html('<span class="{}">{}</span>', clase, texto)
+
+    @admin.display(description="Aviso emitido", boolean=True)
+    def aviso_emitido(self, alerta):
         valor = alerta.alerta_disparada
         return bool(int.from_bytes(valor)) if isinstance(valor, bytes) else bool(valor)
 
@@ -518,7 +801,9 @@ class UmbralStockAdmin(ConsultaCompartidaAdmin):
 class PedidoCompartidoAdmin(ConsultaCompartidaAdmin):
     list_display = ("id", "cliente", "vendedor", "estado", "estado_pago", "total", "fecha_pedido")
     search_fields = ("cliente__correo", "vendedor__correo", "id")
-    list_filter = ("estado", "estado_pago", "metodo_pago")
+    list_filter = (
+        "estado", "estado_pago", "metodo_pago", VendedorPedidoFilter, ClientePedidoFilter
+    )
     # Django agrega la PK como desempate determinista sin mostrar una segunda
     # prioridad de ordenamiento en el encabezado.
     ordering = ("-fecha",)
@@ -557,7 +842,10 @@ class ConversacionCompartidaAdmin(ConsultaCompartidaAdmin):
         "id", "cliente", "vendedor", "producto", "cantidad_mensajes", "fecha_creacion_local"
     )
     search_fields = ("cliente__correo", "vendedor__correo", "producto__nombre")
-    list_filter = ("cliente__correo", "vendedor__correo", "producto__nombre", "fecha_creacion")
+    list_filter = (
+        ClienteConversacionFilter, VendedorConversacionFilter,
+        ProductoConversacionFilter, "fecha_creacion",
+    )
     sortable_by = ("fecha_creacion_local",)
     # La PK sigue resolviendo empates internamente; así el usuario ve un solo
     # criterio de orden de fecha; los filtros permiten encontrar conversaciones
@@ -669,6 +957,8 @@ class ItemRevisionInline(admin.TabularInline):
 class ListaRevisionAdmin(admin.ModelAdmin):
     list_display = ("nombre", "fecha")
     actions = None
+    list_per_page = 20
+    list_max_show_all = 100
     search_fields = ("nombre",)
     list_filter = ("fecha",)
 

@@ -22,7 +22,8 @@ class ConversacionServiceTest {
     ProductoRepository productos = mock(ProductoRepository.class);
     UsuarioRepository usuarios = mock(UsuarioRepository.class);
     NotificacionService notificaciones = mock(NotificacionService.class);
-    ConversacionService servicio = new ConversacionService(conversaciones, mensajes, productos, usuarios, notificaciones, 20);
+    ConversacionArchivadaRepository archivadas = mock(ConversacionArchivadaRepository.class);
+    ConversacionService servicio = new ConversacionService(conversaciones, mensajes, productos, usuarios, notificaciones, archivadas, 20);
     Usuario cliente = usuario(1L, Rol.CLIENTE), vendedor = usuario(2L, Rol.VENDEDOR);
     Producto producto = new Producto();
     Conversacion conversacion;
@@ -103,6 +104,23 @@ class ConversacionServiceTest {
         ArgumentCaptor<Mensaje> captor = ArgumentCaptor.forClass(Mensaje.class);
         verify(mensajes).save(captor.capture());
         assertSame(vendedor, captor.getValue().getEmisor());
+    }
+
+    @Test void archivaSoloParaElUsuarioYPuedeRestaurar() {
+        when(archivadas.findByUsuarioIdAndConversacion_Id(1L, 9L)).thenReturn(Optional.empty());
+        servicio.archivar(cliente, 9L);
+        verify(archivadas).save(argThat(a -> a.getUsuarioId().equals(1L) && a.getConversacion() == conversacion));
+
+        when(archivadas.findByUsuarioIdAndConversacion_Id(1L, 9L))
+                .thenReturn(Optional.of(new ConversacionArchivada(1L, conversacion)));
+        servicio.restaurar(cliente, 9L);
+        verify(archivadas).delete(any(ConversacionArchivada.class));
+    }
+
+    @Test void terceroNoPuedeArchivarConversacionAjena() {
+        assertEquals(403, assertThrows(AutorizacionException.class,
+                () -> servicio.archivar(usuario(4L, Rol.VENDEDOR), 9L)).getEstado().value());
+        verify(archivadas, never()).save(any());
     }
     @Test void conversacionInexistente() {
         assertEquals(404, assertThrows(AutorizacionException.class, () -> servicio.responder(vendedor, 99L, "Hola")).getEstado().value());

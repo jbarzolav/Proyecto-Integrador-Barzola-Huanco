@@ -33,7 +33,18 @@ public class ConversacionController {
         return servicio.responder(usuario, id, request.mensaje());
     }
     @GetMapping
-    public List<ConversacionResumenResponse> listar(@RequestAttribute("usuarioSesion") Usuario usuario) { return servicio.listar(usuario); }
+    public List<ConversacionResumenResponse> listar(@RequestAttribute("usuarioSesion") Usuario usuario,
+            @RequestParam(defaultValue = "false") boolean archivadas) { return servicio.listar(usuario, archivadas); }
+    @PostMapping("/{id}/archivar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void archivar(@RequestAttribute("usuarioSesion") Usuario usuario, @PathVariable Long id) {
+        servicio.archivar(usuario, id);
+    }
+    @DeleteMapping("/{id}/archivar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void restaurar(@RequestAttribute("usuarioSesion") Usuario usuario, @PathVariable Long id) {
+        servicio.restaurar(usuario, id);
+    }
     @GetMapping("/{id}")
     public ConversacionResponse obtener(@RequestAttribute("usuarioSesion") Usuario usuario, @PathVariable Long id) { return servicio.obtener(usuario, id); }
     /** HU38 - Historial de mensajes con paginación para un participante. */

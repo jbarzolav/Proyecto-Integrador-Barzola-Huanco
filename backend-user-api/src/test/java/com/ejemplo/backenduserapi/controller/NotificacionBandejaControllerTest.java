@@ -13,10 +13,13 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -256,6 +259,29 @@ class NotificacionBandejaControllerTest extends SesionControllerTest {
                 .andExpect(jsonPath("$.notificaciones", hasSize(1)))
                 .andExpect(jsonPath("$.notificaciones[0].idConversacion").value(6))
                 .andExpect(jsonPath("$.pendientes").value(1));
+    }
+
+    @Test
+    void eliminaSoloElAvisoPropioSinBorrarAvisosDeOtroUsuario() throws Exception {
+        Notificacion propia = notificaciones.findByDestinatarioIdAndTipoOrderByFechaDesc(
+                CLIENTE, NotificacionService.NUEVA_COMPRA).get(0);
+
+        mvc.perform(delete("/api/notificaciones/" + propia.getId()).with(comoCliente(CLIENTE)))
+                .andExpect(status().isNoContent());
+
+        assertFalse(notificaciones.existsById(propia.getId()));
+        assertEquals(3, notificaciones.count());
+        assertEquals(1, notificaciones.findByDestinatarioIdOrderByFechaDesc(OTRO).size());
+    }
+
+    @Test
+    void noPermiteEliminarLaNotificacionDeOtraCuenta() throws Exception {
+        Notificacion ajena = notificaciones.findByDestinatarioIdOrderByFechaDesc(OTRO).get(0);
+
+        mvc.perform(delete("/api/notificaciones/" + ajena.getId()).with(comoCliente(CLIENTE)))
+                .andExpect(status().isForbidden());
+
+        assertEquals(4, notificaciones.count());
     }
 
     @Test

@@ -135,7 +135,15 @@ export default function PedidosRecibidos() {
       setSeleccion((actual) => ({ ...actual, [pedido.idPedido]: '' }))
       setMensaje(`N.º de pedido: ${numeroPedidoVisible(pedido.idPedido)} · Estado actualizado a ${estadoPedidoVisible(respuesta.estado)}.`)
     } catch (e) {
-      setError(e?.response?.data?.messages?.[0] || 'No se pudo actualizar el estado del pedido.')
+      const detalle = e?.response?.data?.messages?.[0]
+      if (e?.response?.status === 409) {
+        setMensaje(detalle?.toLowerCase().includes('entregar')
+          ? 'Aún no puedes marcar este pedido como entregado. Primero debe estar aceptado y pagado; actualiza la lista para ver su estado vigente.'
+          : detalle || 'El pedido cambió y ya no admite esa acción. Actualiza la lista para ver su estado vigente.')
+        setRefreshKey((actual) => actual + 1)
+      } else {
+        setError(detalle || 'No se pudo actualizar el estado del pedido.')
+      }
     } finally {
       setGuardandoId(null)
     }

@@ -31,6 +31,12 @@ export async function marcarTodasComoLeidas() {
   return data
 }
 
+/** Elimina solo el aviso del usuario autenticado; no modifica su pedido asociado. */
+export async function eliminarNotificacion(idNotificacion) {
+  await api.delete(`/${idNotificacion}`)
+  window.dispatchEvent(new Event(EVENTO_LECTURA_NOTIFICACIONES))
+}
+
 export async function listarMensajesPendientes() {
   const avisos = []
   let page = 0

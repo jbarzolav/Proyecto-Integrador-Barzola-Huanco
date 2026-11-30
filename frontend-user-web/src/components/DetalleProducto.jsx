@@ -56,11 +56,15 @@ export default function DetalleProducto({ onCarritoActualizado, onVerCarrito }) 
     const [guardandoFavorito, setGuardandoFavorito] = useState(false)
     const [avisoFavorito, setAvisoFavorito] = useState('')
 
+    const esPublicacionPropia = Boolean(sesion?.id != null && producto?.vendedorId != null
+        && String(sesion.id) === String(producto.vendedorId))
+    const puedeComprarProducto = puedeComprar && !esPublicacionPropia
+
     useEffect(() => { setIndiceImagen(0) }, [idProducto])
 
     useEffect(() => {
         let vigente = true
-        if (!puedeComprar) {
+        if (!puedeComprarProducto || !producto) {
             setEsFavorito(false)
             return () => { vigente = false }
         }
@@ -74,7 +78,7 @@ export default function DetalleProducto({ onCarritoActualizado, onVerCarrito }) 
             })
             .finally(() => { if (vigente) setCargandoFavorito(false) })
         return () => { vigente = false }
-    }, [idProducto, puedeComprar, sesion?.token])
+    }, [idProducto, puedeComprarProducto, producto?.vendedorId, sesion?.token])
 
     async function guardarFavorito() {
         if (guardandoFavorito || esFavorito) return
@@ -334,7 +338,10 @@ export default function DetalleProducto({ onCarritoActualizado, onVerCarrito }) 
                         </div>
                     )}
                     {/* HU 11 - Selector de cantidad y agregar al carrito */}
-                    {puedeComprar && <div className="detalle-carrito">
+                    {esPublicacionPropia && <div className="alerta" role="status">
+                        Esta es tu publicación. No puedes comprar tu propio producto.
+                    </div>}
+                    {puedeComprarProducto && <div className="detalle-carrito">
                         <div className="cantidad-selector">
                             <span>Cantidad:</span>
 
@@ -419,7 +426,7 @@ export default function DetalleProducto({ onCarritoActualizado, onVerCarrito }) 
                         )}
                     </div>}
 
-                    {puedeComprar && <div className="botones">
+                    {puedeComprarProducto && <div className="botones">
                         {/* HU 15 - Comprar y abrir confirmación de compra */}
                         <button
                             type="button"
@@ -439,7 +446,7 @@ export default function DetalleProducto({ onCarritoActualizado, onVerCarrito }) 
                             {agregando ? 'Procesando...' : 'Comprar'}
                         </button>
                     </div>}
-                    {puedeComprar && (
+                    {puedeComprarProducto && (
                         <div className="detalle-favorito">
                             <button
                                 type="button"

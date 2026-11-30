@@ -23,10 +23,12 @@ public class ConversacionService {
     private final ProductoRepository productos;
     private final UsuarioRepository usuarios;
     private final NotificacionService notificaciones;
+    private final ConversacionArchivadaRepository archivadas;
     private final int longitudMaxima;
 
     public ConversacionService(ConversacionRepository conversaciones, MensajeRepository mensajes,
             ProductoRepository productos, UsuarioRepository usuarios, NotificacionService notificaciones,
+            ConversacionArchivadaRepository archivadas,
             @Value("${app.conversaciones.longitud-maxima:2000}") int longitudMaxima) {
         if (longitudMaxima < 1 || longitudMaxima > 10000) throw new IllegalArgumentException("Longitud máxima: 1 a 10000.");
         this.conversaciones = conversaciones;
@@ -34,6 +36,7 @@ public class ConversacionService {
         this.productos = productos;
         this.usuarios = usuarios;
         this.notificaciones = notificaciones;
+        this.archivadas = archivadas;
         this.longitudMaxima = longitudMaxima;
     }
     public int getLongitudMaxima() { return longitudMaxima; }
@@ -52,6 +55,7 @@ public class ConversacionService {
         Conversacion conversacion = conversaciones.findByProducto_IdAndCliente_IdAndVendedor_Id(
                 productoId, cliente.getId(), vendedor.getId())
                 .orElseGet(() -> conversaciones.save(new Conversacion(producto, cliente, vendedor)));
+        reactivar(conversacion);
         // HU 53 - El vendedor recibe un aviso cuando el cliente escribe.
         notificaciones.notificarMensaje(mensajes.save(new Mensaje(conversacion, cliente, contenido)));
         return respuesta(conversacion, cliente);
@@ -61,16 +65,40 @@ public class ConversacionService {
         exigirParticipanteRol(usuario);
         Conversacion conversacion = buscar(id);
         exigirParticipante(usuario, conversacion);
+        reactivar(conversacion);
         Mensaje mensaje = mensajes.save(new Mensaje(conversacion, usuario, validarMensaje(texto)));
         notificaciones.notificarMensaje(mensaje);
         return MensajeResponse.desde(mensaje);
     }
 
     @Transactional(readOnly = true)
-    public List<ConversacionResumenResponse> listar(Usuario usuario) {
+    public List<ConversacionResumenResponse> listar(Usuario usuario, boolean incluirArchivadas) {
         exigirParticipanteRol(usuario);
-        return conversaciones.findByCliente_IdOrVendedor_IdOrderByIdDesc(usuario.getId(), usuario.getId())
-                .stream().map(conversacion -> resumen(conversacion, usuario)).toList();
+        var idsArchivadas = archivadas.findByUsuarioId(usuario.getId()).stream()
+                .map(a -> a.getConversacion().getId()).collect(java.util.stream.Collectors.toSet());
+        return conversaciones.findByCliente_IdOrVendedor_IdOrderByIdDesc(usuario.getId(), usuario.getId()).stream()
+                .filter(c -> idsArchivadas.contains(c.getId()) == incluirArchivadas)
+                .map(conversacion -> resumen(conversacion, usuario)).toList();
+    }
+
+    public void archivar(Usuario usuario, Long id) {
+        exigirParticipanteRol(usuario);
+        Conversacion conversacion = buscar(id);
+        exigirParticipante(usuario, conversacion);
+        if (archivadas.findByUsuarioIdAndConversacion_Id(usuario.getId(), id).isEmpty())
+            archivadas.save(new ConversacionArchivada(usuario.getId(), conversacion));
+    }
+
+    public void restaurar(Usuario usuario, Long id) {
+        exigirParticipanteRol(usuario);
+        Conversacion conversacion = buscar(id);
+        exigirParticipante(usuario, conversacion);
+        archivadas.findByUsuarioIdAndConversacion_Id(usuario.getId(), id).ifPresent(archivadas::delete);
+    }
+
+    private void reactivar(Conversacion conversacion) {
+        List<ConversacionArchivada> archivos = archivadas.findByConversacion_Id(conversacion.getId());
+        if (!archivos.isEmpty()) archivadas.deleteAll(archivos);
     }
 
     @Transactional(readOnly = true)

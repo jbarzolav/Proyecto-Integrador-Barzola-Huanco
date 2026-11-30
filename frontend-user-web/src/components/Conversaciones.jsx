@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { listarConversaciones, listarMensajesConversacion, responderConsulta } from '../api/conversaciones.js'
+import { archivarConversacion, listarConversaciones, listarMensajesConversacion, responderConsulta, restaurarConversacion } from '../api/conversaciones.js'
 import { marcarMensajesLeidos } from '../api/notificaciones.js'
 import { urlImagen } from '../api/productos.js'
 import { useSesion } from '../api/sesion.js'
@@ -18,6 +18,7 @@ export default function Conversaciones({ avisosPendientes }) {
     const historial = useRef(null)
     const [lista, setLista] = useState([])
     const [paginaLista, setPaginaLista] = useState(0)
+    const [mostrarArchivadas, setMostrarArchivadas] = useState(false)
     const [seleccion, setSeleccion] = useState(null)
     const [mensajes, setMensajes] = useState([])
     const [historialCargado, setHistorialCargado] = useState(null)
@@ -34,21 +35,35 @@ export default function Conversaciones({ avisosPendientes }) {
         let vigente = true
         setCargando(true)
         setError('')
-        listarConversaciones().then(data => {
-            if (!vigente) return
-            actualizarLista(data)
-            // HU 53 - Selección aditiva: solo si aún no hay conversación abierta.
-            const idInicial = Number(conversacionInicial)
-            if (Number.isInteger(idInicial) && idInicial > 0 && !seleccion &&
-                data.some(c => c.idConversacion === idInicial)) {
-                setSeleccion(idInicial)
-                setPaginaLista(Math.floor(data.findIndex(c => c.idConversacion === idInicial) / CONSULTAS_POR_PAGINA))
+        async function cargarLista() {
+            try {
+                let data = await listarConversaciones(mostrarArchivadas)
+                // Si se abre desde una notificación antigua, restaura la conversación archivada.
+                const idInicial = Number(conversacionInicial)
+                if (Number.isInteger(idInicial) && idInicial > 0 && !seleccion &&
+                    !data.some(c => c.idConversacion === idInicial)) {
+                    const archivos = await listarConversaciones(true)
+                    if (archivos.some(c => c.idConversacion === idInicial)) {
+                        await restaurarConversacion(idInicial)
+                        if (!mostrarArchivadas) data = await listarConversaciones(false)
+                    }
+                }
+                if (!vigente) return
+                actualizarLista(data)
+                if (Number.isInteger(idInicial) && idInicial > 0 && !seleccion &&
+                    data.some(c => c.idConversacion === idInicial)) {
+                    setSeleccion(idInicial)
+                    setPaginaLista(Math.floor(data.findIndex(c => c.idConversacion === idInicial) / CONSULTAS_POR_PAGINA))
+                }
+            } catch (err) {
+                if (vigente) setError(err?.response?.data?.messages?.[0] || 'No se pudieron cargar las consultas.')
+            } finally {
+                if (vigente) setCargando(false)
             }
-        })
-            .catch(err => { if (vigente) setError(err?.response?.data?.messages?.[0] || 'No se pudieron cargar las consultas.') })
-            .finally(() => { if (vigente) setCargando(false) })
+        }
+        cargarLista()
         return () => { vigente = false }
-    }, [version, sesion?.token])
+    }, [version, sesion?.token, mostrarArchivadas])
     const pendientesPorChat = new Map()
     for (const aviso of avisosPendientes) {
         if (avisosLeidos.has(String(aviso.idNotificacion))) continue
@@ -74,10 +89,21 @@ export default function Conversaciones({ avisosPendientes }) {
         if (!sesion?.token) return
         let vigente = true
         const intervalo = window.setInterval(() => {
-            listarConversaciones().then(data => { if (vigente) actualizarLista(data) }).catch(() => {})
+            listarConversaciones(mostrarArchivadas).then(data => { if (vigente) actualizarLista(data) }).catch(() => {})
         }, 15000)
         return () => { vigente = false; window.clearInterval(intervalo) }
-    }, [sesion?.token])
+    }, [sesion?.token, mostrarArchivadas])
+
+    async function cambiarArchivo(c) {
+        const accion = mostrarArchivadas ? restaurarConversacion : archivarConversacion
+        try {
+            await accion(c.idConversacion)
+            if (seleccion === c.idConversacion) setSeleccion(null)
+            setVersion(v => v + 1)
+        } catch (err) {
+            setError(err?.response?.data?.messages?.[0] || 'No se pudo actualizar la consulta.')
+        }
+    }
 
     useEffect(() => {
         setHistorialCargado(null)
@@ -138,6 +164,12 @@ export default function Conversaciones({ avisosPendientes }) {
     return <section className="tarjeta consultas">
         <h2>Consultas</h2>
         <button className="btn-secundario" onClick={() => setVersion(v => v + 1)} disabled={cargando}>Actualizar consultas</button>
+        <div className="consultas-vistas" role="group" aria-label="Mostrar consultas">
+            <button className={!mostrarArchivadas ? 'activa' : ''} aria-pressed={!mostrarArchivadas}
+                onClick={() => { setPaginaLista(0); setSeleccion(null); setMostrarArchivadas(false) }}>Activas</button>
+            <button className={mostrarArchivadas ? 'activa' : ''} aria-pressed={mostrarArchivadas}
+                onClick={() => { setPaginaLista(0); setSeleccion(null); setMostrarArchivadas(true) }}>Archivadas</button>
+        </div>
         {cargando && <p role="status">Cargando consultas…</p>}
         {error && <p role="alert">{error} <button onClick={() => setVersion(v => v + 1)}>Reintentar</button></p>}
         {!cargando && !error && !lista.length && <p>Aún no tienes consultas.</p>}
@@ -152,7 +184,8 @@ export default function Conversaciones({ avisosPendientes }) {
                                 ? <img className="consulta-producto-imagen" src={urlImagen(c.productoImagenUrl)} alt={`Imagen de ${c.productoNombre}`} />
                                 : <span className="consulta-producto-sin-imagen">Sin imagen</span>}
                             <span className="consulta-producto-resumen">
-                                <strong>Consulta #{c.idConversacion} — {c.productoNombre}</strong>
+                                <strong>{c.productoNombre}</strong>
+                                {c.otroParticipanteNombre && <span>Conversación con {c.otroParticipanteNombre}</span>}
                                 <span>{c.ultimoMensaje?.contenido || 'Sin mensajes'}</span>
                                 {pendientes > 0 && <span className="consulta-mensaje-nuevo">
                                     {pendientes === 1 ? 'Nuevo mensaje' : 'Nuevos mensajes'}
@@ -163,7 +196,13 @@ export default function Conversaciones({ avisosPendientes }) {
                                 {pendientes}
                             </span>}
                         </button>
-                        {c.productoDisponible === false && <span className="consulta-producto-estado">Producto ya no disponible</span>}
+                        <div className="consulta-fila-acciones">
+                            {c.productoDisponible === false && <span className="consulta-producto-estado">Producto ya no disponible</span>}
+                            <button type="button" className="consulta-archivar" onClick={() => cambiarArchivo(c)}
+                                aria-label={`${mostrarArchivadas ? 'Restaurar' : 'Archivar'} consulta de ${c.productoNombre}`}>
+                                {mostrarArchivadas ? 'Restaurar' : 'Archivar'}
+                            </button>
+                        </div>
                     </div>
                 })}
                 {totalPaginas > 1 && <nav className="consultas-paginacion" aria-label="Páginas de consultas">

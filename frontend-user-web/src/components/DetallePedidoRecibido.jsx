@@ -116,6 +116,11 @@ export default function DetallePedidoRecibido() {
         </li>)}
       </ul>}
       {esperaCobro && <div className="pago-acciones-vendedor">
+        {pago.metodoPago === 'EFECTIVO' && pago.estadoEntrega !== 'EN_PROCESO' && (
+          <p className="pago-pedido-ayuda" role="status">
+            Primero acepta la compra desde Pedidos recibidos. Luego podrás confirmar el efectivo al coordinar la entrega.
+          </p>
+        )}
         {pago.metodoPago === 'YAPE' && <label className="campo">Motivo si rechazas el comprobante
           <input value={motivo} maxLength={200} onChange={evento => setMotivo(evento.target.value)} placeholder="Opcional" />
         </label>}

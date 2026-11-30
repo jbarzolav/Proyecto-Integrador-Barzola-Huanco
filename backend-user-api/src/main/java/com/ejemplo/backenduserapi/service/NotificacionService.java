@@ -241,6 +241,19 @@ public class NotificacionService {
                 guardada.getFechaLectura(), pendientes);
     }
 
+    /** Elimina únicamente el aviso del usuario autenticado; no toca el pedido relacionado. */
+    @Transactional
+    public void eliminarPropia(Usuario usuario, Long idNotificacion) {
+        if (usuario == null) throw error(HttpStatus.UNAUTHORIZED, "Sesión requerida.");
+        if (idNotificacion == null || idNotificacion <= 0)
+            throw error(HttpStatus.BAD_REQUEST, "Identificador inválido.");
+        Notificacion notificacion = notificaciones.findById(idNotificacion)
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Notificación no encontrada."));
+        if (!usuario.getId().equals(notificacion.getDestinatarioId()))
+            throw error(HttpStatus.FORBIDDEN, "La notificación pertenece a otro usuario.");
+        notificaciones.delete(notificacion);
+    }
+
     /**
      * HU 54 - Marca todas las notificaciones pendientes del usuario en una sola
      * sentencia UPDATE dentro de la transacción: o se aplican todas o ninguna.

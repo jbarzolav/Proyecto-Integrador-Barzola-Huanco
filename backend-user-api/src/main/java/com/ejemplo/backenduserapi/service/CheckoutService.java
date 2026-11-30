@@ -1,6 +1,7 @@
 package com.ejemplo.backenduserapi.service;
 
 import com.ejemplo.backenduserapi.entity.*;
+import com.ejemplo.backenduserapi.exception.ExperienciaCompraException;
 import com.ejemplo.backenduserapi.repository.ProductoRepository;
 import com.ejemplo.backenduserapi.repository.YapeVendedorRepository;
 import jakarta.persistence.*;
@@ -48,6 +49,8 @@ public class CheckoutService {
     public Vista iniciar(Usuario u, Long vendedor, List<Long> ids, String metodoPago) {
         if (ids==null || ids.isEmpty() || ids.contains(null) || new HashSet<>(ids).size()!=ids.size())
             throw new ResponseStatusException(BAD_REQUEST,"Selección de carrito inválida");
+        if (u != null && Objects.equals(u.getId(), vendedor))
+            throw new ExperienciaCompraException(FORBIDDEN, "No puedes comprar tus propias publicaciones.");
         String metodo = normalizarMetodo(metodoPago);
         String numeroYape = numeroYape(vendedor, metodo);
         em.find(Usuario.class,u.getId(),LockModeType.PESSIMISTIC_WRITE);

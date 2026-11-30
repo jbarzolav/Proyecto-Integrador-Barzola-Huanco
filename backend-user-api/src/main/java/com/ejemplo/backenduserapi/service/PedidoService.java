@@ -100,6 +100,11 @@ public class PedidoService {
             throw new PedidoInvalidoException("El carrito está vacío");
         }
 
+        if (items.stream().anyMatch(item -> cliente.equals(item.getProducto().getVendedorId()))) {
+            throw new ExperienciaCompraException(HttpStatus.FORBIDDEN,
+                    "No puedes comprar tus propias publicaciones.");
+        }
+
         // Una cuenta de vendedor desactivada no debe aceptar nuevas compras.
         // Sus publicaciones e historial se conservan y volverán al catálogo
         // cuando el administrador reactive la cuenta.

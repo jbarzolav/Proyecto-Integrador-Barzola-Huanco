@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { listarBandeja, marcarNotificacionLeida, marcarTodasComoLeidas } from '../api/notificaciones.js'
+import { eliminarNotificacion, listarBandeja, marcarNotificacionLeida, marcarTodasComoLeidas } from '../api/notificaciones.js'
 import { listarConversaciones } from '../api/conversaciones.js'
 import { listarAvisosStockBajo } from '../api/umbralesStock.js'
 import { useSesion } from '../api/sesion.js'
@@ -94,7 +94,9 @@ export default function BandejaNotificaciones() {
         const detallesProducto = new Map()
         const vendedores = new Map()
         const productos = await Promise.all(avisos.map(async aviso => {
-          let producto = null
+          let producto = aviso.productoImagenUrl
+            ? { imagen: urlImagen(aviso.productoImagenUrl) }
+            : null
           let productoId = aviso.productoId
           if (aviso.tipo === 'NUEVO_MENSAJE') {
             const conversacion = conversaciones.find(item => String(item.idConversacion) === String(aviso.idConversacion))
@@ -117,12 +119,12 @@ export default function BandejaNotificaciones() {
                 detallesPedido.set(aviso.idPedido, obtenerDetallePedido(aviso.idPedido).catch(() => null))
               }
               linea = (await detallesPedido.get(aviso.idPedido))?.detalles?.[0]
-              if (linea?.nombreProducto) producto = { nombre: linea.nombreProducto }
+              if (linea?.nombreProducto) producto = { ...producto, nombre: linea.nombreProducto }
             }
             productoId = linea?.productoId ?? linea?.idProducto
           }
-          if (!productoId) return [aviso.idNotificacion, null]
-          if (!producto || !producto.imagen) {
+          if (!productoId) return [aviso.idNotificacion, producto ? { ...producto, productoId: null } : null]
+          if (!producto?.nombre || !producto?.imagen) {
             if (!detallesProducto.has(productoId)) {
               detallesProducto.set(productoId, obtenerProducto(productoId).catch(() => null))
             }
@@ -203,6 +205,21 @@ export default function BandejaNotificaciones() {
     }
   }
 
+  async function eliminarAviso(aviso) {
+    if (accionando || !window.confirm('¿Eliminar este aviso? El pedido y el producto no se modificarán.')) return
+    try {
+      setAccionando(aviso.idNotificacion)
+      setError('')
+      await eliminarNotificacion(aviso.idNotificacion)
+      if (notificaciones.length === 1 && pagina > 0) setPagina((actual) => actual - 1)
+      else setVersion((actual) => actual + 1)
+    } catch (err) {
+      setError(err?.response?.data?.messages?.[0] || 'No se pudo eliminar el aviso.')
+    } finally {
+      setAccionando(null)
+    }
+  }
+
   const { notificaciones, pendientes, totalElementos, totalPaginas, tieneSiguiente } = bandeja
 
   const cantidadAvisos = `${totalElementos} ${totalElementos === 1 ? 'aviso' : 'avisos'}`
@@ -257,13 +274,20 @@ export default function BandejaNotificaciones() {
     {!cargando && notificaciones.length > 0 && <div className="bandeja-lista">
       {notificaciones.map((aviso) => <article className="bandeja-aviso"
         data-pendiente={aviso.estado === 'PENDIENTE'} key={aviso.idNotificacion}>
-        {productosAvisos[aviso.idNotificacion]?.imagen && <Link className="bandeja-producto-imagen-link"
-          to={`/producto/${productosAvisos[aviso.idNotificacion].productoId}`}
-          aria-label={`Ver ${productosAvisos[aviso.idNotificacion].nombre || 'producto'}`}
-          onClick={evento => abrirDetalle(evento, aviso, `/producto/${productosAvisos[aviso.idNotificacion].productoId}`)}>
-          <img className="bandeja-producto-imagen" src={productosAvisos[aviso.idNotificacion].imagen}
-            alt={productosAvisos[aviso.idNotificacion].nombre || 'Imagen del producto'} loading="lazy" />
-        </Link>}
+        {productosAvisos[aviso.idNotificacion]?.imagen && (() => {
+          const producto = productosAvisos[aviso.idNotificacion]
+          const imagen = <img className="bandeja-producto-imagen" src={producto.imagen}
+            alt={producto.nombre || 'Imagen del producto'} loading="lazy"
+            onError={() => setProductosAvisos((actuales) => ({
+              ...actuales,
+              [aviso.idNotificacion]: { ...actuales[aviso.idNotificacion], imagen: null },
+            }))} />
+          return producto.productoId != null
+            ? <Link className="bandeja-producto-imagen-link" to={`/producto/${producto.productoId}`}
+              aria-label={`Ver ${producto.nombre || 'producto'}`}
+              onClick={evento => abrirDetalle(evento, aviso, `/producto/${producto.productoId}`)}>{imagen}</Link>
+            : <div className="bandeja-producto-imagen-link bandeja-producto-imagen-estatica">{imagen}</div>
+        })()}
         <div className="bandeja-aviso-texto">
           <p>{resumenNotificacionVisible(aviso)}</p>
           {productosAvisos[aviso.idNotificacion]?.nombre && <div className="bandeja-producto-datos">
@@ -292,6 +316,13 @@ export default function BandejaNotificaciones() {
             onClick={() => marcarLeida(aviso)}>
             <span aria-hidden="true">{accionando === aviso.idNotificacion ? '…' : '✓'}</span>
           </button>}
+          <button className="btn-secundario bandeja-eliminar" type="button"
+            aria-label="Eliminar notificación" title="Eliminar notificación" disabled={accionando !== null}
+            onClick={() => eliminarAviso(aviso)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" />
+            </svg>
+          </button>
         </div>
       </article>)}
     </div>}

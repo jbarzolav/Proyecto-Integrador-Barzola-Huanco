@@ -26,7 +26,14 @@ export function numeroPedidoVisible(idPedido) {
 
 export function resumenNotificacionVisible(aviso) {
   const idPedido = numeroPedidoVisible(aviso.idPedido)
-  if (aviso.tipo === 'NUEVA_COMPRA') return `Nueva compra recibida · N.º de pedido: ${idPedido}.`
+  if (aviso.tipo === 'NUEVA_COMPRA') {
+    const productos = String(aviso.resumen || '').match(/^¡Compra recibida!\s*(.*?)\.\s*Revisa Ventas/i)?.[1]
+    if (productos) return `Nueva compra recibida · ${productos} · N.º de pedido: ${idPedido}.`
+    if (/comprobante yape recibido/i.test(aviso.resumen || '')) {
+      return `Comprobante Yape recibido · N.º de pedido: ${idPedido}.`
+    }
+    return `Nueva compra recibida · N.º de pedido: ${idPedido}.`
+  }
   // HU 53 - El aviso de mensaje ya llega redactado por el backend.
   if (aviso.tipo === 'NUEVO_MENSAJE') return aviso.resumen || 'Nuevo mensaje en una consulta.'
   if (aviso.tipo === 'NUEVO_ENCUENTRO') return aviso.resumen || `Nuevo mensaje para coordinar la entrega del pedido N.º ${idPedido}.`

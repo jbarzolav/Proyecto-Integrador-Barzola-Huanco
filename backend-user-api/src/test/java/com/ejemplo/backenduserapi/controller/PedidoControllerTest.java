@@ -30,6 +30,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class PedidoControllerTest extends SesionControllerTest {
 
+    private static final Long CLIENTE_PRUEBA = 2L;
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -81,8 +83,12 @@ class PedidoControllerTest extends SesionControllerTest {
     }
 
     private Long agregarAlCarrito(Producto producto, int cantidad) {
-        Carrito carrito = carritoRepository.findByClienteId(1L)
-                .orElseGet(() -> carritoRepository.save(new Carrito(1L)));
+        return agregarAlCarrito(producto, cantidad, CLIENTE_PRUEBA);
+    }
+
+    private Long agregarAlCarrito(Producto producto, int cantidad, Long clienteId) {
+        Carrito carrito = carritoRepository.findByClienteId(clienteId)
+                .orElseGet(() -> carritoRepository.save(new Carrito(clienteId)));
         return itemCarritoRepository.save(
                 new ItemCarrito(carrito, producto, cantidad, producto.getPrecio())
         ).getId();
@@ -96,7 +102,7 @@ class PedidoControllerTest extends SesionControllerTest {
         Producto notebook = crearProducto("Notebook Lenovo", "199.90", 5);
         agregarAlCarrito(notebook, 2);
 
-        mockMvc.perform(post("/api/pedidos").with(comoCliente(1L)))
+        mockMvc.perform(post("/api/pedidos").with(comoCliente(CLIENTE_PRUEBA)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.idPedido").isNumber())
                 .andExpect(jsonPath("$.total").value(399.80))
@@ -108,9 +114,9 @@ class PedidoControllerTest extends SesionControllerTest {
         // Stock descontado: 5 - 2 = 3
         assertEquals(3, productoRepository.findById(notebook.getId()).orElseThrow().getStock());
 
-        // Carrito vaciado: sin ítems y sin carrito del cliente 1
+        // Carrito vaciado: sin ítems y sin carrito del cliente de prueba.
         assertTrue(itemCarritoRepository.findAll().isEmpty());
-        assertTrue(carritoRepository.findByClienteId(1L).isEmpty());
+        assertTrue(carritoRepository.findByClienteId(CLIENTE_PRUEBA).isEmpty());
     }
 
     // ---------------------------------------------------------------
@@ -118,7 +124,7 @@ class PedidoControllerTest extends SesionControllerTest {
     // ---------------------------------------------------------------
     @Test
     void pedidoConCarritoVacioDevuelve400() throws Exception {
-        mockMvc.perform(post("/api/pedidos").with(comoCliente(1L)))
+        mockMvc.perform(post("/api/pedidos").with(comoCliente(CLIENTE_PRUEBA)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.error").value("Pedido inválido"))
@@ -133,7 +139,7 @@ class PedidoControllerTest extends SesionControllerTest {
         Producto mouse = crearProducto("Mouse", "50.00", 3);
         Long idItem = agregarAlCarrito(mouse, 5);
 
-        mockMvc.perform(post("/api/pedidos").with(comoCliente(1L)))
+        mockMvc.perform(post("/api/pedidos").with(comoCliente(CLIENTE_PRUEBA)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.error").value("Stock insuficiente"))
@@ -143,7 +149,7 @@ class PedidoControllerTest extends SesionControllerTest {
         // Nada cambió: stock intacto, ítem y carrito conservados
         assertEquals(3, productoRepository.findById(mouse.getId()).orElseThrow().getStock());
         assertTrue(itemCarritoRepository.existsById(idItem));
-        assertTrue(carritoRepository.findByClienteId(1L).isPresent());
+        assertTrue(carritoRepository.findByClienteId(CLIENTE_PRUEBA).isPresent());
     }
 
     // ---------------------------------------------------------------
@@ -151,10 +157,29 @@ class PedidoControllerTest extends SesionControllerTest {
     // ---------------------------------------------------------------
     @Test
     void pedidoConIdentidadDistintaDevuelve403() throws Exception {
-        mockMvc.perform(post("/api/pedidos").with(comoCliente(1L)).param("clienteId", "0"))
+        mockMvc.perform(post("/api/pedidos").with(comoCliente(CLIENTE_PRUEBA)).param("clienteId", "0"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.error").value("Autorización"))
                 .andExpect(jsonPath("$.messages[0]").value("No puedes operar con datos de otro usuario."));
+    }
+
+    @Test
+    void vendedorNoPuedeComprarseSuPropioProductoEnNingunCheckout() throws Exception {
+        Producto producto = crearProducto("Mi propio producto", "25.00", 4);
+        Long idItem = agregarAlCarrito(producto, 1, 1L);
+
+        mockMvc.perform(post("/api/pedidos").with(comoVendedor(1L)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.messages[0]").value("No puedes comprar tus propias publicaciones."));
+
+        mockMvc.perform(post("/api/pedidos/checkout").with(comoVendedor(1L))
+                        .contentType("application/json")
+                        .content("{\"vendedorId\":1,\"itemIds\":[" + idItem + "],\"metodoPago\":\"EFECTIVO\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.messages[0]").value("No puedes comprar tus propias publicaciones."));
+
+        assertEquals(4, productoRepository.findById(producto.getId()).orElseThrow().getStock());
+        assertTrue(itemCarritoRepository.existsById(idItem));
     }
 }

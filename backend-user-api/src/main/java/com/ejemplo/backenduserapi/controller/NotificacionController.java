@@ -9,12 +9,14 @@ import com.ejemplo.backenduserapi.service.NotificacionService;
 import com.ejemplo.backenduserapi.service.EncuentrosNotificacionService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 
@@ -67,6 +69,14 @@ public class NotificacionController {
     public NotificacionLeidaResponse marcarLeida(HttpServletRequest request,
             @PathVariable Long idNotificacion) {
         return notificaciones.marcarLeida(usuario(request), idNotificacion);
+    }
+
+    /** Elimina solo el aviso propio, nunca el pedido asociado. */
+    @DeleteMapping("/{idNotificacion}")
+    public ResponseEntity<Void> eliminar(HttpServletRequest request,
+            @PathVariable Long idNotificacion) {
+        notificaciones.eliminarPropia(usuario(request), idNotificacion);
+        return ResponseEntity.noContent().build();
     }
 
     /** HU 54 - Marca todas las notificaciones pendientes del usuario como leídas. */

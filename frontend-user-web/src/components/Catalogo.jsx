@@ -131,7 +131,10 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
     const nombresVendedorCache = useRef(new Map())
 
     async function incluirNombresVendedor(lista) {
-        const ids = [...new Set(lista.map(producto => producto.vendedorId).filter(id => id != null))]
+        const ids = [...new Set(lista
+            .filter(producto => sesion?.id == null || String(producto.vendedorId) !== String(sesion.id))
+            .map(producto => producto.vendedorId)
+            .filter(id => id != null))]
         const faltantes = ids.filter(id => !nombresVendedorCache.current.has(String(id)))
         const nuevosNombres = await Promise.all(faltantes.map(async id => {
             try {
@@ -211,7 +214,7 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
             vigente = false
             clearTimeout(timer)
         }
-    }, [nombre, sort, actualizar])
+    }, [nombre, sort, actualizar, sesion?.id])
 
     async function cargarCatalogo(esVigente = () => true) {
         const solicitud = ++solicitudCatalogo.current
@@ -239,7 +242,9 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
                 // Sin texto: catálogo completo + orden local
                 const catalogo = await obtenerCatalogo()
                 if (!sigueVigente()) return
-                alCargarCategorias?.([...new Set(catalogo.map(categoriaProducto).filter(Boolean))]
+                const publicacionesAjena = catalogo.filter(producto => sesion?.id == null
+                    || String(producto.vendedorId) !== String(sesion.id))
+                alCargarCategorias?.([...new Set(publicacionesAjena.map(categoriaProducto).filter(Boolean))]
                     .sort((a, b) => a.localeCompare(b, 'es')))
                 data = ordenarLocal(catalogo, sort)
             }
@@ -306,10 +311,13 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
     const termino = nombre.trim()
     const coincideCategoria = (producto) => !categoria || categoriaProducto(producto) === categoria
     const coincideVendedor = (producto) => !vendedor || String(producto.vendedorId) === String(vendedor)
-    const productosVisibles = productos.filter(producto => coincideCategoria(producto) && coincideVendedor(producto))
+    const esPublicacionPropia = (producto) => sesion?.id != null && String(producto.vendedorId) === String(sesion.id)
+    const productosVisibles = productos.filter(producto => !esPublicacionPropia(producto)
+        && coincideCategoria(producto) && coincideVendedor(producto))
     const idsEnResultados = new Set(productosVisibles.map(producto => producto.id))
     const recomendacionesVisibles = recomendaciones.filter(producto =>
-        coincideCategoria(producto) && coincideVendedor(producto) && !idsEnResultados.has(producto.id)
+        !esPublicacionPropia(producto) && coincideCategoria(producto)
+            && coincideVendedor(producto) && !idsEnResultados.has(producto.id)
     )
     const recomendacionesPendientes = cargandoRecomendaciones || ultimoTermino.current !== termino
     const totalPaginas = Math.ceil(productosVisibles.length / PRODUCTOS_POR_PAGINA)
@@ -367,7 +375,11 @@ export default function Catalogo({ nombre = '', sort = '', actualizar, categoria
             {mensaje && <p className="catalogo-mensaje">{mensaje}</p>}
 
             {!cargando && !error && !mensaje && productosVisibles.length === 0 && (
-                <p>{categoria ? 'No hay productos que coincidan con esta categoría y búsqueda.' : 'No hay productos disponibles por ahora.'}</p>
+                <p>{categoria
+                    ? 'No hay productos que coincidan con esta categoría y búsqueda.'
+                    : sesion?.rol === 'VENDEDOR'
+                        ? 'No hay publicaciones de otros vendedores para mostrar. Tus productos están en Mis productos.'
+                        : 'No hay productos disponibles por ahora.'}</p>
             )}
 
             <div className="catalogo-grilla">

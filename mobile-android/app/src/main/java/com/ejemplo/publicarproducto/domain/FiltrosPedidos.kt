@@ -15,6 +15,12 @@ fun claveEstadoPedido(estado: String?): String = Normalizer
     .let { clave ->
         when (clave) {
             "CANCELADA" -> "CANCELADO"
+            // El API puede informar el vencimiento de la reserva como estado
+            // explícito. En Ventas se agrupa con los pedidos cancelados.
+            "VENCIDO", "RESERVA_VENCIDA", "RESERVACION_VENCIDA",
+            "EXPIRADO", "RESERVA_EXPIRADA", "RESERVACION_EXPIRADA",
+            "CADUCADO", "RESERVA_CADUCADA", "RESERVACION_CADUCADA",
+            "RESERVATION_EXPIRED", "PAYMENT_EXPIRED" -> "CANCELADO"
             "ENTREGADOS" -> "ENTREGADO"
             "ENPROCESO" -> "EN_PROCESO"
             "POR_CONFIRMAR" -> "REGISTRADO"

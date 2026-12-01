@@ -55,31 +55,54 @@ class CarritoViewModel : ViewModel() {
     var mensajeError by mutableStateOf<String?>(null)
         private set
 
+    private var cargandoCarrito = false
+    private var usuarioCacheId: Long? = null
+
     fun cargarCarrito() {
-        uiState = CarritoUiState.Loading
+        if (cargandoCarrito) return
+        val usuarioActual = ProveedorDatos.actual.sesion.obtenerUsuarioId()
+        if (usuarioCacheId != null && usuarioCacheId != usuarioActual) {
+            items = emptyList()
+            imagenesProductos = emptyMap()
+            totalCarrito = BigDecimal.ZERO
+            uiState = CarritoUiState.Loading
+        }
+        usuarioCacheId = usuarioActual
+        // Al volver al carrito dejamos la lista anterior visible mientras
+        // sincronizamos con el servidor, evitando una pantalla vacía.
+        if (items.isEmpty() && uiState !is CarritoUiState.Success) {
+            uiState = CarritoUiState.Loading
+        }
         mensajeError = null
+        cargandoCarrito = true
 
         viewModelScope.launch {
-            when (val resultado = repositorio.obtenerCarrito()) {
-                is ResultadoApi.Exito -> {
-                    items = resultado.valor
-                    cargarTotalCarrito()
-                    uiState = CarritoUiState.Success
-                    items.mapNotNull { it.productoId }.distinct().forEach { prodId ->
-                        viewModelScope.launch {
-                            when (val resProd = productosRepositorio.obtenerDetalleProducto(prodId)) {
-                                is ResultadoApi.Exito -> {
-                                    imagenesProductos = imagenesProductos + (prodId to resProd.valor.imagenUrl)
+            try {
+                when (val resultado = repositorio.obtenerCarrito()) {
+                    is ResultadoApi.Exito -> {
+                        items = resultado.valor
+                        imagenesProductos = imagenesProductos.filterKeys { id -> items.any { it.productoId == id } }
+                        uiState = CarritoUiState.Success
+                        cargarTotalCarrito()
+                        items.mapNotNull { it.productoId }.distinct().forEach { prodId ->
+                            viewModelScope.launch {
+                                when (val resProd = productosRepositorio.obtenerDetalleProducto(prodId)) {
+                                    is ResultadoApi.Exito -> {
+                                        imagenesProductos = imagenesProductos + (prodId to resProd.valor.imagenUrl)
+                                    }
+                                    else -> {}
                                 }
-                                else -> {}
                             }
                         }
                     }
-                }
 
-                is ResultadoApi.Error -> {
-                    uiState = CarritoUiState.Error(resultado.mensaje)
+                    is ResultadoApi.Error -> {
+                        if (items.isEmpty()) uiState = CarritoUiState.Error(resultado.mensaje)
+                        else mensajeError = resultado.mensaje
+                    }
                 }
+            } finally {
+                cargandoCarrito = false
             }
         }
     }

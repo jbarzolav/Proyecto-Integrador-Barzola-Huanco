@@ -115,16 +115,23 @@ class DetalleProductoViewModel : ViewModel() {
         viewModelScope.launch {
             val idProd = productoActual.id ?: 0L
             val resultadoCarrito = repositorioCarrito.obtenerCarrito()
-            val resultado = if (resultadoCarrito is ResultadoApi.Exito) {
-                val existente = resultadoCarrito.valor.find { it.productoId == idProd }
-                if (existente != null && existente.id != null) {
-                    val nuevaCantidad = (existente.cantidad ?: 0) + cantidad
-                    repositorioCarrito.actualizarCantidad(existente.id, nuevaCantidad)
-                } else {
-                    repositorioCarrito.agregarItem(idProducto = idProd, cantidad = cantidad)
+            // No enviar un POST a ciegas si no se pudo consultar el carrito:
+            // podría existir ya una línea y duplicarse al reintentar.
+            val resultado = when (resultadoCarrito) {
+                is ResultadoApi.Error -> {
+                    errorCarrito = resultadoCarrito.mensaje
+                    agregandoCarrito = false
+                    return@launch
                 }
-            } else {
-                repositorioCarrito.agregarItem(idProducto = idProd, cantidad = cantidad)
+                is ResultadoApi.Exito -> {
+                    val existente = resultadoCarrito.valor.find { it.productoId == idProd }
+                    if (existente != null && existente.id != null) {
+                        val nuevaCantidad = (existente.cantidad ?: 0) + cantidad
+                        repositorioCarrito.actualizarCantidad(existente.id, nuevaCantidad)
+                    } else {
+                        repositorioCarrito.agregarItem(idProducto = idProd, cantidad = cantidad)
+                    }
+                }
             }
 
             when (resultado) {

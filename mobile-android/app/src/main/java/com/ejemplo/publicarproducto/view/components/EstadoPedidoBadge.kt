@@ -16,6 +16,7 @@ import com.ejemplo.publicarproducto.view.theme.VerdeExito
 import com.ejemplo.publicarproducto.view.theme.VerdeExitoFondo
 import com.ejemplo.publicarproducto.view.theme.RojoError
 import com.ejemplo.publicarproducto.view.theme.RojoErrorFondo
+import com.ejemplo.publicarproducto.domain.claveEstadoPedido
 
 @Composable
 fun EstadoPedidoBadge(
@@ -23,7 +24,7 @@ fun EstadoPedidoBadge(
     modifier: Modifier = Modifier,
     shape: Shape = RectangleShape
 ) {
-    val (fondo, tinta) = when (estado) {
+    val (fondo, tinta) = when (claveEstadoPedido(estado)) {
         "ENTREGADO" -> VerdeExitoFondo to VerdeExito
         "CANCELADO" -> RojoErrorFondo to RojoError
         else -> TurquesaTecsup.copy(alpha = 0.14f) to AzulNocheTecsup

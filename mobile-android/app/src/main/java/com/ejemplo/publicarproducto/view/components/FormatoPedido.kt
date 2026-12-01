@@ -5,14 +5,16 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-internal fun estadoPedidoVisible(estado: String?): String = when (estado) {
+internal fun estadoPedidoVisible(estado: String?): String = when (
+    com.ejemplo.publicarproducto.domain.claveEstadoPedido(estado)
+) {
     "REGISTRADO" -> "Registrado"
     "EN_PROCESO" -> "En proceso"
     "ENTREGADO" -> "Entregado"
     "CANCELADO" -> "Cancelado"
-    null -> "Registrado"
-    else -> estado.replace('_', ' ').lowercase(Locale("es", "PE"))
-        .replaceFirstChar { it.titlecase(Locale("es", "PE")) }
+    else -> estado?.replace('_', ' ')?.lowercase(Locale("es", "PE"))
+        ?.replaceFirstChar { it.titlecase(Locale("es", "PE")) }
+        ?: "Registrado"
 }
 
 internal fun fechaHoraPedidoVisible(valor: String?): String {

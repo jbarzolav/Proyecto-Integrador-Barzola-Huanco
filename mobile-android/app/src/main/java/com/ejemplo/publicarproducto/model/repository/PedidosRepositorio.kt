@@ -156,26 +156,17 @@ class PedidosRepositorio(
     suspend fun refrescarVentas(usuarioId: Long): ResultadoApi<List<PedidoVendedorResponse>> {
         val resultado = ejecutarPeticion { api.listarPedidosRecibidos() }
         if (resultado is ResultadoApi.Exito) {
-            // El backend nuevo incluye la foto en cada línea. Si el servidor
-            // todavía devuelve pedidos antiguos sin imagen, recuperamos la
-            // foto pública del producto antes de actualizar la caché local.
-            val pedidosConImagenes = resultado.valor.map { pedido ->
-                pedido.copy(productos = pedido.productos.map { detalle ->
-                    if (!detalle.imagenUrl.isNullOrBlank() || detalle.idProducto == null) {
-                        detalle
-                    } else {
-                        val imagen = buscarImagenProducto(detalle.idProducto)
-                        if (imagen.isNullOrBlank()) detalle else detalle.copy(imagenUrl = imagen)
-                    }
-                })
-            }
+            val pedidosRecibidos = resultado.valor
             val ahora = System.currentTimeMillis()
+            // Primero guardamos y publicamos en Room las ventas recibidas.
+            // La búsqueda de fotos heredadas puede tardar; no debe impedir que
+            // la nueva compra aparezca en la lista al terminar el refresco.
             bd.withTransaction {
                 val pendientes = bd.pedidoDao()
                     .listarPedidos(usuarioId, Ambitos.VENTAS)
                     .mapNotNull { pedido -> pedido.estadoPendienteLocal?.let { pedido.idPedido to it } }
                     .toMap()
-                val pedidos = pedidosConImagenes.map { pedido ->
+                val pedidos = pedidosRecibidos.map { pedido ->
                     Mapeadores.aEntidad(
                         dto = pedido,
                         usuarioId = usuarioId,
@@ -185,7 +176,7 @@ class PedidosRepositorio(
                 }
                 bd.pedidoDao().guardarPedidos(pedidos)
                 val productos = mutableListOf<com.ejemplo.publicarproducto.model.local.EntidadProducto>()
-                pedidosConImagenes.forEach { pedido ->
+                pedidosRecibidos.forEach { pedido ->
                     bd.pedidoDao().borrarDetalles(usuarioId, pedido.idPedido, Ambitos.VENTAS)
                     bd.pedidoDao().insertarDetalles(
                         Mapeadores.aEntidadesDetalle(
@@ -199,6 +190,39 @@ class PedidosRepositorio(
                     productos += Mapeadores.aEntidadesProducto(pedido.productos, usuarioId, ahora)
                 }
                 if (productos.isNotEmpty()) bd.productoDao().guardar(productos)
+            }
+
+            // Compatibilidad con respuestas antiguas sin imagen. Se enriquece
+            // solo el detalle después de que las filas ya estén visibles; no se
+            // vuelve a escribir el estado del pedido, que podría haber cambiado.
+            val pedidosConImagenes = pedidosRecibidos.map { pedido ->
+                pedido.copy(productos = pedido.productos.map { detalle ->
+                    if (!detalle.imagenUrl.isNullOrBlank() || detalle.idProducto == null) {
+                        detalle
+                    } else {
+                        val imagen = buscarImagenProducto(detalle.idProducto)
+                        if (imagen.isNullOrBlank()) detalle else detalle.copy(imagenUrl = imagen)
+                    }
+                })
+            }
+            if (pedidosConImagenes != pedidosRecibidos) {
+                bd.withTransaction {
+                    val productos = mutableListOf<com.ejemplo.publicarproducto.model.local.EntidadProducto>()
+                    pedidosConImagenes.forEach { pedido ->
+                        bd.pedidoDao().borrarDetalles(usuarioId, pedido.idPedido, Ambitos.VENTAS)
+                        bd.pedidoDao().insertarDetalles(
+                            Mapeadores.aEntidadesDetalle(
+                                detalles = pedido.productos,
+                                usuarioId = usuarioId,
+                                idPedido = pedido.idPedido,
+                                ambito = Ambitos.VENTAS,
+                                ahora = ahora
+                            )
+                        )
+                        productos += Mapeadores.aEntidadesProducto(pedido.productos, usuarioId, ahora)
+                    }
+                    if (productos.isNotEmpty()) bd.productoDao().guardar(productos)
+                }
             }
         }
         return resultado

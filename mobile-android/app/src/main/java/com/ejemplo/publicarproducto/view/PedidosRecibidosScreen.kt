@@ -19,13 +19,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
@@ -34,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,7 +54,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.delay
 import coil.compose.AsyncImage
 import com.ejemplo.publicarproducto.model.PedidoVendedorResponse
 import com.ejemplo.publicarproducto.model.remote.ConfiguracionServidor
@@ -63,27 +67,17 @@ import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
  * HU 49 - Selector de estado y acción Guardar sobre cada pedido.
  */
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 fun PedidosRecibidosScreen(
     modifier: Modifier = Modifier,
     viewModel: PedidosRecibidosViewModel = viewModel(),
     pedidoAChat: Long? = null,
     onChatAbierto: () -> Unit = {}
 ) {
-    // R6 - Antes esta pantalla repetía cada 15 s una llamada a
-    // `cargarNotificaciones()`, que ya era un no-op: los avisos se observan
-    // de forma reactiva desde la copia local de Room (`observarAvisos`), así
-    // que el bucle solo consumía recursos sin aportar nada. Se elimina y el
-    // aviso sigue llegando solo cuando cambia la copia local.
     LaunchedEffect(Unit) {
-        // También refresca ventas ya guardadas: versiones anteriores podían
-        // haberlas almacenado sin imagen y esa caché impedía actualizar las fotos.
+        // Una consulta al abrir. Durante la compra no dejamos un sondeo que
+        // pueda competir por la atención ni disparar actualizaciones repetidas.
         if (!viewModel.cargando) viewModel.cargar()
-    }
-    LaunchedEffect(viewModel) {
-        while (true) {
-            delay(10_000)
-            if (!viewModel.cargando) viewModel.cargar()
-        }
     }
     LaunchedEffect(pedidoAChat) {
         pedidoAChat?.let {
@@ -96,11 +90,11 @@ fun PedidosRecibidosScreen(
     var estadoCola by rememberSaveable { mutableStateOf("TODOS") }
     val resultados = viewModel.pedidosFiltrados
     val filtrosCola = listOf(
-        "TODOS" to "Todos",
         "REGISTRADO" to "Por confirmar",
         "EN_PROCESO" to "En proceso",
         "ENTREGADO" to "Entregados",
-        "CANCELADO" to "Cancelados"
+        "CANCELADO" to "Cancelados",
+        "TODOS" to "Todos"
     )
     val conteoCola = filtrosCola.associate { (estado, _) ->
         estado to if (estado == "TODOS") viewModel.pedidos.size
@@ -123,10 +117,9 @@ fun PedidosRecibidosScreen(
         resultadosCola.sortedWith(
             compareByDescending<PedidoVendedorResponse> { it.idPedido == viewModel.pedidoEnfocadoId }
                 .thenBy { prioridadColaPedido(it.estado) }
-                // FIFO dentro de cada prioridad: los pedidos más antiguos
-                // de esa cola quedan primero para no perderlos de vista.
-                .thenBy { it.fecha.orEmpty() }
-                .thenBy { it.idPedido }
+                // Dentro de cada prioridad, la compra recién recibida va arriba.
+                .thenByDescending { it.fecha.orEmpty() }
+                .thenByDescending { it.idPedido }
         )
     }
     val listaState = rememberLazyListState()
@@ -135,9 +128,14 @@ fun PedidosRecibidosScreen(
         if (indice >= 0) listaState.animateScrollToItem(indice + 1)
     }
 
+    PullToRefreshBox(
+        isRefreshing = viewModel.cargando,
+        onRefresh = viewModel::cargar,
+        modifier = modifier.fillMaxSize()
+    ) {
     LazyColumn(
         state = listaState,
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -149,6 +147,9 @@ fun PedidosRecibidosScreen(
                 Text("Pedidos recibidos de tus productos", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+                IconButton(onClick = viewModel::cargar, enabled = !viewModel.cargando) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Actualizar ventas", tint = RojoPulgaTecOscuro)
+                }
             OutlinedButton(
                 onClick = { mostrarFiltros = !mostrarFiltros },
                 shape = MaterialTheme.shapes.medium,
@@ -253,7 +254,7 @@ fun PedidosRecibidosScreen(
         }
         }
         when {
-            viewModel.cargando -> item(key = "ventas-cargando") {
+            viewModel.cargando && viewModel.pedidos.isEmpty() -> item(key = "ventas-cargando") {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
@@ -281,10 +282,11 @@ fun PedidosRecibidosScreen(
             }
         }
     }
+    }
 }
 
 /** Los pedidos por atender y en preparación preceden a los estados finales. */
-private fun prioridadColaPedido(estado: String): Int = when (estado.uppercase()) {
+private fun prioridadColaPedido(estado: String): Int = when (claveEstadoPedido(estado)) {
     "REGISTRADO" -> 0
     "EN_PROCESO" -> 1
     "ENTREGADO", "CANCELADO" -> 2
@@ -304,7 +306,10 @@ private fun PedidoRecibidoCard(
     }
     val permitidos = pedido.estadosPermitidos.orEmpty()
     val estadoPendiente = viewModel.estadosPendientes[pedido.idPedido]
-    val enProceso = pedido.estado == "EN_PROCESO"
+    val estadoCanonico = claveEstadoPedido(pedido.estado)
+    val reservaVencida = estadoCanonico == "CANCELADO" &&
+        pedido.estado.uppercase() !in setOf("CANCELADO", "CANCELADA")
+    val enProceso = estadoCanonico == "EN_PROCESO"
     var detalle by rememberSaveable(pedido.idPedido) { mutableStateOf(abrirChat) }
     var abrirChatSolicitado by rememberSaveable(pedido.idPedido) { mutableStateOf(false) }
     LaunchedEffect(viewModel.pedidoEnfocadoId) {
@@ -351,6 +356,14 @@ private fun PedidoRecibidoCard(
                     "Cambio pendiente: ${estadoPedidoVisible(pendiente)}. El servidor aún no lo confirmó; los filtros muestran el estado confirmado.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            if (reservaVencida) {
+                Text(
+                    "La reserva venció. Esta compra aparece como cancelada.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
                 )
             }
 
@@ -433,7 +446,7 @@ private fun PedidoRecibidoCard(
                     mostrarBotonChat = false,
                     estadoPedido = pedido.estado
                 )
-                if (permitidos.isNotEmpty()) {
+                if (permitidos.isNotEmpty() && !reservaVencida) {
                     Text("Cambiar estado del pedido", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     if (permitidos.size > 1) {
                         Box {

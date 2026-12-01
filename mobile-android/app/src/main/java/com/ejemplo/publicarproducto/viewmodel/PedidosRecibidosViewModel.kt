@@ -35,6 +35,8 @@ import kotlinx.coroutines.launch
  */
 class PedidosRecibidosViewModel : BaseOfflineViewModel() {
 
+    private var ultimoRefrescoAvisosMs = 0L
+
     var estadoFiltro by mutableStateOf("")
         private set
     var desdeFiltro by mutableStateOf("")
@@ -119,6 +121,7 @@ class PedidosRecibidosViewModel : BaseOfflineViewModel() {
 
     /** R2 - No se muestra nada del usuario anterior al cambiar de cuenta. */
     override fun limpiarEstadoDeUsuario() {
+        ultimoRefrescoAvisosMs = 0L
         pedidos = emptyList()
         estadosPendientes = emptyMap()
         notificaciones = emptyList()
@@ -143,21 +146,34 @@ class PedidosRecibidosViewModel : BaseOfflineViewModel() {
                 when (val resultado = contenedor.pedidos.refrescarVentas(usuario)) {
                     is ResultadoApi.Exito -> if (usuario == usuarioId) {
                         sinConexion = false
-                        // Al abrir/actualizar Ventas también buscamos avisos
-                        // nuevos para publicarlos en la bandeja del sistema.
-                        try {
-                            contenedor.notificaciones.refrescar(
-                                usuarioId = usuario,
-                                tipo = null,
-                                estado = null,
-                                desde = null,
-                                hasta = null,
-                                pagina = 0
-                            )
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (_: Exception) {
-                            // La carga de ventas no depende del refresco de avisos.
+                        mensaje = if (resultado.valor.isEmpty()) {
+                            "AWS no encontró ventas para el vendedor de esta sesión. " +
+                                "El historial guardado en el teléfono se conserva. " +
+                                "Verifica que esta sea la cuenta propietaria del producto y que la compra se haya hecho en AWS."
+                        } else {
+                            "Ventas actualizadas: ${resultado.valor.size} pedido(s)."
+                        }
+                        // Las notificaciones no deben retener el indicador de
+                        // carga de ventas ni retrasar el siguiente sondeo.
+                        val ahora = System.currentTimeMillis()
+                        if (ahora - ultimoRefrescoAvisosMs >= 30_000) {
+                            ultimoRefrescoAvisosMs = ahora
+                            viewModelScope.launch {
+                                try {
+                                    contenedor.notificaciones.refrescar(
+                                        usuarioId = usuario,
+                                        tipo = null,
+                                        estado = null,
+                                        desde = null,
+                                        hasta = null,
+                                        pagina = 0
+                                    )
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (_: Exception) {
+                                    // Las ventas no dependen de la bandeja de avisos.
+                                }
+                            }
                         }
                     }
                     is ResultadoApi.Error -> {

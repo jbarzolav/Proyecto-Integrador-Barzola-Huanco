@@ -4,6 +4,7 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ejemplo.publicarproducto.model.ErrorResponse
+import com.ejemplo.publicarproducto.model.ItemCarritoResponse
 import com.ejemplo.publicarproducto.model.di.ProveedorDatos
 import com.ejemplo.publicarproducto.model.remote.*
 import com.google.gson.Gson
@@ -18,6 +19,8 @@ class PagoGrupoViewModel : ViewModel() {
     var error by mutableStateOf<String?>(null); private set
     private var idsPendientesDeRetirar by mutableStateOf<List<Long>>(emptyList())
     val requiereRetiroCarrito: Boolean get() = idsPendientesDeRetirar.isNotEmpty()
+    private var lineasPendientesRestaurar by mutableStateOf<List<ItemCarritoResponse>>(emptyList())
+    val requiereRestaurarCarrito: Boolean get() = lineasPendientesRestaurar.isNotEmpty()
 
     private fun ejecutar(
         accion: suspend () -> PagoGrupo,
@@ -100,6 +103,111 @@ class PagoGrupoViewModel : ViewModel() {
     fun pagarYape(p: PagoGrupo, codigo: String, comentario: String?) =
         ejecutar(accion = { repo.pagarYape(p.idPedido,codigo,comentario) })
     fun reintentar(id: Long) = ejecutar(accion = { repo.reintentar(id) })
+
+    /**
+     * Permite corregir el método elegido mientras el pedido sigue registrado
+     * y todavía no se envió un código Yape. Usa la cancelación existente del
+     * backend y devuelve las líneas seleccionadas al carrito de la cuenta.
+     */
+    fun cancelarParaCambiarMetodo(
+        lineas: List<ItemCarritoResponse>,
+        alCompletar: () -> Unit
+    ) {
+        val pedido = pago ?: return
+        if (ocupado || requiereRetiroCarrito || requiereRestaurarCarrito) return
+        if (pedido.estadoEntrega != "REGISTRADO" || !pedido.codigoOperacion.isNullOrBlank()) {
+            error = "El método ya no se puede cambiar porque el pedido avanzó o ya se envió el pago."
+            return
+        }
+        if (lineas.isEmpty()) {
+            error = "No se encontraron los productos para devolverlos al carrito."
+            return
+        }
+
+        val usuarioId = ProveedorDatos.actual.sesion.obtenerUsuarioId()
+        ocupado = true
+        error = null
+        viewModelScope.launch {
+            try {
+                when (val cancelacion = ProveedorDatos.actual.pedidos.cancelarPedido(usuarioId, pedido.idPedido)) {
+                    is ResultadoApi.Exito -> {
+                        pago = pedido.copy(
+                            estadoPago = "CANCELADO",
+                            estadoEntrega = cancelacion.valor.estado ?: "CANCELADO",
+                            mensaje = "Reserva cancelada para cambiar el método de pago."
+                        )
+                        lineasPendientesRestaurar = lineas
+                        if (restaurarLineasEnCarrito()) {
+                            finalizarCambioMetodo(alCompletar)
+                        } else {
+                            error = "La reserva se canceló, pero no se pudieron restaurar todos los productos. Reintenta devolverlos al carrito."
+                        }
+                    }
+                    is ResultadoApi.Error -> error = cancelacion.mensaje
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                error = "No se pudo cancelar la reserva. Actualiza el pedido e inténtalo de nuevo."
+            } finally {
+                ocupado = false
+            }
+        }
+    }
+
+    fun reintentarRestauracionCarrito(alCompletar: () -> Unit) {
+        if (ocupado || !requiereRestaurarCarrito) return
+        ocupado = true
+        error = null
+        viewModelScope.launch {
+            try {
+                if (restaurarLineasEnCarrito()) finalizarCambioMetodo(alCompletar)
+                else error = "Aún no se pudieron restaurar todos los productos. Reintenta cuando haya conexión."
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                error = "No se pudieron restaurar los productos. Inténtalo de nuevo."
+            } finally {
+                ocupado = false
+            }
+        }
+    }
+
+    private suspend fun restaurarLineasEnCarrito(): Boolean {
+        val carrito = ProveedorDatos.actual.carrito
+        val lectura = carrito.obtenerCarrito()
+        if (lectura !is ResultadoApi.Exito) return false
+        var actuales = lectura.valor
+
+        for (linea in lineasPendientesRestaurar) {
+            val productoId = linea.productoId ?: return false
+            val cantidad = linea.cantidad?.takeIf { it > 0 } ?: return false
+            val existente = actuales.find { it.productoId == productoId }
+            val idExistente = existente?.id
+            val resultado = if (idExistente != null) {
+                val cantidadActual = existente?.cantidad ?: 0
+                val cantidadFinal = maxOf(cantidadActual, cantidad)
+                if (cantidadFinal == cantidadActual) continue
+                carrito.actualizarCantidad(idExistente, cantidadFinal)
+            } else {
+                carrito.agregarItem(productoId, cantidad)
+            }
+            if (resultado !is ResultadoApi.Exito) return false
+            actuales = carrito.obtenerCarrito().let { actualizado ->
+                (actualizado as? ResultadoApi.Exito)?.valor ?: return false
+            }
+        }
+        return true
+    }
+
+    private fun finalizarCambioMetodo(alCompletar: () -> Unit) {
+        lineasPendientesRestaurar = emptyList()
+        idsPendientesDeRetirar = emptyList()
+        pago = null
+        error = null
+        alCompletar()
+    }
+
     fun limpiar() { if (!ocupado) { pago=null; error=null } }
 }
 

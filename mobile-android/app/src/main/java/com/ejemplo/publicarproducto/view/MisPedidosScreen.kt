@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -39,6 +40,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,6 +50,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,7 +66,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.delay
 import com.ejemplo.publicarproducto.model.PedidoResponse
 import com.ejemplo.publicarproducto.view.theme.FondoNeutro
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTec
@@ -72,6 +74,7 @@ import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecSuave
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 fun MisPedidosScreen(
     onVolver: () -> Unit,
     onVerDetalle: (Long) -> Unit = {},
@@ -79,27 +82,21 @@ fun MisPedidosScreen(
     modifier: Modifier = Modifier,
     viewModel: MisPedidosViewModel = viewModel()
 ) {
-    // Los cambios hechos desde la web se reflejan en la lista Android mientras
-    // esta pantalla está abierta. Los avisos siguen observándose desde Room.
+    // Actualiza al abrir; durante la compra el usuario puede refrescar la lista
+    // con el botón para que ninguna consulta interrumpa sus pasos.
     LaunchedEffect(Unit) {
-        if (viewModel.pedidos.isEmpty() && !viewModel.cargando) viewModel.cargar()
-    }
-    LaunchedEffect(viewModel) {
-        while (true) {
-            delay(10_000)
-            if (!viewModel.cargando) viewModel.cargar()
-        }
+        if (!viewModel.cargando) viewModel.cargar()
     }
     var filtrosExpandidos by rememberSaveable { mutableStateOf(false) }
     val teclado = LocalSoftwareKeyboardController.current
     val pedidosFiltrados = viewModel.pedidosFiltrados
     val filtrosActivos = viewModel.filtrosAplicados
     val estados = listOf(
-        "" to "Todos",
         "REGISTRADO" to "Registrado",
         "EN_PROCESO" to "En proceso",
         "ENTREGADO" to "Entregados",
-        "CANCELADO" to "Cancelados"
+        "CANCELADO" to "Cancelados",
+        "" to "Todos"
     )
     val conteos = estados.associate { (estado, _) ->
         estado to if (estado.isBlank()) viewModel.pedidos.size
@@ -122,6 +119,12 @@ fun MisPedidosScreen(
                     color = RojoPulgaTecOscuro)
                 Text("Tus compras en un solo lugar", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            IconButton(
+                onClick = viewModel::cargar,
+                enabled = !viewModel.cargando
+            ) {
+                Icon(Icons.Default.Refresh, contentDescription = "Actualizar pedidos", tint = RojoPulgaTecOscuro)
             }
             Box {
                 Surface(shape = CircleShape, color = if (filtrosExpandidos) RojoPulgaTecSuave else MaterialTheme.colorScheme.surface) {
@@ -240,8 +243,13 @@ fun MisPedidosScreen(
             }
         }
 
+        PullToRefreshBox(
+            isRefreshing = viewModel.cargando,
+            onRefresh = viewModel::cargar,
+            modifier = Modifier.weight(1f).fillMaxWidth()
+        ) {
         LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 80.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -292,6 +300,7 @@ fun MisPedidosScreen(
                     PedidoCard(pedido, viewModel, onVerDetalle)
                 }
             }
+        }
         }
     }
 }

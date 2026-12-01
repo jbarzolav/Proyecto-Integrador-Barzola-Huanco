@@ -28,7 +28,6 @@ import com.ejemplo.publicarproducto.view.theme.FondoTurquesaSuave
 import com.ejemplo.publicarproducto.view.theme.GrisBorde
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
 import java.math.BigDecimal
-import kotlinx.coroutines.delay
 
 private val AzulAccionPago = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup
 private val AcentoPago = FondoTurquesaSuave
@@ -50,21 +49,10 @@ fun PagoPorVendedor(
     var metodo by rememberSaveable { mutableStateOf("YAPE") }
     var codigo by rememberSaveable { mutableStateOf("") }
     var comentario by rememberSaveable { mutableStateOf("") }
+    var confirmarCambioMetodo by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { if (vm.pago == null) idActual?.let(vm::refrescar) }
     val pago = vm.pago
-
-    // Tras enviar el código Yape, el vendedor debe confirmar el cobro.
-    // Actualiza el comprobante mientras esta pantalla siga abierta para que
-    // la coordinación aparezca en cuanto el backend habilite el chat.
-    LaunchedEffect(pago?.idPedido, pago?.estadoPago, pago?.codigoOperacion) {
-        if (pago != null && pago.estadoPago == "PENDIENTE_YAPE" && !pago.codigoOperacion.isNullOrBlank()) {
-            while (true) {
-                delay(8_000)
-                vm.refrescar(pago.idPedido)
-            }
-        }
-    }
 
     LaunchedEffect(pago?.idPedido) {
         pago?.let {
@@ -78,6 +66,36 @@ fun PagoPorVendedor(
     }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (confirmarCambioMetodo && pago != null) {
+            AlertDialog(
+                onDismissRequest = { confirmarCambioMetodo = false },
+                title = { Text("Cambiar método de pago") },
+                text = {
+                    Text("Se cancelará esta reserva, que aún no fue aceptada ni pagada, y sus productos volverán al carrito para que elijas Yape o efectivo.")
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !vm.ocupado,
+                        onClick = {
+                            confirmarCambioMetodo = false
+                            val idsSeleccionados = seleccion.toSet()
+                            val lineasSeleccionadas = items.filter { it.id != null && it.id in idsSeleccionados }
+                            vm.cancelarParaCambiarMetodo(lineasSeleccionadas) {
+                                idActual = null
+                                codigo = ""
+                                comentario = ""
+                                vendedor = null
+                                seleccion = longArrayOf()
+                                recargar()
+                            }
+                        }
+                    ) { Text("Cancelar reserva") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmarCambioMetodo = false }) { Text("Seguir con el pedido") }
+                }
+            )
+        }
         if (pago == null) {
             if (vm.requiereRetiroCarrito) {
                 Text(
@@ -248,6 +266,40 @@ fun PagoPorVendedor(
                 }
             }
 
+            if (vm.requiereRestaurarCarrito) {
+                OutlinedButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !vm.ocupado,
+                    onClick = {
+                        vm.reintentarRestauracionCarrito {
+                            idActual = null
+                            vendedor = null
+                            seleccion = longArrayOf()
+                            recargar()
+                        }
+                    }
+                ) {
+                    Text(if (vm.ocupado) "Restaurando productos…" else "Reintentar devolver productos al carrito")
+                }
+            } else if (
+                pago.estadoEntrega == "REGISTRADO" &&
+                pago.codigoOperacion.isNullOrBlank() &&
+                pago.estadoPago in listOf("PENDIENTE", "PENDIENTE_YAPE", "PENDIENTE_EFECTIVO", "RECHAZADO")
+            ) {
+                Text(
+                    "¿Elegiste otro método? Puedes cancelar esta reserva pendiente y volver a seleccionar Yape o efectivo.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !vm.ocupado && !vm.requiereRetiroCarrito,
+                    onClick = { confirmarCambioMetodo = true }
+                ) {
+                    Text("Cambiar método de pago")
+                }
+            }
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.large,
@@ -379,7 +431,7 @@ fun PagoPorVendedor(
                 onClick = { vm.refrescar(pago.idPedido) }, shape = MaterialTheme.shapes.medium,
                 border = androidx.compose.foundation.BorderStroke(1.dp, BordePago),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = RojoPulgaTecOscuro)) {
-                Text("Actualizar estado del pago")
+                Text(if (vm.ocupado) "Actualizando…" else "Actualizar estado del pago")
             }
             if (pago.puedeCoordinar) {
                 Button(
@@ -393,7 +445,7 @@ fun PagoPorVendedor(
 
             } else if (!pago.codigoOperacion.isNullOrBlank() && pago.estadoPago == "PENDIENTE_YAPE") {
                 Text(
-                    "El chat de coordinación se habilitará cuando el vendedor confirme el pago. Revisaremos el estado automáticamente.",
+                    "El chat se habilitará cuando el vendedor confirme el pago. Pulsa «Actualizar estado del pago» para consultar cambios.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

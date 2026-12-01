@@ -44,7 +44,8 @@ public class PagoService {
     public record Comprobante(Long idPedido, String codigoPedido, Long clienteId, Long vendedorId, String moneda,
             BigDecimal total, String estadoPago, String estadoEntrega, String referencia, LocalDateTime reservaHasta,
             String estadoReembolso, String metodoPago, String codigoOperacion, LocalDateTime fechaPago,
-            List<CheckoutService.Linea> lineas, String telefonoYape, String comentarioPago, String mensaje) {}
+            List<CheckoutService.Linea> lineas, String telefonoYape, String comentarioPago,
+            int edicionesCodigoRestantes, String mensaje) {}
 
     public record CodigoOperacion(String codigoOperacion, String comentario) {}
     public record Resultado(String resultado) {}
@@ -65,10 +66,13 @@ public class PagoService {
     public Comprobante pagarConYape(Long id, Usuario comprador, String codigo, String comentario) {
         Pedido p = participante(id, comprador);
         exigirComprador(p, comprador);
+        normalizarEnviosCodigo(p);
         if (!"YAPE".equals(p.getMetodoPago()))
             throw new ExperienciaCompraException(CONFLICT,"Este pedido se paga en efectivo al entregar");
         if (Set.of("PAGADO","REEMBOLSADO","CANCELADO").contains(p.getEstadoPago()))
             throw new ExperienciaCompraException(CONFLICT,"El cobro ya está resuelto");
+        if (p.getEnviosCodigoYape() >= 4)
+            throw new ExperienciaCompraException(CONFLICT,"Ya se alcanzó el límite de tres ediciones del código Yape");
         if (p.getReservaHasta()==null || !p.getReservaHasta().isAfter(LocalDateTime.now()))
             throw new ExperienciaCompraException(CONFLICT,"La reserva venció: reintenta para reservar stock antes de enviar el comprobante");
         String limpio = codigo == null ? "" : codigo;
@@ -79,6 +83,7 @@ public class PagoService {
             throw new ExperienciaCompraException(BAD_REQUEST,"El comentario no puede superar 200 caracteres");
         p.setCodigoOperacion(limpio);
         p.setComentarioPago(nota.isEmpty() ? null : nota);
+        p.setEnviosCodigoYape(p.getEnviosCodigoYape() + 1);
         p.setEstadoPago("PENDIENTE_YAPE");
         avisos.notificarComprobanteYape(p, limpio);
         return comprobante(p,"Comprobante Yape registrado: el vendedor debe confirmar el cobro.");
@@ -117,6 +122,7 @@ public class PagoService {
         p.setEstadoPago("RECHAZADO");
         p.setCodigoOperacion(null);
         p.setComentarioPago(null);
+        avisos.notificarComprobanteRechazado(p);
         String detalle = (motivo==null || motivo.isBlank()) ? "" : ": " + motivo.trim();
         return comprobante(p,"Comprobante rechazado" + detalle + ". El comprador puede registrar otro código.");
     }
@@ -182,6 +188,7 @@ public class PagoService {
         p.setEstado("EN_PROCESO");
         p.setFechaActualizacionEstado(LocalDateTime.now());
         avisos.notificarNuevaCompra(p);
+        avisos.notificarPagoConfirmado(p);
     }
 
     private List<DetallePedido> detallesOrdenados(Pedido p) {
@@ -215,10 +222,18 @@ public class PagoService {
     }
 
     private Comprobante comprobante(Pedido p, String mensaje) {
+        normalizarEnviosCodigo(p);
         CheckoutService.Vista v = CheckoutService.vista(p);
         return new Comprobante(v.idPedido(),v.codigoPedido(),v.clienteId(),v.vendedorId(),v.moneda(),v.total(),
                 v.estadoPago(),v.estadoEntrega(),v.referencia(),v.reservaHasta(),v.estadoReembolso(),
-                v.metodoPago(),v.codigoOperacion(),v.fechaPago(),v.lineas(),v.telefonoYape(),v.comentarioPago(),mensaje);
+                v.metodoPago(),v.codigoOperacion(),v.fechaPago(),v.lineas(),v.telefonoYape(),v.comentarioPago(),
+                Math.max(0, 3 - Math.max(0, p.getEnviosCodigoYape() - 1)), mensaje);
+    }
+
+    /** Los pedidos anteriores a este contador ya tenían su primer código enviado. */
+    private void normalizarEnviosCodigo(Pedido p) {
+        if (p.getEnviosCodigoYape() == 0 && p.getCodigoOperacion() != null && !p.getCodigoOperacion().isBlank())
+            p.setEnviosCodigoYape(1);
     }
 
     /** Instrucción que la app muestra según el estado del cobro. */

@@ -66,6 +66,14 @@ class AutorizacionControllerTest {
                 .content(mapper.writeValueAsString(Map.of("rol", rol))));
     }
 
+    private ResultActions asignarDesdePanel(Long id, String rol) throws Exception {
+        return mvc.perform(patch("/_internal/admin/usuarios/{id}/rol-panel", id)
+                .header("X-Internal-Admin-Key", "test-admin-key")
+                .header("X-Internal-Admin-Actor", "superusuario@example.test")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(Map.of("rol", rol))));
+    }
+
     private Producto producto() {
         Producto p = new Producto();
         p.setNombre("Producto HU23"); p.setDescripcion("Prueba de permisos");
@@ -76,7 +84,7 @@ class AutorizacionControllerTest {
 
     @Test
     void administradorAsignaRolYDevuelvePermisosSinPassword() throws Exception {
-        asignar(token(admin), cliente.getId(), "VENDEDOR").andExpect(status().isOk())
+        asignarDesdePanel(cliente.getId(), "VENDEDOR").andExpect(status().isOk())
                 .andExpect(jsonPath("$.rol").value("VENDEDOR"))
                 .andExpect(jsonPath("$.permisos", org.hamcrest.Matchers.hasItems("GESTIONAR_PRODUCTOS", "COMPRAR")))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist())
@@ -86,18 +94,22 @@ class AutorizacionControllerTest {
 
     @Test
     void rolDesconocidoDevuelve400YConservaRol() throws Exception {
-        asignar(token(admin), cliente.getId(), "DESCONOCIDO").andExpect(status().isBadRequest());
+        asignarDesdePanel(cliente.getId(), "DESCONOCIDO").andExpect(status().isBadRequest());
         assertEquals(Rol.CLIENTE, cliente.getRol());
     }
 
     @Test
     void rolVacioDevuelve400() throws Exception {
-        asignar(token(admin), cliente.getId(), "").andExpect(status().isBadRequest());
+        mvc.perform(patch("/_internal/admin/usuarios/{id}/rol-panel", cliente.getId())
+                        .header("X-Internal-Admin-Key", "test-admin-key")
+                        .header("X-Internal-Admin-Actor", "superusuario@example.test")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"rol\":\"\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
     void usuarioInexistenteDevuelve404() throws Exception {
-        asignar(token(admin), Long.MAX_VALUE, "CLIENTE").andExpect(status().isNotFound());
+        asignarDesdePanel(Long.MAX_VALUE, "CLIENTE").andExpect(status().isNotFound());
     }
 
     @Test
@@ -143,7 +155,7 @@ class AutorizacionControllerTest {
         String sesion = token(vendedor);
         mvc.perform(get("/api/vendedores/me/productos").param("vendedorId", vendedor.getId().toString())
                 .header("Authorization", "Bearer " + sesion)).andExpect(status().isOk());
-        asignar(token(admin), vendedor.getId(), "CLIENTE").andExpect(status().isOk());
+        asignarDesdePanel(vendedor.getId(), "CLIENTE").andExpect(status().isOk());
         mvc.perform(get("/api/vendedores/me/productos").param("vendedorId", vendedor.getId().toString())
                 .header("Authorization", "Bearer " + sesion)).andExpect(status().isForbidden());
         mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + sesion))

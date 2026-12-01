@@ -56,6 +56,7 @@ class ExperienciaCompraServiceTest {
 
     @Test
     void calificaCompraYDerivaVendedor() {
+        pedido.setEstado("ENTREGADO");
         when(pedidos.findById(20L)).thenReturn(Optional.of(pedido));
         when(calificaciones.existsByPedidoId(20L)).thenReturn(false);
 
@@ -83,6 +84,7 @@ class ExperienciaCompraServiceTest {
 
     @Test
     void rechazaCalificacionDuplicada() {
+        pedido.setEstado("ENTREGADO");
         when(pedidos.findById(20L)).thenReturn(Optional.of(pedido));
         when(calificaciones.existsByPedidoId(20L)).thenReturn(true);
         assertThrows(ExperienciaCompraException.class, () -> servicio.calificar(20L, requestCalificacion(4), cliente));
@@ -91,6 +93,7 @@ class ExperienciaCompraServiceTest {
 
     @Test
     void publicaResenaNormalizadaYRechazaDestinoInvalido() {
+        pedido.setEstado("ENTREGADO");
         when(pedidos.findById(20L)).thenReturn(Optional.of(pedido));
         when(resenas.existsByPedidoIdAndDestinoTipo(20L, "PRODUCTO")).thenReturn(false);
         servicio.resenar(20L, requestResena(" producto ", "  llegó bien  "), cliente);

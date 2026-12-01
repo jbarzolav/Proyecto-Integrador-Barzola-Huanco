@@ -3,7 +3,9 @@ package com.ejemplo.backenduserapi.service;
 import com.ejemplo.backenduserapi.dto.LoginRequest;
 import com.ejemplo.backenduserapi.dto.LoginResponse;
 import com.ejemplo.backenduserapi.entity.Usuario;
+import com.ejemplo.backenduserapi.entity.Rol;
 import com.ejemplo.backenduserapi.entity.AccionAuditoria;
+import com.ejemplo.backenduserapi.exception.AutorizacionException;
 import com.ejemplo.backenduserapi.exception.CredencialesInvalidasException;
 import com.ejemplo.backenduserapi.repository.UsuarioRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -57,6 +59,10 @@ public class AuthService {
         Usuario existente = usuario.get();
         if (!existente.isActivo()) {
             throw new CredencialesInvalidasException(MENSAJE_CREDENCIALES_INVALIDAS);
+        }
+        if (existente.getRol() == Rol.ADMINISTRADOR) {
+            throw new AutorizacionException(org.springframework.http.HttpStatus.FORBIDDEN,
+                    "La cuenta administradora solo puede acceder al panel de Django.");
         }
         String token = tokenService.generarToken(existente.getId());
         auditoria.registrar(existente, AccionAuditoria.LOGIN);

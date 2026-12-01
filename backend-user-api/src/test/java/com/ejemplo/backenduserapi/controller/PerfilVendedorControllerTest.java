@@ -4,6 +4,7 @@ import com.ejemplo.backenduserapi.entity.Rol;
 import com.ejemplo.backenduserapi.entity.Usuario;
 import com.ejemplo.backenduserapi.entity.PerfilVendedor;
 import com.ejemplo.backenduserapi.repository.PerfilVendedorRepository;
+import com.ejemplo.backenduserapi.service.TokenService;
 import com.ejemplo.backenduserapi.repository.UsuarioRepository;
 import jakarta.persistence.EntityManager;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -51,6 +52,7 @@ class PerfilVendedorControllerTest {
     @Autowired private UsuarioRepository usuarios;
     @Autowired private PasswordEncoder encoder;
     @Autowired private PerfilVendedorRepository perfiles;
+    @Autowired private TokenService tokens;
     @Autowired private EntityManager entidades;
 
     private Usuario vendedor;
@@ -191,7 +193,8 @@ class PerfilVendedorControllerTest {
 
     @Test
     void administradorDevuelve403() throws Exception {
-        mvc.perform(patch(PERFIL).header("Authorization", "Bearer " + token(administrador))
+        String sesionInterna = tokens.generarToken(administrador.getId());
+        mvc.perform(patch(PERFIL).header("Authorization", "Bearer " + sesionInterna)
                         .contentType(MediaType.APPLICATION_JSON).content(CUERPO_VALIDO))
                 .andExpect(status().isForbidden());
     }

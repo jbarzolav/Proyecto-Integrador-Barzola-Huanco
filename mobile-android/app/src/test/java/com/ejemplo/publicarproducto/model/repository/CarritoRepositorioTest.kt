@@ -75,7 +75,7 @@ class CarritoRepositorioTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         assertEquals(
-            "Error 400: no se pudo agregar.",
+            "No se pudo agregar el producto. Inténtalo de nuevo.",
             (resultado as ResultadoApi.Error).mensaje
         )
     }
@@ -126,7 +126,7 @@ class CarritoRepositorioTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         assertEquals(
-            "Error 500: no se pudo cargar el carrito.",
+            "No se pudo cargar el carrito. Inténtalo de nuevo.",
             (resultado as ResultadoApi.Error).mensaje
         )
     }
@@ -179,7 +179,7 @@ class CarritoRepositorioTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         assertEquals(
-            "Error 409: no se pudo actualizar.",
+            "No se pudo actualizar la cantidad. Inténtalo de nuevo.",
             (resultado as ResultadoApi.Error).mensaje
         )
     }
@@ -217,7 +217,7 @@ class CarritoRepositorioTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         assertEquals(
-            "Error 500: no se pudo actualizar.",
+            "No se pudo quitar el producto del carrito. Inténtalo de nuevo.",
             (resultado as ResultadoApi.Error).mensaje
         )
     }
@@ -254,7 +254,7 @@ class CarritoRepositorioTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         assertEquals(
-            "Error 500: no se pudo consultar el total.",
+            "No se pudo consultar el total. Inténtalo de nuevo.",
             (resultado as ResultadoApi.Error).mensaje
         )
     }
@@ -266,10 +266,9 @@ class CarritoRepositorioTest {
         val resultado = repositorio.obtenerTotal()
 
         assertTrue(resultado is ResultadoApi.Error)
-        assertTrue(
-            "Mensaje de total: ${(resultado as ResultadoApi.Error).mensaje}",
+        assertEquals(
+            "No se pudo consultar el total. Inténtalo de nuevo.",
             (resultado as ResultadoApi.Error).mensaje
-                .startsWith("No se pudo consultar el total:")
         )
     }
 }

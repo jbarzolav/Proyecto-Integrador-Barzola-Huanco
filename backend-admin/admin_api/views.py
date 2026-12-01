@@ -22,7 +22,7 @@ class UsuarioRolAdminView(APIView):
         serializer = AsignarRolSerializer(data=request.data)
         if not serializer.is_valid():
             return Response(
-                {"status": 400, "error": "Validación", "messages": ["El rol debe ser CLIENTE, VENDEDOR o ADMINISTRADOR."]},
+                {"status": 400, "error": "Validación", "messages": ["El rol debe ser CLIENTE o VENDEDOR."]},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         code, data = AdminService.asignar_rol(

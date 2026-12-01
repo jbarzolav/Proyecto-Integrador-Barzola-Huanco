@@ -37,17 +37,49 @@ public class RolService {
         autorizacion.exigirPermiso(administrador, "ASIGNAR_ROLES");
         Rol rol;
         try { rol = Rol.valueOf(nombreRol); }
-        catch (IllegalArgumentException ex) { throw new AutorizacionException(HttpStatus.BAD_REQUEST, "El rol debe ser CLIENTE, VENDEDOR o ADMINISTRADOR."); }
+        catch (IllegalArgumentException ex) { throw new AutorizacionException(HttpStatus.BAD_REQUEST, "El rol debe ser CLIENTE o VENDEDOR."); }
+        if (rol == Rol.ADMINISTRADOR)
+            throw new AutorizacionException(HttpStatus.BAD_REQUEST,
+                    "El rol ADMINISTRADOR se crea mediante la configuración inicial y no se asigna desde el cambio de rol.");
         Usuario usuario = usuarios.findById(id).orElseThrow(() -> new AutorizacionException(HttpStatus.NOT_FOUND, "Usuario no encontrado."));
+        if (usuario.getRol() == Rol.ADMINISTRADOR)
+            throw new AutorizacionException(HttpStatus.CONFLICT,
+                    "Las cuentas administradoras se gestionan fuera del cambio de rol.");
         if (!usuario.isActivo())
             throw new AutorizacionException(HttpStatus.CONFLICT, "No se puede cambiar el rol de una cuenta desactivada.");
-        if (usuario.getRol() == Rol.ADMINISTRADOR && rol != Rol.ADMINISTRADOR)
-            exigirOtroAdministradorActivo(usuario);
         String rolAnterior = usuario.getRol().name();
         usuario.setRol(rol);
         UsuarioRolResponse respuesta = UsuarioRolResponse.de(usuarios.save(usuario));
         auditoria.registrar(administrador, AccionAuditoria.CAMBIO_ROL, usuario.getId(),
                 rolAnterior, rol.name());
+        return respuesta;
+    }
+
+    /** Cambio de rol solicitado por Django tras validar una sesión superusuario. */
+    @Transactional
+    public UsuarioRolResponse asignarDesdePanel(String correoAdministrador, Long id, String nombreRol) {
+        validarActorPanel(correoAdministrador);
+        Rol rol;
+        try { rol = Rol.valueOf(nombreRol); }
+        catch (IllegalArgumentException ex) {
+            throw new AutorizacionException(HttpStatus.BAD_REQUEST, "El rol debe ser CLIENTE o VENDEDOR.");
+        }
+        if (rol == Rol.ADMINISTRADOR)
+            throw new AutorizacionException(HttpStatus.BAD_REQUEST,
+                    "El rol ADMINISTRADOR se crea mediante la configuración inicial.");
+        Usuario usuario = usuarios.findById(id).orElseThrow(
+                () -> new AutorizacionException(HttpStatus.NOT_FOUND, "Usuario no encontrado."));
+        if (usuario.getRol() == Rol.ADMINISTRADOR)
+            throw new AutorizacionException(HttpStatus.CONFLICT,
+                    "Las cuentas administradoras no se pueden modificar desde el cambio de rol.");
+        if (!usuario.isActivo())
+            throw new AutorizacionException(HttpStatus.CONFLICT,
+                    "No se puede cambiar el rol de una cuenta desactivada.");
+        String anterior = usuario.getRol().name();
+        usuario.setRol(rol);
+        UsuarioRolResponse respuesta = UsuarioRolResponse.de(usuarios.save(usuario));
+        auditoria.registrar(correoAdministrador, AccionAuditoria.CAMBIO_ROL,
+                usuario.getId(), anterior, rol.name());
         return respuesta;
     }
 

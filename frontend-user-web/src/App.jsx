@@ -1,13 +1,13 @@
 import { EVENTO_LECTURA_NOTIFICACIONES, listarBandeja, listarMensajesPendientes } from './api/notificaciones.js'
 import { useEffect, useState } from 'react'
-import { HashRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { HashRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import Inicio from './components/Inicio.jsx'
 import PublicarProducto from './components/PublicarProducto.jsx'
 import EditarProducto from './components/EditarProducto.jsx'
 import MisProductos from './components/MisProductos.jsx'
 import DetalleProducto from './components/DetalleProducto.jsx'
-import ConfirmarCompra from './components/ConfirmarCompra.jsx'
 import CheckoutPorVendedor from './components/CheckoutPorVendedor.jsx'
+import CheckoutDirecto from './components/CheckoutDirecto.jsx'
 import ChatEntrega from './components/ChatEntrega.jsx'
 import ChatsEntrega from './components/ChatsEntrega.jsx'
 import ProductoModal from './components/ProductoModal.jsx'
@@ -299,10 +299,9 @@ export default function App() {
         setProductoEnEdicion(producto)
     }
 
-    const handleProductoGuardado = (producto) => {
+    const handleProductoGuardado = () => {
         refrescarPublicaciones()
-        setProductoEnEdicion(producto)
-        setConfirmarRetiroInicial(false)
+        cerrarModal()
     }
 
     return (
@@ -452,12 +451,13 @@ export default function App() {
                     {/* HU 15 - checkout: resumen y registro del pedido */}
                     <Route
                         path="/confirmar-compra"
-                        element={
-                            <AccesoProtegido permiso="COMPRAR"><ConfirmarCompra onCarritoActualizado={recargarCarrito} /></AccesoProtegido>
-                        }
+                        element={<AccesoProtegido permiso="COMPRAR"><Navigate to="/checkout-por-vendedor" replace /></AccesoProtegido>}
                     />
                     <Route path="/checkout-por-vendedor" element={
                         <AccesoProtegido permiso="COMPRAR"><CheckoutPorVendedor onCarritoActualizado={recargarCarrito} /></AccesoProtegido>
+                    } />
+                    <Route path="/checkout-directo/:idProducto" element={
+                        <AccesoProtegido permiso="COMPRAR"><CheckoutDirecto onCarritoActualizado={recargarCarrito} /></AccesoProtegido>
                     } />
 
                     {/* HU 21 - Inicio de sesión (no bloquea el resto de rutas) */}

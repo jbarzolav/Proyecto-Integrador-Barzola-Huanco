@@ -21,7 +21,6 @@ from .models import (
     PedidoCompartido, PerfilVendedorCompartido, ProductoCompartido,
     RegistroAuditoriaCompartido, UmbralStockCompartido, UsuarioCompartido,
 )
-from .serializers import AsignarRolSerializer
 from .services import AdminService
 
 
@@ -315,11 +314,7 @@ class ConsultaCompartidaAdmin(admin.ModelAdmin):
 
 class CambioRolForm(forms.Form):
     rol = forms.ChoiceField(
-        label="Nuevo rol", choices=AsignarRolSerializer().fields["rol"].choices.items()
-    )
-    password = forms.CharField(
-        label="Contraseña del administrador",
-        widget=forms.PasswordInput,
+        label="Nuevo rol", choices=(("CLIENTE", "Comprador"), ("VENDEDOR", "Vendedor"))
     )
 
 
@@ -378,16 +373,6 @@ class UsuarioCompartidoAdmin(ConsultaCompartidaAdmin):
         }.get(rol, "admin:admin_api_usuariocompartido_changelist")
         return reverse(ruta)
 
-    def _correo_admin_spring(self, request):
-        administradores = UsuarioCompartido.objects.using(settings.SHARED_DB_ALIAS).filter(
-            rol="ADMINISTRADOR", activo=True
-        )
-        correo_sesion = (request.user.email or "").strip()
-        if correo_sesion and administradores.filter(correo__iexact=correo_sesion).exists():
-            return correo_sesion
-        correos = list(administradores.order_by("id").values_list("correo", flat=True)[:2])
-        return correos[0] if len(correos) == 1 else None
-
     @admin.display(description="Estado", boolean=True, ordering="activo")
     def estado(self, usuario):
         return usuario.activo
@@ -429,7 +414,7 @@ class UsuarioCompartidoAdmin(ConsultaCompartidaAdmin):
     @admin.display(description="Acciones")
     def acciones(self, usuario):
         enlaces = []
-        if usuario.activo:
+        if usuario.activo and usuario.rol != "ADMINISTRADOR":
             enlaces.append(format_html(
                 '<a class="admin-table-action" href="{}">Cambiar rol</a>',
                 reverse("admin:pulgatec_cambiar_rol", args=[usuario.pk]),
@@ -462,7 +447,9 @@ class UsuarioCompartidoAdmin(ConsultaCompartidaAdmin):
         usuario = self.get_object(request, str(usuario_id))
         if usuario is None:
             raise Http404
-        correo_admin = self._correo_admin_spring(request)
+        if usuario.rol == "ADMINISTRADOR":
+            raise PermissionDenied("Las cuentas administradoras se gestionan fuera del cambio de rol.")
+        correo_admin = (request.user.email or request.user.get_username()).strip()
         if not usuario.activo:
             return TemplateResponse(request, "admin/cambiar_rol.html", {
                 **self.admin_site.each_context(request),
@@ -479,11 +466,10 @@ class UsuarioCompartidoAdmin(ConsultaCompartidaAdmin):
             datos = form.cleaned_data
             if datos["rol"] == usuario.rol:
                 form.add_error("rol", "Selecciona un rol distinto al actual.")
-            elif not correo_admin:
-                form.add_error(None, "No se encontró una única cuenta administradora activa en PulgaTec.")
             else:
-                datos["correo"] = correo_admin
-                status, result = AdminService.cambiar_rol_desde_django(usuario.pk, datos)
+                status, result = AdminService.cambiar_rol_desde_django(
+                    usuario.pk, correo_admin, datos["rol"]
+                )
                 if status == 200:
                     rol_nuevo = result.get("rol", datos["rol"]) if isinstance(result, dict) else datos["rol"]
                     auditoria_url = reverse("admin:admin_api_registroauditoriacompartido_changelist")

@@ -34,7 +34,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Home
@@ -42,7 +41,6 @@ import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.ManageAccounts
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -293,18 +291,6 @@ fun PerfilScreen(
                                 Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
                                     SeccionNumeroYape(estado.perfil.id)
                                 }
-                            }
-                        }
-                    }
-
-                    if (estado.perfil.rol == "ADMINISTRADOR") {
-                        SeparadorPerfil()
-                        SeccionPerfil("Administración") {
-                            OpcionFila(Icons.Outlined.ManageAccounts, "Cuentas y roles") {
-                                onNavegarA(IndicesNavegacion.ROLES)
-                            }
-                            OpcionFila(Icons.AutoMirrored.Outlined.FactCheck, "Auditoría") {
-                                onNavegarA(IndicesNavegacion.AUDITORIA)
                             }
                         }
                     }

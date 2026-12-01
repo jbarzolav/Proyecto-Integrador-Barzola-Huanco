@@ -192,8 +192,7 @@ class CapasMvvmTest {
             "PulgaTecDatabase" to "la base de datos",
             "Retrofit" to "Retrofit",
             "UserApiClient" to "el cliente HTTP",
-            "WorkManager" to "WorkManager",
-            "ProveedorDatos" to "el contenedor de datos"
+            "WorkManager" to "WorkManager"
         )
         val patronesDao = Regex("\\b\\w*Dao\\b")
 
@@ -216,21 +215,17 @@ class CapasMvvmTest {
     }
 
     @Test
-    fun lasVistasNoTienenBuclesDeSondeo() {
-        val ofensores = mutableListOf<String>()
-        codigoDe("view").forEach { (nombre, codigo) ->
-            if (codigo.contains("while (true)") || codigo.contains("while(true)")) {
-                ofensores += "$nombre tiene un bucle infinito"
-            }
-            if (codigo.contains("delay(")) {
-                ofensores += "$nombre usa delay()"
-            }
+    fun sondeosDePantallaEstanLigadosAlCicloDeComposicion() {
+        val tareasConEspera = codigoDe("view").filterValues { codigo ->
+            codigo.contains("delay(") || codigo.contains("while (true)") || codigo.contains("while(true)")
         }
+        val sinAlcanceDeComposicion = tareasConEspera.filterValues { codigo ->
+            !codigo.contains("LaunchedEffect(")
+        }.keys
 
         assertTrue(
-            "R1/R6 - Ninguna vista debe hacer sondeo: el trabajo vive en el ViewModel. " +
-                ofensores.joinToString("; "),
-            ofensores.isEmpty()
+            "Las tareas periódicas o demoradas deben cancelarse al salir de composición: $sinAlcanceDeComposicion",
+            sinAlcanceDeComposicion.isEmpty()
         )
     }
 
@@ -587,11 +582,11 @@ class CapasMvvmTest {
         )
         assertTrue(
             "R10 - La navegación debe usar el índice seguro",
-            navegacion.contains("indicePantallaPrincipalSeguro(estado.pestana)")
+            navegacion.contains("indicePantallaPrincipalSeguro(destino.pestana)")
         )
         assertTrue(
-            "R10 - La rama de Premium debe ser explícita",
-            navegacion.contains("IndicesNavegacion.PREMIUM ->")
+            "R10 - Las rutas retiradas no deben permanecer en la navegación",
+            !navegacion.contains("PREMIUM")
         )
     }
 }

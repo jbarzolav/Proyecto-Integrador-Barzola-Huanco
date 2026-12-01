@@ -44,25 +44,23 @@ class DestinosNavegacionTest {
     }
 
     @Test
-    fun `el vendedor ve productos en la barra y su zona vive en el perfil`() {
-        // Rediseño: Ventas, Métricas y Umbrales salen de la barra inferior
-        // y se abren desde el apartado del vendedor en "Mi perfil".
+    fun `el vendedor ve sus accesos de compra y perfil`() {
         val visibles = pestanasPermitidas(
             usuario(rol = "VENDEDOR", permisos = setOf("GESTIONAR_PRODUCTOS"))
         ).map { it.indice }
-        assertTrue(IndicesNavegacion.PRODUCTOS in visibles)
+        assertTrue(IndicesNavegacion.PERFIL in visibles)
+        assertFalse(IndicesNavegacion.PRODUCTOS in visibles)
         assertFalse(IndicesNavegacion.VENTAS in visibles)
         assertFalse(IndicesNavegacion.METRICAS in visibles)
         assertFalse(IndicesNavegacion.UMBRALES in visibles)
     }
 
     @Test
-    fun `el administrador ve roles y auditoria`() {
+    fun `el administrador solo puede explorar el catalogo`() {
         val visibles = pestanasPermitidas(
-            usuario(rol = "ADMIN", permisos = setOf("ASIGNAR_ROLES"))
+            usuario(rol = "ADMINISTRADOR", permisos = setOf("ASIGNAR_ROLES", "COMPRAR"))
         ).map { it.indice }
-        assertTrue(IndicesNavegacion.ROLES in visibles)
-        assertTrue(IndicesNavegacion.AUDITORIA in visibles)
+        assertEquals(listOf(IndicesNavegacion.INICIO), visibles)
     }
 
     @Test
@@ -115,16 +113,14 @@ class DestinosNavegacionTest {
                 IndicesNavegacion.PRODUCTOS,
                 IndicesNavegacion.CARRITO,
                 IndicesNavegacion.CHATBOT,
-                IndicesNavegacion.PREMIUM,
-                IndicesNavegacion.ROLES,
-                IndicesNavegacion.AUDITORIA,
                 IndicesNavegacion.PERFIL,
                 IndicesNavegacion.CONSULTAS,
                 IndicesNavegacion.PEDIDOS,
                 IndicesNavegacion.VENTAS,
                 IndicesNavegacion.NOTIFICACIONES,
                 IndicesNavegacion.METRICAS,
-                IndicesNavegacion.UMBRALES
+                IndicesNavegacion.UMBRALES,
+                IndicesNavegacion.COORDINACION
             ),
             IndicesNavegacion.TODOS.sorted()
         )

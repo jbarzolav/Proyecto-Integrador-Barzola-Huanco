@@ -22,8 +22,7 @@ import org.junit.Test
  * Pruebas unitarias (JVM, sin emulador) contra un servidor HTTP real de
  * pruebas: verifican el contrato `PUT api/resenas/{idResena}`, el ORDEN
  * Retrofit → Room, que un fallo del backend NO toca la copia local y los
- * textos de error EXACTOS que mostraba la pantalla:
- * `"Error N al consultar pedidos."`, el primer `messages[]` y
+ * textos de error orientados al usuario, el primer `messages[]` y
  * `"No se pudo actualizar la reseña."`.
  *
  * Room no existe en la JVM: la escritura local se inyecta como
@@ -107,7 +106,7 @@ class PedidosRepositorioEditarResenaTest {
         assertTrue(resultado is ResultadoApi.Error)
         val error = resultado as ResultadoApi.Error
         assertEquals(400, error.codigo)
-        assertEquals("Error 400 al consultar pedidos.", error.mensaje)
+        assertEquals("No se pudieron consultar las compras. Inténtalo de nuevo.", error.mensaje)
         assertFalse("Un fallo del backend no debe escribir en Room", escribioLocal)
     }
 
@@ -130,7 +129,7 @@ class PedidosRepositorioEditarResenaTest {
         val resultado = editarResenaConApi(servidor.api, idResena = 9, texto = "Nuevo") { }
 
         assertTrue(resultado is ResultadoApi.Error)
-        assertEquals("Error 400 al consultar pedidos.", (resultado as ResultadoApi.Error).mensaje)
+        assertEquals("No se pudieron consultar las compras. Inténtalo de nuevo.", (resultado as ResultadoApi.Error).mensaje)
     }
 
     @Test
@@ -153,7 +152,7 @@ class PedidosRepositorioEditarResenaTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         val error = resultado as ResultadoApi.Error
-        assertEquals("Error 500 al consultar pedidos.", error.mensaje)
+        assertEquals("No se pudieron consultar las compras. Inténtalo de nuevo.", error.mensaje)
         assertTrue("Un 5xx es temporal: ${error.temporal}", error.temporal)
     }
 
@@ -168,7 +167,7 @@ class PedidosRepositorioEditarResenaTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         val error = resultado as ResultadoApi.Error
-        assertEquals("Error 200 al consultar pedidos.", error.mensaje)
+        assertEquals("No se pudieron consultar las compras. Inténtalo de nuevo.", error.mensaje)
         assertFalse("Sin confirmación del servidor no se escribe en Room", escribioLocal)
     }
 
@@ -207,7 +206,7 @@ class PedidosRepositorioEditarResenaTest {
 
     // ------------------------------------------------- fallo de Room (local)
     @Test
-    fun unFalloLocalSeInformaSinOcultarElError() = runBlocking {
+    fun unFalloLocalUsaUnMensajeSeguroParaElUsuario() = runBlocking {
         servidor.responder(200, cuerpoResena)
 
         val resultado = editarResenaConApi(servidor.api, idResena = 9, texto = "Nuevo") {
@@ -217,7 +216,7 @@ class PedidosRepositorioEditarResenaTest {
         assertTrue(resultado is ResultadoApi.Error)
         val error = resultado as ResultadoApi.Error
         assertNull(error.codigo)
-        assertEquals("Room dijo no", error.mensaje)
+        assertEquals("No se pudo actualizar la reseña.", error.mensaje)
     }
 
     @Test

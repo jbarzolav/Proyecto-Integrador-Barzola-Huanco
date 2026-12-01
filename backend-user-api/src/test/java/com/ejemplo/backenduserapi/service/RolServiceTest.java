@@ -49,12 +49,24 @@ class RolServiceTest {
     }
 
     @Test
-    void rolDesconocidoNoModificaUsuario() {
+    void rolDesconocidoOAdminNoModificaUsuario() {
         var error = assertThrows(AutorizacionException.class,
                 () -> servicio.asignar(administrador, 2L, "SUPERUSUARIO"));
         assertEquals(HttpStatus.BAD_REQUEST, error.getEstado());
+        var adminNoPermitido = assertThrows(AutorizacionException.class,
+                () -> servicio.asignar(administrador, 2L, "ADMINISTRADOR"));
+        assertEquals(HttpStatus.BAD_REQUEST, adminNoPermitido.getEstado());
         verifyNoInteractions(usuarios);
         assertEquals(Rol.CLIENTE, cliente.getRol());
+    }
+
+    @Test
+    void noSePuedeCambiarElRolDeLaCuentaAdministradora() {
+        when(usuarios.findById(1L)).thenReturn(Optional.of(administrador));
+        var error = assertThrows(AutorizacionException.class,
+                () -> servicio.asignar(administrador, 1L, "CLIENTE"));
+        assertEquals(HttpStatus.CONFLICT, error.getEstado());
+        verify(usuarios, never()).save(any());
     }
 
     @Test

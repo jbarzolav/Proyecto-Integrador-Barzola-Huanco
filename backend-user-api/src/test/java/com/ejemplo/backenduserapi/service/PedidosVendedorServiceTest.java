@@ -8,6 +8,7 @@ import com.ejemplo.backenduserapi.entity.Usuario;
 import com.ejemplo.backenduserapi.exception.ExperienciaCompraException;
 import com.ejemplo.backenduserapi.repository.PedidoRepository;
 import com.ejemplo.backenduserapi.repository.ProductoRepository;
+import com.ejemplo.backenduserapi.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -29,6 +30,7 @@ import static org.mockito.Mockito.when;
 class PedidosVendedorServiceTest {
     @Mock private PedidoRepository pedidos;
     @Mock private ProductoRepository productos;
+    @Mock private UsuarioRepository usuarios;
     @InjectMocks private PedidosVendedorService servicio;
 
     @Test
@@ -39,6 +41,7 @@ class PedidosVendedorServiceTest {
         pedido.getDetalles().add(new DetallePedido(pedido, producto(1L, 40L, "Laptop"), 1, new BigDecimal("800.00")));
         pedido.getDetalles().add(new DetallePedido(pedido, producto(2L, 41L, "Audífonos"), 2, new BigDecimal("50.00")));
         when(pedidos.findPedidosConProductosDeVendedor(40L)).thenReturn(List.of(pedido));
+        when(usuarios.findAllById(List.of(10L))).thenReturn(List.of(usuario(10L, Rol.CLIENTE)));
 
         var respuesta = servicio.listarPedidos(vendedor);
 
@@ -74,6 +77,7 @@ class PedidosVendedorServiceTest {
                 producto(1L, 40L, "Laptop"), 1, new BigDecimal("800.00")));
         when(productos.findById(1L)).thenReturn(Optional.of(producto(1L, 40L, "Laptop")));
         when(pedidos.findPedidosConProductosDeVendedor(40L)).thenReturn(List.of(pedido));
+        when(usuarios.findAllById(List.of(10L))).thenReturn(List.of(usuario(10L, Rol.CLIENTE)));
 
         var respuesta = servicio.filtrarPedidos(vendedor, "en_proceso", LocalDate.of(2026, 11, 5),
                 LocalDate.of(2026, 11, 5), 1L, 0, 10);

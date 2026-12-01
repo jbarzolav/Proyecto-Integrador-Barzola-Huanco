@@ -39,6 +39,33 @@ public class CheckoutService {
                 .map(d->new Linea(d.getProducto().getId(),d.getCantidad(),d.getPrecioUnitario())).toList(),
                 p.getTelefonoYape(),p.getComentarioPago());
     }
+
+    /** Checkout directo desde una publicación, sin modificar el carrito existente. */
+    public Vista iniciarDirecto(Usuario u, Long productoId, Integer cantidad, String metodoPago) {
+        if (productoId == null || productoId < 1 || cantidad == null || cantidad < 1)
+            throw new ResponseStatusException(BAD_REQUEST,"Producto y cantidad son obligatorios");
+        em.find(Usuario.class,u.getId(),LockModeType.PESSIMISTIC_WRITE);
+        Producto producto = em.find(Producto.class,productoId,LockModeType.PESSIMISTIC_WRITE);
+        if (producto == null) throw new ResponseStatusException(NOT_FOUND,"Producto inexistente");
+        Long vendedor = producto.getVendedorId();
+        if (vendedor == null) throw new ResponseStatusException(BAD_REQUEST,"El producto no tiene vendedor");
+        if (Objects.equals(u.getId(),vendedor))
+            throw new ExperienciaCompraException(FORBIDDEN,"No puedes comprar tus propias publicaciones.");
+        String metodo = normalizarMetodo(metodoPago);
+        String numero = numeroYape(vendedor,metodo);
+        Pedido p = new Pedido(u.getId(),LocalDateTime.now());
+        p.iniciarCheckout(vendedor,metodo);
+        p.setTelefonoYape(numero);
+        DetallePedido detalle = new DetallePedido(p,producto,cantidad,producto.getPrecio());
+        p.getDetalles().add(detalle);
+        p.setTotal(detalle.getSubtotal());
+        validarReserva(p);
+        em.persist(p);
+        em.flush();
+        notificaciones.notificarNuevaCompra(p);
+        return vista(p);
+    }
+
     public Pedido propio(Long id, Usuario u) {
         Pedido p = em.find(Pedido.class,id,LockModeType.PESSIMISTIC_WRITE);
         if (p==null) throw new ResponseStatusException(NOT_FOUND,"Pedido inexistente");
@@ -68,6 +95,12 @@ public class CheckoutService {
         em.persist(p);
         em.flush();
         notificaciones.notificarNuevaCompra(p);
+
+        // El pedido conserva su propia copia de las líneas, así que los ítems
+        // reservados ya no deben seguir apareciendo en el carrito. Eliminar
+        // solo los seleccionados permite conservar los productos de otros
+        // vendedores que aún esperan su checkout.
+        items.forEach(em::remove);
         return vista(p);
     }
     /** Yape o efectivo: cualquier otro valor se rechaza antes de tocar el carrito. */

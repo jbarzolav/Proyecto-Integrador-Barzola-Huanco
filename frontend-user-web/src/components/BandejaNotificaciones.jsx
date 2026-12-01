@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { eliminarNotificacion, listarBandeja, marcarNotificacionLeida, marcarTodasComoLeidas } from '../api/notificaciones.js'
 import { listarConversaciones } from '../api/conversaciones.js'
@@ -70,10 +70,21 @@ export default function BandejaNotificaciones() {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [accionando, setAccionando] = useState(null)
+  const refrescoAutomatico = useRef(false)
+
+  useEffect(() => {
+    const intervalo = window.setInterval(() => {
+      refrescoAutomatico.current = true
+      setVersion(valor => valor + 1)
+    }, 15000)
+    return () => window.clearInterval(intervalo)
+  }, [])
 
   useEffect(() => {
     let vigente = true
-    setCargando(true)
+    const silencioso = refrescoAutomatico.current
+    refrescoAutomatico.current = false
+    if (!silencioso) setCargando(true)
     setError('')
     const sincronizarAvisosStock = sesion?.rol === 'VENDEDOR'
       ? listarAvisosStockBajo().catch(() => [])

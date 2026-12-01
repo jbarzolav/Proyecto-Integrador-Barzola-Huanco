@@ -16,7 +16,7 @@ import org.junit.Test
 
 /**
  * Grupo B - ProductosRepositorio (HU 01, 02, 03, 04, 05, 06, 07, 09, 10,
- * 18, 19, 20, 43 y 44).
+ * 20, 43 y 44).
  *
  * Pruebas unitarias (JVM, sin emulador) contra un servidor HTTP real de
  * pruebas: verifican los textos de error, el vendedor tomado de la sesión y
@@ -85,7 +85,7 @@ class ProductosRepositorioTest {
         assertTrue(resultado is ResultadoApi.Error)
         val error = resultado as ResultadoApi.Error
         assertEquals(500, error.codigo)
-        assertEquals("Error 500: no se pudieron cargar los productos.", error.mensaje)
+        assertEquals("No se pudieron cargar tus productos. Inténtalo de nuevo.", error.mensaje)
         assertTrue("Un error 5xx es temporal", error.temporal)
     }
 
@@ -146,7 +146,7 @@ class ProductosRepositorioTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         assertEquals(
-            "Error 503: no se pudo realizar la búsqueda.",
+            "No se pudo realizar la búsqueda. Inténtalo de nuevo.",
             (resultado as ResultadoApi.Error).mensaje
         )
     }
@@ -170,7 +170,7 @@ class ProductosRepositorioTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         assertEquals(
-            "Error 404: no se pudo cargar el catálogo.",
+            "No se pudo cargar el catálogo. Inténtalo de nuevo.",
             (resultado as ResultadoApi.Error).mensaje
         )
     }
@@ -194,7 +194,7 @@ class ProductosRepositorioTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         assertEquals(
-            "Error 500: no se pudieron cargar las recomendaciones.",
+            "No se pudieron cargar las recomendaciones. Inténtalo de nuevo.",
             (resultado as ResultadoApi.Error).mensaje
         )
     }
@@ -232,7 +232,7 @@ class ProductosRepositorioTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         assertEquals(
-            "El producto no existe (HTTP 404).",
+            "El producto ya no está disponible.",
             (resultado as ResultadoApi.Error).mensaje
         )
     }
@@ -245,7 +245,7 @@ class ProductosRepositorioTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         assertEquals(
-            "No tienes permiso sobre este producto (HTTP 403).",
+            "No tienes permiso para realizar esta acción.",
             (resultado as ResultadoApi.Error).mensaje
         )
     }
@@ -271,7 +271,7 @@ class ProductosRepositorioTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         assertEquals(
-            "Producto no encontrado (id 7).",
+            "Este producto ya no está disponible.",
             (resultado as ResultadoApi.Error).mensaje
         )
     }
@@ -330,7 +330,7 @@ class ProductosRepositorioTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         assertEquals(
-            "No tienes permiso sobre este producto (HTTP 403).",
+            "No tienes permiso para realizar esta acción.",
             (resultado as ResultadoApi.Error).mensaje
         )
     }
@@ -454,7 +454,7 @@ class ProductosRepositorioTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         assertEquals(
-            "Error 500: no se pudo actualizar el producto.",
+            "No se pudo completar la operación. Inténtalo de nuevo.",
             (resultado as ResultadoApi.Error).mensaje
         )
     }
@@ -493,78 +493,7 @@ class ProductosRepositorioTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         assertEquals(
-            "El producto no existe (HTTP 404).",
-            (resultado as ResultadoApi.Error).mensaje
-        )
-    }
-
-    // ------------------------------------------------------------------ HU 19
-    @Test
-    fun gestionarDestacadoEnviaElIndicadorYElVendedor() = runBlocking {
-        servidor.responder(200, cuerpoProducto)
-
-        val resultado = repositorio.gestionarDestacado(idProducto = 7, destacado = true)
-
-        assertTrue("Debería destacar: $resultado", resultado is ResultadoApi.Exito)
-        val peticion = servidor.ultimaPeticion()
-        assertEquals("/api/productos/7/destacado?vendedorId=42", peticion.path)
-        assertEquals("PATCH", peticion.method)
-        val cuerpo = peticion.body.readUtf8()
-        assertTrue(
-            "Debe enviar el destacado: $cuerpo",
-            cuerpo.contains("\"destacado\":true")
-        )
-    }
-
-    @Test
-    fun gestionarDestacadoConservaElMensajePorCodigo() = runBlocking {
-        servidor.responder(500, "{}")
-
-        val resultado = repositorio.gestionarDestacado(idProducto = 7, destacado = false)
-
-        assertTrue(resultado is ResultadoApi.Error)
-        assertEquals(
-            "Error 500: no se pudo actualizar el destacado.",
-            (resultado as ResultadoApi.Error).mensaje
-        )
-    }
-
-    // ------------------------------------------------------------------ HU 18
-    @Test
-    fun consultarPlanPremiumUsaLaRutaDelPlan() = runBlocking {
-        servidor.responder(
-            200,
-            """{"nombre":"Premium","descripcion":"Plan destacado","beneficios":["Destacado"]}"""
-        )
-
-        val resultado = repositorio.consultarPlanPremium()
-
-        assertTrue(resultado is ResultadoApi.Exito)
-        assertEquals("/api/planes/premium", servidor.ultimaRuta())
-    }
-
-    @Test
-    fun consultarPlanPremiumConservaElMensajePorCodigo() = runBlocking {
-        servidor.responder(500, "{}")
-
-        val resultado = repositorio.consultarPlanPremium()
-
-        assertTrue(resultado is ResultadoApi.Error)
-        assertEquals(
-            "No se pudo consultar el plan Premium. Error HTTP 500.",
-            (resultado as ResultadoApi.Error).mensaje
-        )
-    }
-
-    @Test
-    fun consultarPlanPremiumSinConexionInformaMantenimiento() = runBlocking {
-        servidor.apagar()
-
-        val resultado = repositorio.consultarPlanPremium()
-
-        assertTrue(resultado is ResultadoApi.Error)
-        assertEquals(
-            MENSAJE_MANTENIMIENTO,
+            "El producto ya no está disponible.",
             (resultado as ResultadoApi.Error).mensaje
         )
     }

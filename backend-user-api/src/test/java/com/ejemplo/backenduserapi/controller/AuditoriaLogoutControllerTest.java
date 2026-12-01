@@ -34,14 +34,18 @@ class AuditoriaLogoutControllerTest {
     @Autowired private TokenService tokens;
     @Autowired private PasswordEncoder encoder;
     private Usuario admin;
-    private String tokenAdmin;
+    private Usuario cliente;
+    private String tokenCliente;
 
     @BeforeEach
     void configurar() {
         admin = new Usuario("admin@hu2425.local", encoder.encode("PruebaSegura123*"));
         admin.setRol(Rol.ADMINISTRADOR);
         admin = usuarios.saveAndFlush(admin);
-        tokenAdmin = tokens.generarToken(admin.getId());
+        cliente = new Usuario("cliente@hu2425.local", encoder.encode("PruebaSegura123*"));
+        cliente.setRol(Rol.CLIENTE);
+        cliente = usuarios.saveAndFlush(cliente);
+        tokenCliente = tokens.generarToken(cliente.getId());
     }
 
     @Test
@@ -66,22 +70,31 @@ class AuditoriaLogoutControllerTest {
     @Test
     void loginRegistraSoloAccionEIdentidad() throws Exception {
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(Map.of("correo", admin.getCorreo(), "password", "PruebaSegura123*"))))
+                        .content(mapper.writeValueAsString(Map.of("correo", cliente.getCorreo(), "password", "PruebaSegura123*"))))
                 .andExpect(status().isOk());
         assertTrue(registros.findAll().stream().anyMatch(r -> r.getAccion() == AccionAuditoria.LOGIN
-                && r.getUsuario().equals(admin.getCorreo())));
+                && r.getUsuario().equals(cliente.getCorreo())));
         assertFalse(registros.findAll().toString().contains("PruebaSegura123*"));
     }
 
     @Test
+    void loginAdministrativoSeRestringeAlPanelDjango() throws Exception {
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of("correo", admin.getCorreo(), "password", "PruebaSegura123*"))))
+                .andExpect(status().isForbidden());
+        assertTrue(registros.findAll().stream().noneMatch(r -> r.getAccion() == AccionAuditoria.LOGIN
+                && r.getUsuario().equals(admin.getCorreo())));
+    }
+
+    @Test
     void logoutInvalidaTokenAuditaYRechazaReutilizacion() throws Exception {
-        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + tokenAdmin))
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + tokenCliente))
                 .andExpect(status().isOk());
-        mvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + tokenAdmin))
+        mvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + tokenCliente))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.mensaje").value("Sesión cerrada correctamente."));
         assertTrue(registros.findAll().stream().anyMatch(r -> r.getAccion() == AccionAuditoria.LOGOUT
-                && r.getUsuario().equals(admin.getCorreo())));
-        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + tokenAdmin))
+                && r.getUsuario().equals(cliente.getCorreo())));
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + tokenCliente))
                 .andExpect(status().isUnauthorized());
     }
 }

@@ -242,7 +242,7 @@ class ConversacionesRepositorioTest {
         assertTrue(resultado is ResultadoApi.Error)
         val error = resultado as ResultadoApi.Error
         assertEquals(400, error.codigo)
-        assertEquals("Error 400. Intenta nuevamente.", error.mensaje)
+        assertEquals("Intenta nuevamente.", error.mensaje)
     }
 
     @Test

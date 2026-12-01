@@ -124,7 +124,7 @@ class ChatbotRepositorioTest {
         assertTrue(resultado is ResultadoApi.Error)
         val error = resultado as ResultadoApi.Error
         assertEquals(400, error.codigo)
-        assertEquals("Error 400: no se pudo consultar.", error.mensaje)
+        assertEquals("no se pudo consultar.", error.mensaje)
     }
 
     @Test
@@ -136,7 +136,7 @@ class ChatbotRepositorioTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         assertEquals(
-            "Error 204: no se pudo consultar.",
+            "no se pudo consultar.",
             (resultado as ResultadoApi.Error).mensaje
         )
     }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { cancelarPedido, consultarEstadoPedido, listarPedidos } from '../api/productos.js'
+import { consultarPagoPedido } from '../api/pagos.js'
 import ImagenCarrito from './ImagenCarrito.jsx'
 import ExperienciaCompra from './ExperienciaCompra.jsx'
 import { estadoPedidoVisible, fechaHoraPedidoVisible, numeroPedidoVisible } from '../utils/formatoPedidos.js'
@@ -8,6 +9,11 @@ import { estadoPedidoVisible, fechaHoraPedidoVisible, numeroPedidoVisible } from
 const COMPRAS_POR_PAGINA = 12
 const TAMANO_LOTE = 100
 const FILTROS_INICIALES = { estado: '', periodo: '', montoMin: '', montoMax: '' }
+const ESTADOS_PAGO = {
+  PENDIENTE_YAPE: 'Pago por confirmar', PENDIENTE_EFECTIVO: 'Pago pendiente',
+  PAGADO: 'Pago confirmado', RECHAZADO: 'Comprobante rechazado',
+  REEMBOLSADO: 'Reembolsado', CANCELADO: 'Pago cancelado',
+}
 
 function inicioDelPeriodo(periodo) {
   if (!periodo) return ''
@@ -64,6 +70,22 @@ export default function Pedidos() {
   const totalPaginas = Math.ceil(resultados.length / COMPRAS_POR_PAGINA)
   const inicio = pagina * COMPRAS_POR_PAGINA
   const comprasVisibles = resultados.slice(inicio, inicio + COMPRAS_POR_PAGINA)
+  const [pagos, setPagos] = useState({})
+  const claveComprasVisibles = comprasVisibles.map(pedido => pedido.idPedido).join(',')
+
+  useEffect(() => {
+    let vigente = true
+    async function cargarPagos() {
+      const pares = await Promise.all(comprasVisibles.map(async pedido => {
+        try { return [pedido.idPedido, await consultarPagoPedido(pedido.idPedido)] }
+        catch { return [pedido.idPedido, null] }
+      }))
+      if (vigente) setPagos(actuales => ({ ...actuales, ...Object.fromEntries(pares) }))
+    }
+    cargarPagos()
+    const intervalo = window.setInterval(cargarPagos, 15000)
+    return () => { vigente = false; window.clearInterval(intervalo) }
+  }, [claveComprasVisibles])
 
   function aplicarFiltros(evento) {
     evento.preventDefault()
@@ -184,6 +206,9 @@ export default function Pedidos() {
         <span className="compra-estado" data-estado={pedido.estado}>
           {estadoPedidoVisible(pedido.estado)}
         </span>
+        {pagos[pedido.idPedido]?.estadoPago && <span className="compra-estado" data-estado={pagos[pedido.idPedido].estadoPago}>
+          {ESTADOS_PAGO[pagos[pedido.idPedido].estadoPago] || pagos[pedido.idPedido].estadoPago}
+        </span>}
       </header>
       {pedido.detalles?.length > 0 && <ul className="pedido-recibido-productos" aria-label="Productos comprados">
         {pedido.detalles.map((producto, indice) => <li key={indice}>

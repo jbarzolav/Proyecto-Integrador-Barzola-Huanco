@@ -50,6 +50,16 @@ public class InternalAdminController {
         return ResponseEntity.ok(roles.asignar(administrator, idUsuario, request.getRol()));
     }
 
+    @PatchMapping("/usuarios/{idUsuario}/rol-panel")
+    public ResponseEntity<UsuarioRolResponse> asignarRolDesdePanel(
+            @PathVariable Long idUsuario,
+            @RequestHeader(value = "X-Internal-Admin-Key", required = false) String presentedKey,
+            @RequestHeader(value = "X-Internal-Admin-Actor", required = false) String actor,
+            @Valid @RequestBody AsignarRolRequest request) {
+        validarClaveInterna(presentedKey);
+        return ResponseEntity.ok(roles.asignarDesdePanel(actor, idUsuario, request.getRol()));
+    }
+
     @PatchMapping("/usuarios/{idUsuario}/desactivar")
     public ResponseEntity<Void> desactivarCuenta(
             @PathVariable Long idUsuario,

@@ -8,8 +8,10 @@ import {
     eliminarItemCarrito,
     obtenerCarrito,
     obtenerTotalCarrito,
-    obtenerResumenCalificacionesVendedor
+    obtenerResumenCalificacionesVendedor,
+    listarPedidos
 } from '../api/productos.js'
+import { consultarPagoPedido } from '../api/pagos.js'
 
 /**
  * Rediseño UI/UX - Carrito de compras como panel lateral (Drawer).
@@ -18,6 +20,8 @@ import {
  */
 export default function CarritoDrawer({ abierto, cantidad, onCerrar, onCarritoActualizado }) {
     const [items, setItems] = useState([])
+    const [comprasPendientes, setComprasPendientes] = useState([])
+    const [cargandoPendientes, setCargandoPendientes] = useState(false)
     const [total, setTotal] = useState(0)
     const [cargando, setCargando] = useState(false)
     const [error, setError] = useState('')
@@ -43,6 +47,7 @@ export default function CarritoDrawer({ abierto, cantidad, onCerrar, onCarritoAc
     useEffect(() => {
         if (abierto) {
             cargarCarrito()
+            cargarComprasPendientes()
         }
         return undefined
     }, [abierto])
@@ -91,6 +96,26 @@ export default function CarritoDrawer({ abierto, cantidad, onCerrar, onCarritoAc
             setError(err?.response?.data?.messages?.[0] || 'No se pudo cargar el carrito.')
         } finally {
             setCargando(false)
+        }
+    }
+
+    async function cargarComprasPendientes() {
+        setCargandoPendientes(true)
+        try {
+            const pedidos = await listarPedidos({ page: 0, size: 10 })
+            const comprobaciones = await Promise.all((Array.isArray(pedidos) ? pedidos : []).map(async pedido => {
+                try {
+                    const pago = await consultarPagoPedido(pedido.idPedido)
+                    return ['PENDIENTE_YAPE', 'PENDIENTE_EFECTIVO', 'RECHAZADO'].includes(pago.estadoPago)
+                        ? { ...pedido, pago }
+                        : null
+                } catch { return null }
+            }))
+            setComprasPendientes(comprobaciones.filter(Boolean))
+        } catch {
+            setComprasPendientes([])
+        } finally {
+            setCargandoPendientes(false)
         }
     }
 
@@ -200,7 +225,30 @@ export default function CarritoDrawer({ abierto, cantidad, onCerrar, onCarritoAc
 
                     {error && <div className="alerta error">{error}</div>}
 
-                    {!cargando && items.length === 0 && (
+                    {(comprasPendientes.length > 0 || cargandoPendientes) && <section className="carrito-compras-pendientes" aria-label="Compras pendientes">
+                        <h3>Compras pendientes</h3>
+                        {cargandoPendientes && comprasPendientes.length === 0 && <p>Revisando pedidos...</p>}
+                        {comprasPendientes.map(pedido => {
+                            const lineas = pedido.detalles || []
+                            const unidades = lineas.reduce((suma, linea) => suma + Number(linea.cantidad || 0), 0)
+                            const estado = pedido.pago?.estadoPago === 'RECHAZADO' ? 'Código observado' : 'Pago por confirmar'
+                            return <Link className="carrito-pendiente" key={pedido.idPedido} to={`/pedidos/${pedido.idPedido}`} onClick={onCerrar}>
+                                <span className={`carrito-pendiente-collage ${lineas.length === 1 ? 'una-imagen' : ''}`} aria-hidden="true">
+                                    {lineas.slice(0, 4).map((linea, indice) => <span className="carrito-pendiente-foto" key={`${linea.idProducto}-${indice}`}>
+                                        <ImagenCarrito productoId={linea.idProducto} nombre={linea.nombreProducto} />
+                                    </span>)}
+                                </span>
+                                <span className="carrito-pendiente-info">
+                                    <strong>Compra pendiente</strong>
+                                    <small>{estado} · {unidades} {unidades === 1 ? 'producto' : 'productos'}</small>
+                                    <b>S/ {Number(pedido.total).toFixed(2)}</b>
+                                </span>
+                                <span className="carrito-pendiente-flecha" aria-hidden="true">›</span>
+                            </Link>
+                        })}
+                    </section>}
+
+                    {!cargando && items.length === 0 && comprasPendientes.length === 0 && !cargandoPendientes && (
                         <p className="carrito-vacio">Tu carrito está vacío.</p>
                     )}
 

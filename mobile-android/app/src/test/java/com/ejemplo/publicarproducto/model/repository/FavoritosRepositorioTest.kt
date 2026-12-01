@@ -54,7 +54,7 @@ class FavoritosRepositorioTest {
         assertTrue(resultado is ResultadoApi.Error)
         val error = resultado as ResultadoApi.Error
         assertEquals(500, error.codigo)
-        assertEquals("Error 500: no se pudieron cargar tus favoritos.", error.mensaje)
+        assertEquals("No se pudieron cargar tus favoritos. Inténtalo de nuevo.", error.mensaje)
     }
 
     @Test
@@ -89,7 +89,7 @@ class FavoritosRepositorioTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         assertEquals(
-            "Error 500: no se pudo consultar el estado del favorito.",
+            "No se pudo consultar el favorito. Inténtalo de nuevo.",
             (resultado as ResultadoApi.Error).mensaje
         )
     }
@@ -140,7 +140,7 @@ class FavoritosRepositorioTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         assertEquals(
-            "Error 500: no se pudo guardar el favorito.",
+            "No se pudo guardar el favorito. Inténtalo de nuevo.",
             (resultado as ResultadoApi.Error).mensaje
         )
     }
@@ -180,7 +180,7 @@ class FavoritosRepositorioTest {
         assertTrue(resultado is ResultadoApi.Error)
         val error = resultado as ResultadoApi.Error
         assertEquals(404, error.codigo)
-        assertEquals("Error 404: no se pudo quitar el favorito.", error.mensaje)
+        assertEquals("No se pudo quitar el favorito. Inténtalo de nuevo.", error.mensaje)
     }
 
     @Test
@@ -191,7 +191,7 @@ class FavoritosRepositorioTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         assertEquals(
-            "Error 500: no se pudo quitar el favorito.",
+            "No se pudo quitar el favorito. Inténtalo de nuevo.",
             (resultado as ResultadoApi.Error).mensaje
         )
     }

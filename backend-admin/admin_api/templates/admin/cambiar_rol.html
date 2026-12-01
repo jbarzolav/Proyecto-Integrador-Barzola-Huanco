@@ -25,7 +25,7 @@
         <span>Cuenta seleccionada</span>
         <strong>{{ usuario.correo }}</strong>
         <span>Rol actual <b class="role-value">{{ usuario.rol }}</b></span>
-        <span>Administrador que autoriza</span>
+        <span>Superusuario de Django que autoriza</span>
         <strong>{{ correo_admin|default:"No disponible" }}</strong>
     </div>
     <form method="post" class="role-form">

@@ -1,5 +1,6 @@
 package com.ejemplo.backenduserapi.service;
 import com.ejemplo.backenduserapi.entity.Usuario;
+import com.ejemplo.backenduserapi.entity.Rol;
 import com.ejemplo.backenduserapi.exception.AutorizacionException;
 import com.ejemplo.backenduserapi.repository.UsuarioRepository;
 import org.springframework.http.HttpStatus;
@@ -17,6 +18,9 @@ public class AutorizacionService {
         Usuario usuario = usuarios.findById(id).orElseThrow(() -> new AutorizacionException(HttpStatus.UNAUTHORIZED, "La sesión es inválida o ha vencido."));
         if (!usuario.isActivo())
             throw new AutorizacionException(HttpStatus.UNAUTHORIZED, "La cuenta está desactivada.");
+        if (usuario.getRol() == Rol.ADMINISTRADOR)
+            throw new AutorizacionException(HttpStatus.FORBIDDEN,
+                    "La cuenta administradora solo puede acceder al panel de Django.");
         return usuario;
     }
     public void exigirPermiso(Usuario usuario, String permiso) {

@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from unittest.mock import call, patch
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
@@ -41,7 +41,7 @@ class AdminEndpointsTests(SimpleTestCase):
     def test_admin_delega_cambio_de_rol_solo_a_api_interna(self, authenticate, internal):
         authenticate.return_value = (200, b'{"id":1,"correo":"admin@example.test","rol":"ADMINISTRADOR"}')
         internal.return_value = (200, b'{"id":2,"correo":"u@example.test","rol":"CLIENTE"}')
-        for role in ("CLIENTE", "VENDEDOR", "ADMINISTRADOR"):
+        for role in ("CLIENTE", "VENDEDOR"):
             response = self.client.patch(
                 "/api/admin/usuarios/2/rol", {"rol": role}, format="json"
             )
@@ -50,10 +50,11 @@ class AdminEndpointsTests(SimpleTestCase):
 
     def test_rol_desconocido_es_400_sin_llamar_spring(self):
         with patch("admin_api.views.AdminService.asignar_rol") as upstream:
-            response = self.client.patch(
-                "/api/admin/usuarios/2/rol", {"rol": "SUPERADMIN"}, format="json"
-            )
-        self.assertEqual(response.status_code, 400)
+            for role in ("SUPERADMIN", "ADMINISTRADOR"):
+                response = self.client.patch(
+                    "/api/admin/usuarios/2/rol", {"rol": role}, format="json"
+                )
+                self.assertEqual(response.status_code, 400)
         upstream.assert_not_called()
 
     @patch("admin_api.services.UserApiRepository.asignar_rol")
@@ -72,7 +73,7 @@ class AdminEndpointsTests(SimpleTestCase):
         for role in ("CLIENTE", "VENDEDOR"):
             authenticate.return_value = (200, f'{{"id":2,"correo":"u@example.test","rol":"{role}"}}'.encode())
             response = self.client.patch(
-                "/api/admin/usuarios/2/rol", {"rol": "ADMINISTRADOR"}, format="json"
+                "/api/admin/usuarios/2/rol", {"rol": "VENDEDOR"}, format="json"
             )
             self.assertEqual(response.status_code, 403)
         internal.assert_not_called()
@@ -211,15 +212,16 @@ class MySqlSharedReadTests(TransactionTestCase):
         code, _ = AdminService.listar_auditoria("?page=-1&size=101", "Bearer test-token")
         self.assertEqual(code, 400)
 
-    @patch("admin_api.repositories.UserApiRepository.asignar_rol")
-    @patch("admin_api.repositories.UserApiRepository.request")
-    def test_admin_django_lista_filtra_y_delega_cambio_de_rol(self, request_spring, assign):
-        self.client.force_login(get_user_model().objects.create_superuser("operador"))
+    @patch("admin_api.admin.AdminService.cambiar_rol_desde_django")
+    def test_admin_django_lista_filtra_y_delega_cambio_de_rol(self, change_role):
+        self.client.force_login(get_user_model().objects.create_superuser(
+            "operador", email="admin@example.test"
+        ))
         users_url = reverse("admin:admin_api_usuariocompartido_changelist")
         users = self.client.get(users_url, {"q": "safe@", "rol": "ADMINISTRADOR"})
         self.assertContains(users, "safe@example.test")
         self.assertContains(users, "Acciones")
-        self.assertContains(users, "Cambiar rol")
+        self.assertNotContains(users, "Cambiar rol")
         self.assertContains(users, "Desactivar")
         audit_url = reverse("admin:admin_api_registroauditoriacompartido_changelist")
         audit = self.client.get(audit_url, {"accion": "CAMBIO_ROL"})
@@ -233,22 +235,17 @@ class MySqlSharedReadTests(TransactionTestCase):
         self.assertContains(detalle_auditoria, "afectado@example.test")
         self.assertContains(detalle_auditoria, "CLIENTE → VENDEDOR")
 
-        request_spring.side_effect = [
-            (200, b'{"token":"sesion-temporal"}'),
-            (200, b'{"rol":"ADMINISTRADOR"}'),
-            (200, b'{}'),
-        ]
-        assign.return_value = (200, b'{"rol":"VENDEDOR"}')
-        role_url = reverse("admin:pulgatec_cambiar_rol", args=[50])
+        change_role.return_value = (200, {"rol": "VENDEDOR"})
+        role_url = reverse("admin:pulgatec_cambiar_rol", args=[51])
         formulario = self.client.get(role_url)
         self.assertContains(formulario, "Guardar cambio")
-        self.assertContains(formulario, "Administrador que autoriza")
-        self.assertContains(formulario, "safe@example.test")
-        self.assertContains(formulario, "Contraseña del administrador")
+        self.assertContains(formulario, "Superusuario de Django que autoriza")
+        self.assertContains(formulario, "admin@example.test")
+        self.assertNotContains(formulario, "Contraseña del administrador")
         self.assertNotContains(formulario, "Correo del administrador de PulgaTec")
         self.assertContains(formulario, 'id="guardar-cambio-rol" type="submit" value="Guardar cambio" disabled')
         response = self.client.post(role_url, {
-            "rol": "VENDEDOR", "password": "clave-de-prueba",
+            "rol": "VENDEDOR",
         })
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "El rol se actualizó correctamente")
@@ -259,13 +256,7 @@ class MySqlSharedReadTests(TransactionTestCase):
             response,
             reverse("admin:admin_api_usuariocompartido_vendedores"),
         )
-        assign.assert_called_once_with(50, "Bearer sesion-temporal", {"rol": "VENDEDOR"})
-        self.assertEqual(request_spring.call_args_list, [
-            call("/api/auth/login", method="POST",
-                 body={"correo": "safe@example.test", "password": "clave-de-prueba"}),
-            call("/api/auth/me", authorization="Bearer sesion-temporal"),
-            call("/api/auth/logout", method="POST", authorization="Bearer sesion-temporal"),
-        ])
+        change_role.assert_called_once_with(51, "admin@example.test", "VENDEDOR")
 
     def test_usuarios_tienen_busqueda_filtros_y_paginacion(self):
         self.client.force_login(get_user_model().objects.create_superuser("operador"))
@@ -287,10 +278,10 @@ class MySqlSharedReadTests(TransactionTestCase):
 
     def test_cambio_de_rol_mismo_valor_no_llama_a_spring(self):
         self.client.force_login(get_user_model().objects.create_superuser("operador"))
-        role_url = reverse("admin:pulgatec_cambiar_rol", args=[50])
+        role_url = reverse("admin:pulgatec_cambiar_rol", args=[51])
         with patch("admin_api.admin.AdminService.cambiar_rol_desde_django") as change_role:
             response = self.client.post(role_url, {
-                "rol": "ADMINISTRADOR", "password": "clave-de-prueba",
+                "rol": "CLIENTE",
             })
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Selecciona un rol distinto al actual.")
@@ -298,17 +289,17 @@ class MySqlSharedReadTests(TransactionTestCase):
 
     def test_error_de_spring_se_muestra_y_no_indica_rol_actualizado(self):
         self.client.force_login(get_user_model().objects.create_superuser("operador"))
-        role_url = reverse("admin:pulgatec_cambiar_rol", args=[50])
+        role_url = reverse("admin:pulgatec_cambiar_rol", args=[51])
         with patch("admin_api.admin.AdminService.cambiar_rol_desde_django", return_value=(
             503, {"messages": ["No fue posible completar el cambio de rol."]}
         )):
             response = self.client.post(role_url, {
-                "rol": "VENDEDOR", "password": "clave-de-prueba",
+                "rol": "VENDEDOR",
             })
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "No fue posible completar el cambio de rol.")
         self.assertContains(response, "Rol actual")
-        self.assertContains(response, "ADMINISTRADOR")
+        self.assertContains(response, "CLIENTE")
         self.assertNotContains(response, "Cambio de rol registrado")
 
     def test_cambio_de_rol_rechaza_personal_sin_superusuario(self):

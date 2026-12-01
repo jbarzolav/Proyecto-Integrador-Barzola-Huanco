@@ -33,7 +33,7 @@ fun AdministrarRolesScreen(onRolActualizado: () -> Unit, modifier: Modifier = Mo
                         Box {
                             TextButton(onClick = { abierto = true }, enabled = viewModel.guardando == null) { Text("Asignar rol: $rol") }
                             DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-                                listOf("CLIENTE", "VENDEDOR", "ADMINISTRADOR").forEach { opcion ->
+                                listOf("CLIENTE", "VENDEDOR").forEach { opcion ->
                                     DropdownMenuItem(text = { Text(opcion) }, onClick = { rol = opcion; abierto = false })
                                 }
                             }

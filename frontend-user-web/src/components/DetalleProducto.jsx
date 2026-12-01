@@ -14,6 +14,7 @@ import {
     obtenerResumenCalificacionesVendedor,
     obtenerResenasProducto,
     urlImagen,
+    quitarFavorito,
 } from '../api/productos.js'
 
 const CLASES_ESTADO = {
@@ -80,16 +81,24 @@ export default function DetalleProducto({ onCarritoActualizado, onVerCarrito }) 
         return () => { vigente = false }
     }, [idProducto, puedeComprarProducto, producto?.vendedorId, sesion?.token])
 
-    async function guardarFavorito() {
-        if (guardandoFavorito || esFavorito) return
+    async function cambiarFavorito() {
+        if (guardandoFavorito) return
+        const quitar = esFavorito
         setGuardandoFavorito(true)
         setAvisoFavorito('')
         try {
-            await agregarFavorito(Number(idProducto))
-            setEsFavorito(true)
-            setAvisoFavorito('Producto guardado en tus favoritos.')
+            if (quitar) {
+                await quitarFavorito(Number(idProducto))
+                setEsFavorito(false)
+                setAvisoFavorito('Producto eliminado de tus favoritos.')
+            } else {
+                await agregarFavorito(Number(idProducto))
+                setEsFavorito(true)
+                setAvisoFavorito('Producto guardado en tus favoritos.')
+            }
         } catch (err) {
-            setAvisoFavorito(err?.response?.data?.messages?.[0] || 'No se pudo guardar el favorito.')
+            setAvisoFavorito(err?.response?.data?.messages?.[0]
+                || (quitar ? 'No se pudo eliminar el favorito.' : 'No se pudo guardar el favorito.'))
         } finally {
             setGuardandoFavorito(false)
         }
@@ -162,7 +171,7 @@ export default function DetalleProducto({ onCarritoActualizado, onVerCarrito }) 
         return () => { vigente = false }
     }, [idProducto])
 
-    // HU 11 / HU 15 - Agregar al carrito y permitir compra directa
+    // HU 11 - Agregar al carrito; la compra directa abre su checkout propio.
     async function handleAgregarAlCarrito(comprarAhora = false) {
         if (agregando || !producto || !disponibilidad?.disponible) {
             return
@@ -173,6 +182,11 @@ export default function DetalleProducto({ onCarritoActualizado, onVerCarrito }) 
             setMensajeCarrito('')
             setErrorCarrito('')
 
+            if (comprarAhora) {
+                navigate(`/checkout-directo/${producto.id}?cantidad=${cantidad}`)
+                return
+            }
+
             await agregarAlCarrito(producto.id, cantidad)
 
             setMensajeCarrito(
@@ -181,10 +195,6 @@ export default function DetalleProducto({ onCarritoActualizado, onVerCarrito }) 
 
             onCarritoActualizado?.()
 
-            // HU 15 - Ir a la confirmación solo si se agregó correctamente
-            if (comprarAhora) {
-                navigate('/confirmar-compra')
-            }
         } catch (err) {
             const mensajeBackend = err?.response?.data?.messages?.[0]
             setErrorCarrito(
@@ -439,7 +449,7 @@ export default function DetalleProducto({ onCarritoActualizado, onVerCarrito }) 
                             }
                             title={
                                 disponible
-                                    ? 'Agregar al carrito y confirmar compra'
+                                    ? 'Elegir método de pago y confirmar compra'
                                     : 'Producto agotado o no disponible'
                             }
                         >
@@ -451,10 +461,17 @@ export default function DetalleProducto({ onCarritoActualizado, onVerCarrito }) 
                             <button
                                 type="button"
                                 className="btn-secundario"
-                                onClick={guardarFavorito}
-                                disabled={cargandoFavorito || guardandoFavorito || esFavorito}
+                                onClick={cambiarFavorito}
+                                disabled={cargandoFavorito || guardandoFavorito}
+                                aria-pressed={esFavorito}
                             >
-                                {cargandoFavorito ? 'Consultando…' : guardandoFavorito ? 'Guardando…' : esFavorito ? '♥ Guardado en favoritos' : '♡ Guardar en favoritos'}
+                                {cargandoFavorito
+                                    ? 'Consultando…'
+                                    : guardandoFavorito
+                                        ? (esFavorito ? 'Quitando…' : 'Guardando…')
+                                        : esFavorito
+                                            ? '♥ Quitar de favoritos'
+                                            : '♡ Guardar en favoritos'}
                             </button>
                             {avisoFavorito && <p role="status">{avisoFavorito}</p>}
                         </div>

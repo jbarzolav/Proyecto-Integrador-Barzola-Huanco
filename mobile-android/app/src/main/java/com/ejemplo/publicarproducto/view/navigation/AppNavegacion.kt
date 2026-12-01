@@ -74,8 +74,6 @@ import androidx.compose.ui.platform.LocalContext
 import com.ejemplo.publicarproducto.model.UsuarioRolResponse
 import com.ejemplo.publicarproducto.R
 import com.ejemplo.publicarproducto.model.di.ProveedorDatos
-import com.ejemplo.publicarproducto.view.AdministrarRolesScreen
-import com.ejemplo.publicarproducto.view.AuditoriaScreen
 import com.ejemplo.publicarproducto.view.BandejaNotificacionesScreen
 import com.ejemplo.publicarproducto.view.BuscarProductosScreen
 import com.ejemplo.publicarproducto.view.CarritoScreen
@@ -510,15 +508,6 @@ fun AppNavegacion(
                     onAbrirPerfil = { estado.abrirDestino(IndicesNavegacion.PERFIL) }
                     )
                 }
-
-                // HU 23 - Pantalla exclusiva de administración.
-                IndicesNavegacion.ROLES -> AdministrarRolesScreen(
-                    onRolActualizado = { sesionViewModel.actualizar() },
-                    modifier = Modifier.padding(padding)
-                )
-
-                // HU24 - Historial exclusivo para el rol administrativo.
-                IndicesNavegacion.AUDITORIA -> AuditoriaScreen(modifier = Modifier.padding(padding))
 
                 // HU 27 - Mi perfil y accesos de cuenta / zona del vendedor.
                 IndicesNavegacion.PERFIL -> PerfilScreen(

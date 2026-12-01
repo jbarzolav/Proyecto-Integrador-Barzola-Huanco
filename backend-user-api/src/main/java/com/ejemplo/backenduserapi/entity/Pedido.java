@@ -54,6 +54,9 @@ public class Pedido {
     private String metodoPago;
     @Column(length = 40)
     private String codigoOperacion;
+    // Incluye el primer envío; se permiten tres cambios adicionales.
+    @Column(nullable = false)
+    private int enviosCodigoYape;
     @Column(length = 9)
     private String telefonoYape;
     @Column(length = 200)
@@ -70,6 +73,7 @@ public class Pedido {
         estadoPago = estadoPendientePago();
         codigoOperacion = null;
         comentarioPago = null;
+        enviosCodigoYape = 0;
         referenciaPago = java.util.UUID.randomUUID().toString();
         reservaHasta = LocalDateTime.now().plusMinutes(15);
     }
@@ -87,6 +91,8 @@ public class Pedido {
     public void setMetodoPago(String valor) { metodoPago = valor; }
     public String getCodigoOperacion() { return codigoOperacion; }
     public void setCodigoOperacion(String valor) { codigoOperacion = valor; }
+    public int getEnviosCodigoYape() { return enviosCodigoYape; }
+    public void setEnviosCodigoYape(int valor) { enviosCodigoYape = Math.max(0, valor); }
     public String getTelefonoYape() { return telefonoYape; }
     public void setTelefonoYape(String valor) { telefonoYape = valor; }
     public String getComentarioPago() { return comentarioPago; }

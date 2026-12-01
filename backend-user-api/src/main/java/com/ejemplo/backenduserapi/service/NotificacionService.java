@@ -118,6 +118,26 @@ public class NotificacionService {
                 });
     }
 
+    /** Avisa al comprador cuando el vendedor confirma el pago del pedido. */
+    @Transactional
+    public void notificarPagoConfirmado(com.ejemplo.backenduserapi.entity.Pedido pedido) {
+        guardarSiNuevo(new Notificacion(CAMBIO_ESTADO_PEDIDO,
+                "El vendedor confirmó el pago del pedido N.º " + pedido.getId()
+                        + ". Ya puedes coordinar la entrega.",
+                LocalDateTime.now(), pedido.getClienteId(), pedido.getId(),
+                "pago-confirmado:" + pedido.getId()));
+    }
+
+    /** Avisa al comprador cuando el vendedor observa su comprobante Yape. */
+    @Transactional
+    public void notificarComprobanteRechazado(com.ejemplo.backenduserapi.entity.Pedido pedido) {
+        guardarSiNuevo(new Notificacion(CAMBIO_ESTADO_PEDIDO,
+                "El vendedor rechazó el comprobante Yape del pedido N.º " + pedido.getId()
+                        + ". Revisa el detalle del pedido y tus opciones para corregirlo.",
+                LocalDateTime.now(), pedido.getClienteId(), pedido.getId(),
+                "yape-rechazado:" + pedido.getId() + ":" + pedido.getEnviosCodigoYape()));
+    }
+
     private String nombreProductoParaAviso(String nombre) {
         if (nombre == null || nombre.isBlank()) return "Producto";
         String limpio = nombre.trim();

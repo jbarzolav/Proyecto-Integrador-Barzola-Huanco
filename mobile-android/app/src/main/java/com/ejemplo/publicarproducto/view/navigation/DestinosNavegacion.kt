@@ -26,10 +26,8 @@ object IndicesNavegacion {
     const val PRODUCTOS = 1
     const val CARRITO = 2
     const val CHATBOT = 3
-    // 4 queda reservado para que estados guardados de versiones anteriores
-    // no alteren los índices públicos de navegación.
-    const val ROLES = 5
-    const val AUDITORIA = 6
+    // 4–6 quedan reservados para que estados guardados de versiones
+    // anteriores no alteren los índices públicos de navegación.
     const val PERFIL = 7
     const val CONSULTAS = 8
     const val PEDIDOS = 9
@@ -46,7 +44,7 @@ object IndicesNavegacion {
      * abren desde la barra superior (Consultas y Notificaciones).
      */
     val TODOS: Set<Int> = setOf(
-        INICIO, PRODUCTOS, CARRITO, CHATBOT, ROLES, AUDITORIA, PERFIL,
+        INICIO, PRODUCTOS, CARRITO, CHATBOT, PERFIL,
         CONSULTAS, PEDIDOS, VENTAS, NOTIFICACIONES, METRICAS, UMBRALES, COORDINACION
     )
 }
@@ -88,6 +86,9 @@ val PESTANAS = listOf(
  * los permisos que entrega el backend en la sesión validada.
  */
 fun pestanasPermitidas(usuario: UsuarioRolResponse?): List<Pestana> {
+    if (usuario?.rol == "ADMINISTRADOR" || usuario?.rol == "ADMIN") {
+        return PESTANAS.filter { it.indice == IndicesNavegacion.INICIO }
+    }
     val puedeComprar = usuario?.permisos?.contains("COMPRAR") == true
     return PESTANAS.filter { pestana ->
         when (pestana.indice) {

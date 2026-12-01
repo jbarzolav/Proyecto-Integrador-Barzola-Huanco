@@ -38,6 +38,38 @@ La base central es **MariaDB**, esquema BD_Pulgatec. El backend Spring gestiona 
 
 Android tiene además una base **Room/SQLite local** para almacenamiento y sincronización en el dispositivo; no reemplaza a MariaDB.
 
+## Modelo entidad-relación conceptual
+
+~~~mermaid
+erDiagram
+  USUARIO ||--o{ PRODUCTO : publica
+  USUARIO ||--o{ CARRITO : posee
+  CARRITO ||--o{ ITEM_CARRITO : contiene
+  PRODUCTO ||--o{ ITEM_CARRITO : se_agrega
+  USUARIO ||--o{ PEDIDO : compra
+  PEDIDO ||--|{ DETALLE_PEDIDO : incluye
+  PRODUCTO ||--o{ DETALLE_PEDIDO : vendido
+  PEDIDO ||--o{ HISTORIAL_ESTADO_PEDIDO : registra
+  PRODUCTO ||--o{ IMAGEN_PRODUCTO : tiene
+  PEDIDO ||--o{ MENSAJE_ENTREGA : coordina
+  USUARIO ||--o{ NOTIFICACION : recibe
+  PRODUCTO ||--o{ RESENA : recibe
+  USUARIO ||--o{ RESENA : escribe
+~~~
+
+Es una vista conceptual de las entidades del backend Spring; las claves y restricciones exactas se definen en las entidades JPA y el esquema MariaDB.
+
+## Roadmap por sprints
+
+~~~mermaid
+timeline
+  title Secuencia del proyecto
+  Sprint 1 : Catálogo y carrito
+  Sprint 2 : Cuentas y consultas
+  Sprint 3 : Pedidos, reseñas, stock y notificaciones
+  Sprint 4 : Ventas, coordinación y cierre de compra
+~~~
+
 Django usa la misma MariaDB. Las tablas de negocio pertenecen a Spring; Django mantiene sus tablas propias de autenticación, sesiones y funciones del panel. Las credenciales y claves API se configuran como variables de entorno y no se guardan en el repositorio.
 
 ## Ejecutar en local
@@ -78,13 +110,12 @@ Configura primero las variables de entorno de conexión a MariaDB (DB_HOST, DB_P
 
 APK instalable de depuración para pruebas/demo; no es un paquete firmado para publicación en Google Play. Se compiló desde el proyecto Android con las URLs AWS anteriores.
 
-## Diagramas y documentación
+## Documentación por módulo
 
-- [Arquitectura, MER y Gantt](entregables/Spring4/Diagramas-MER-Arquitectura-Gantt.md)
-- [Diagrama de arquitectura (PNG)](entregables/Spring4/Arquitectura-PulgaTec.png)
-- [Diagrama MER conceptual (PNG)](entregables/Spring4/MER-PulgaTec-conceptual.png)
-- [Guía de despliegue](entregables/Spring4/GUIA-DESPLIEGUE.md)
-- [Documentación de entrega Spring 4](entregables/Spring4/README-ENTREGA.md)
+- [Android](mobile-android/README.md)
+- [API Spring](backend-user-api/README.md)
+- [Web de usuarios](frontend-user-web/README.md)
+- [Panel administrativo Django](backend-admin/README.md)
 
 ## Puertos locales
 

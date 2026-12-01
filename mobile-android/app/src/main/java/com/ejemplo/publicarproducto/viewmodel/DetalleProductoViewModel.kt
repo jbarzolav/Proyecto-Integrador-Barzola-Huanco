@@ -101,8 +101,12 @@ class DetalleProductoViewModel : ViewModel() {
      * El carrito vive en [CarritoRepositorio]: con esto el ViewModel ya no
      * hace ninguna llamada directa a Retrofit.
      */
-    fun agregarAlCarrito() {
+    fun agregarAlCarrito(usuarioId: Long? = null) {
         val productoActual = producto ?: return
+        if (usuarioId != null && productoActual.vendedorId == usuarioId) {
+            errorCarrito = "No puedes comprar tu propia publicación."
+            return
+        }
 
         agregandoCarrito = true
         mensajeCarrito = null

@@ -136,6 +136,11 @@ class ConfirmarCompraViewModel : ViewModel() {
     /** HU 15 - POST /api/pedidos: registra el pedido y vacía el carrito. */
     fun confirmarCompra() {
         if (confirmando || items.isEmpty()) return
+        val usuarioId = cuentaActual
+        if (usuarioId > 0 && items.any { it.vendedorId == usuarioId }) {
+            mensajeError = "No puedes comprar una publicación de tu propia cuenta. Retírala del carrito para continuar."
+            return
+        }
 
         confirmando = true
         mensajeError = null

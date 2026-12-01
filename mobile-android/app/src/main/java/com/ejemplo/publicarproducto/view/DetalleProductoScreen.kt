@@ -95,6 +95,7 @@ fun DetalleProductoScreen(
     onVolver: () -> Unit,
     onIrACarrito: () -> Unit = {},
     puedeComprar: Boolean = false,
+    usuarioId: Long? = null,
     modifier: Modifier = Modifier,
     viewModel: DetalleProductoViewModel = viewModel()
 ) {
@@ -112,7 +113,8 @@ fun DetalleProductoScreen(
 
     val producto = viewModel.producto
     val disponibilidad = viewModel.disponibilidad
-    val mostrarFooter = puedeComprar && producto != null && disponibilidad != null
+    val esProductoPropio = usuarioId != null && producto?.vendedorId == usuarioId
+    val mostrarFooter = puedeComprar && !esProductoPropio && producto != null && disponibilidad != null
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -227,7 +229,7 @@ fun DetalleProductoScreen(
                         val esDisponibleReal = disponibilidad.disponible && (disponibilidad.stock > 0) && disponibilidad.estado != "AGOTADO" && disponibilidad.estado != "RETIRADO" && disponibilidad.estado != "INACTIVO"
 
                         Button(
-                            onClick = { viewModel.agregarAlCarrito() },
+                            onClick = { viewModel.agregarAlCarrito(usuarioId) },
                             enabled = esDisponibleReal && !viewModel.agregandoCarrito,
                             modifier = Modifier.fillMaxWidth().height(52.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = com.ejemplo.publicarproducto.view.theme.TurquesaTecsup, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec),
@@ -293,9 +295,10 @@ fun DetalleProductoScreen(
                             disponibilidad = disponibilidad,
                             viewModel = viewModel,
                             puedeComprar = puedeComprar,
+                            usuarioId = usuarioId,
                             onVolver = onVolver
                         )
-                        if (puedeComprar && disponibilidad.estado in setOf("DISPONIBLE", "AGOTADO")) {
+                        if (puedeComprar && !esProductoPropio && disponibilidad.estado in setOf("DISPONIBLE", "AGOTADO")) {
                             ConsultaProducto(productoId)
                         }
                     }
@@ -311,6 +314,7 @@ private fun DetalleContenido(
     disponibilidad: DisponibilidadProductoResponse,
     viewModel: DetalleProductoViewModel,
     puedeComprar: Boolean = false,
+    usuarioId: Long? = null,
     onVolver: () -> Unit
 ) {
     val imagenes = remember(producto.id, producto.imagenUrl, producto.imagenes) {
@@ -320,6 +324,22 @@ private fun DetalleContenido(
     }
     val pagerState = rememberPagerState(pageCount = { imagenes.size })
     var zoomDialogVisible by remember { mutableStateOf(false) }
+    val esProductoPropio = usuarioId != null && producto.vendedorId == usuarioId
+
+    if (esProductoPropio) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+            shape = RoundedCornerShape(10.dp),
+            color = com.ejemplo.publicarproducto.view.theme.FondoTurquesaSuave
+        ) {
+            Text(
+                "Esta es tu publicación. Puedes gestionarla desde Mis productos, pero no comprarla.",
+                modifier = Modifier.padding(12.dp),
+                color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
 
     if (imagenes.isNotEmpty()) {
         Box(

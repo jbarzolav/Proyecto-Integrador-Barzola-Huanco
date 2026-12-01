@@ -127,6 +127,7 @@ class BuscarProductosViewModel : ViewModel() {
     /** HU 20 - evita que una respuesta vieja pise la de un término nuevo. */
     private var jobRecomendaciones: Job? = null
     private var jobBusqueda: Job? = null
+    private var vendedorExcluidoId: Long? = null
 
     fun cambiarNombre(valor: String) {
         nombre = valor
@@ -193,7 +194,18 @@ class BuscarProductosViewModel : ViewModel() {
     }
 
     fun aplicarFiltrosCatalogo(filtros: FiltrosCatalogo) {
-        filtrosCatalogo.value = filtros
+        filtrosCatalogo.value = filtros.copy(excluirVendedorId = vendedorExcluidoId)
+    }
+
+    /** Quita las publicaciones propias del feed público de esta sesión. */
+    fun establecerVendedorExcluido(id: Long?) {
+        if (vendedorExcluidoId == id) return
+        vendedorExcluidoId = id
+        filtrosCatalogo.value = filtrosCatalogo.value.copy(excluirVendedorId = id)
+        val propio = { producto: ProductoResponse -> id != null && producto.vendedorId == id }
+        productos = productos.filterNot(propio)
+        recomendaciones = recomendaciones.filterNot(propio)
+        favoritos = favoritos.filterNot(propio)
     }
 
     /**

@@ -13,7 +13,9 @@ data class FiltrosCatalogo(
     val categoria: String? = null,
     val precioMin: BigDecimal? = null,
     val precioMax: BigDecimal? = null,
-    val vendedorId: Long? = null
+    val vendedorId: Long? = null,
+    /** Oculta en el catálogo las publicaciones de la sesión actual. */
+    val excluirVendedorId: Long? = null
 )
 
 class CatalogoPagingSource(
@@ -23,25 +25,34 @@ class CatalogoPagingSource(
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, ProductoResponse> {
         val page = params.key ?: 0
         return try {
-            when (val respuesta = repositorio.listarCatalogoPagina(
-                page = page,
-                size = params.loadSize.coerceIn(1, 20),
-                sort = filtros.sort,
-                categoria = filtros.categoria,
-                precioMin = filtros.precioMin,
-                precioMax = filtros.precioMax,
-                vendedorId = filtros.vendedorId
-            )) {
-                is ResultadoApi.Exito -> {
-                    val pagina = respuesta.valor
-                    LoadResult.Page(
-                        data = pagina.content,
-                        prevKey = if (pagina.first) null else page - 1,
-                        nextKey = if (pagina.last || pagina.content.isEmpty()) null else page + 1
-                    )
+            var paginaSolicitada = page
+            var respuesta: ResultadoApi<com.ejemplo.publicarproducto.model.PaginaCatalogoResponse>
+            var contenidoVisible: List<ProductoResponse>
+            var ultimaPagina: Boolean
+            do {
+                respuesta = repositorio.listarCatalogoPagina(
+                    page = paginaSolicitada,
+                    size = params.loadSize.coerceIn(1, 20),
+                    sort = filtros.sort,
+                    categoria = filtros.categoria,
+                    precioMin = filtros.precioMin,
+                    precioMax = filtros.precioMax,
+                    vendedorId = filtros.vendedorId
+                )
+                if (respuesta is ResultadoApi.Error) return LoadResult.Error(IOException(respuesta.mensaje))
+                val paginaRespuesta = (respuesta as ResultadoApi.Exito).valor
+                contenidoVisible = paginaRespuesta.content.filterNot { producto ->
+                    filtros.excluirVendedorId != null && producto.vendedorId == filtros.excluirVendedorId
                 }
-                is ResultadoApi.Error -> LoadResult.Error(IOException(respuesta.mensaje))
-            }
+                ultimaPagina = paginaRespuesta.last
+                paginaSolicitada++
+            } while (contenidoVisible.isEmpty() && !ultimaPagina)
+
+            LoadResult.Page(
+                data = contenidoVisible,
+                prevKey = if (page == 0) null else page - 1,
+                nextKey = if (ultimaPagina) null else paginaSolicitada
+            )
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {

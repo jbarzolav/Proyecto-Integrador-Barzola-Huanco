@@ -38,6 +38,12 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
+import com.ejemplo.publicarproducto.model.di.ProveedorDatos
+import com.ejemplo.publicarproducto.model.remote.ResultadoApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.CancellationException
 import coil.compose.AsyncImage
 import com.ejemplo.publicarproducto.model.remote.ConfiguracionServidor
 import com.ejemplo.publicarproducto.view.theme.RojoPulgaTecOscuro
@@ -161,6 +167,7 @@ private fun FormularioMensaje(model: ConsultasViewModel, productoId: Long?, conv
 @Composable
 fun ConsultasScreen(
     esVendedor: Boolean,
+    usuarioId: Long? = null,
     modifier: Modifier = Modifier,
     onVerProducto: (Long) -> Unit = {},
     conversacionInicial: Long? = null,
@@ -170,7 +177,34 @@ fun ConsultasScreen(
     var pendienteInicial by remember { mutableStateOf(conversacionInicial) }
     var busqueda by rememberSaveable { mutableStateOf("") }
     var filtroActivo by rememberSaveable { mutableStateOf("Todas") }
+    var vendedoresPorProducto by remember { mutableStateOf<Map<Long, Long>>(emptyMap()) }
+    val idsProductosConversaciones = model.conversaciones.map { it.productoId }.distinct().sorted().joinToString(",")
     LaunchedEffect(Unit) { model.cargar(true) }
+    LaunchedEffect(idsProductosConversaciones, usuarioId) {
+        if (idsProductosConversaciones.isBlank()) {
+            vendedoresPorProducto = emptyMap()
+        } else {
+            val productos = idsProductosConversaciones.split(',').mapNotNull(String::toLongOrNull)
+            val propietarios = coroutineScope {
+                productos.map { productoId -> async {
+                    val vendedorId = try {
+                        when (val producto = ProveedorDatos.actual.productos.obtenerProducto(productoId)) {
+                            is ResultadoApi.Exito -> producto.valor.vendedorId
+                            is ResultadoApi.Error -> null
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
+                    }
+                    productoId to vendedorId
+                } }.awaitAll()
+            }
+            vendedoresPorProducto = propietarios.mapNotNull { (productoId, vendedorId) ->
+                vendedorId?.let { productoId to it }
+            }.toMap()
+        }
+    }
     LaunchedEffect(model.conversaciones) {
         val idInicial = pendienteInicial ?: return@LaunchedEffect
         if (model.conversaciones.any { it.idConversacion == idInicial }) {
@@ -187,11 +221,13 @@ fun ConsultasScreen(
         onConversacionActivaCambiada(abierta?.idConversacion)
     }
     BackHandler(enabled = abierta != null) { if (!model.enviando) model.seleccionarConversacion(null) }
-    val filtros = listOf("Todas", "Con mensajes", "Sin mensajes", "No disponible")
+    val filtros = listOf("Todas", "Mis ventas", "Mis compras", "Con mensajes", "Sin mensajes", "No disponible")
     val conversacionesVisibles = model.conversaciones.filter { conversacion ->
         val coincideTexto = busqueda.isBlank() || conversacion.productoNombre.contains(busqueda.trim(), ignoreCase = true) ||
             conversacion.ultimoMensaje?.contenido?.contains(busqueda.trim(), ignoreCase = true) == true
         val coincideFiltro = when (filtroActivo) {
+            "Mis ventas" -> usuarioId != null && vendedoresPorProducto[conversacion.productoId] == usuarioId
+            "Mis compras" -> usuarioId != null && vendedoresPorProducto[conversacion.productoId]?.let { it != usuarioId } == true
             "Con mensajes" -> conversacion.ultimoMensaje != null
             "Sin mensajes" -> conversacion.ultimoMensaje == null
             "No disponible" -> conversacion.productoDisponible == false
@@ -216,7 +252,7 @@ fun ConsultasScreen(
                     Column(Modifier.weight(1f)) {
                         Text("Consultas", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold,
                             color = GrafitoConsultas)
-                        Text(if (esVendedor) "Conversa con quienes buscan tus productos" else "Tus conversaciones de compra",
+                        Text("Tus compras y ventas en un solo lugar",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = { model.cargar(true) }, enabled = !model.cargando && !model.enviando,
@@ -347,6 +383,13 @@ fun ConsultasScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(c.productoNombre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                                     color = GrafitoConsultas, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                val propietarioId = vendedoresPorProducto[c.productoId]
+                                val etiquetaTipo = when {
+                                    propietarioId == null -> null
+                                    propietarioId == usuarioId -> "Venta"
+                                    else -> "Compra"
+                                }
+                                etiquetaTipo?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = EnlaceCalidoConsultas) }
                                 Text(
                                     c.ultimoMensaje?.contenido ?: "Sin mensajes",
                                     maxLines = 1,
@@ -444,7 +487,7 @@ fun ConsultasScreen(
                 }
 
                 items(model.mensajes, key = { it.id }) { m ->
-                    val propio = m.emisorRol == (if (esVendedor) "VENDEDOR" else "CLIENTE")
+                    val propio = usuarioId != null && m.emisorId == usuarioId
                     BoxWithConstraints(
                         modifier = Modifier.fillMaxWidth(),
                         contentAlignment = if (propio) Alignment.CenterEnd else Alignment.CenterStart
@@ -457,7 +500,7 @@ fun ConsultasScreen(
                         ) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
-                                    text = "${if (propio) "Tú" else if (esVendedor) "Cliente" else "Vendedor"} · ${fechaHoraChatVisible(m.fecha)}",
+                                    text = "${if (propio) "Tú" else if (m.emisorRol.equals("VENDEDOR", ignoreCase = true)) "Vendedor" else "Cliente"} · ${fechaHoraChatVisible(m.fecha)}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

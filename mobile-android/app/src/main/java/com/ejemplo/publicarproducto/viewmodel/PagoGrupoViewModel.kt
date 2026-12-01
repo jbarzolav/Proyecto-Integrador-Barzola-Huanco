@@ -38,16 +38,23 @@ class PagoGrupoViewModel : ViewModel() {
         }
     }
 
-    fun crear(vendedor:Long, ids:List<Long>, metodoPago:String) = ejecutar(
-        accion = { repo.crear(vendedor,ids,metodoPago) },
-        despuesDeCrear = {
+    fun crear(vendedor:Long, ids:List<Long>, metodoPago:String) {
+        val compradorId = ProveedorDatos.actual.sesion.obtenerUsuarioId()
+        if (compradorId > 0 && compradorId == vendedor) {
+            error = "No puedes comprar una publicación de tu propia cuenta."
+            return
+        }
+        ejecutar(
+            accion = { repo.crear(vendedor,ids,metodoPago) },
+            despuesDeCrear = {
             // El checkout ya reservó el pedido en el backend. Retiramos del
             // carrito solo las líneas seleccionadas; el pedido conserva sus
             // detalles para continuar con el pago y la entrega.
             idsPendientesDeRetirar = ids.distinct()
             retirarDelCarrito()
-        }
-    )
+            }
+        )
+    }
 
     fun reintentarRetiroDelCarrito() {
         if (ocupado || idsPendientesDeRetirar.isEmpty()) return

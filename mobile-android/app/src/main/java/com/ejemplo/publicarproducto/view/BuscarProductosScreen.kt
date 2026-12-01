@@ -95,6 +95,7 @@ import kotlinx.coroutines.delay
 fun BuscarProductosScreen(
     modifier: Modifier = Modifier,
     viewModel: BuscarProductosViewModel = viewModel(),
+    usuarioId: Long? = null,
     onSeleccionarProducto: (Long) -> Unit = {},
     puedeGuardarFavoritos: Boolean = false,
     onAbrirNotificaciones: () -> Unit = {},
@@ -113,6 +114,7 @@ fun BuscarProductosScreen(
     var idsVistos by rememberSaveable { mutableStateOf("") }
     val teclado = LocalSoftwareKeyboardController.current
     val perfilViewModel: PerfilViewModel = viewModel()
+    LaunchedEffect(usuarioId) { viewModel.establecerVendedorExcluido(usuarioId) }
     LaunchedEffect(Unit) {
         if (perfilViewModel.estado !is PerfilUiState.Exito) perfilViewModel.cargarPerfil()
     }
@@ -160,7 +162,10 @@ fun BuscarProductosScreen(
     val estadoScrollCatalogo = rememberLazyStaggeredGridState()
     val estadoScrollFavoritos = rememberLazyStaggeredGridState()
     val estadoCatalogoScroll = if (mostrarFavoritos) estadoScrollFavoritos else estadoScrollCatalogo
-    val idsFavoritos = remember(viewModel.favoritos) { viewModel.favoritos.mapNotNull { it.id }.toSet() }
+    val favoritosVisibles = viewModel.favoritos.filterNot { usuarioId != null && it.vendedorId == usuarioId }
+    val productosBusquedaVisibles = viewModel.productos.filterNot { usuarioId != null && it.vendedorId == usuarioId }
+    val recomendacionesVisibles = viewModel.recomendacionesVisibles.filterNot { usuarioId != null && it.vendedorId == usuarioId }
+    val idsFavoritos = remember(favoritosVisibles) { favoritosVisibles.mapNotNull { it.id }.toSet() }
     val productosCargados = catalogoPaginado?.itemSnapshotList?.items.orEmpty()
     val categoriasDisponibles = remember(productosCargados) {
         productosCargados.mapNotNull { it.categoria?.trim()?.takeIf(String::isNotEmpty) }
@@ -325,7 +330,7 @@ fun BuscarProductosScreen(
                             Column(Modifier.weight(1f)) {
                                 Text("Favoritos", style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.SemiBold, color = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec)
-                                Text("${viewModel.favoritos.size} productos guardados", style = MaterialTheme.typography.labelSmall,
+                                Text("${favoritosVisibles.size} productos guardados", style = MaterialTheme.typography.labelSmall,
                                     color = com.ejemplo.publicarproducto.view.theme.GrisTexto)
                             }
                             Icon(Icons.Default.Favorite, contentDescription = null, tint = com.ejemplo.publicarproducto.view.theme.RojoCorazon)
@@ -408,8 +413,8 @@ fun BuscarProductosScreen(
                     }
                     SeccionProductosHorizontal("Te puede interesar", productosCargados.take(10), puedeGuardarFavoritos,
                         idsFavoritos, viewModel, seleccionarProducto, filtrarPorVendedor)
-                    if (viewModel.favoritos.isNotEmpty()) {
-                        SeccionProductosHorizontal("Tus favoritos", viewModel.favoritos.take(10), true,
+                    if (favoritosVisibles.isNotEmpty()) {
+                        SeccionProductosHorizontal("Tus favoritos", favoritosVisibles.take(10), true,
                             idsFavoritos, viewModel, seleccionarProducto, filtrarPorVendedor)
                     }
                 }
@@ -445,11 +450,11 @@ fun BuscarProductosScreen(
                         viewModel.errorFavoritos != null -> item(span = StaggeredGridItemSpan.FullLine) {
                             Text(viewModel.errorFavoritos.orEmpty(), color = MaterialTheme.colorScheme.error)
                         }
-                        viewModel.favoritos.isEmpty() -> item(span = StaggeredGridItemSpan.FullLine) {
+                        favoritosVisibles.isEmpty() -> item(span = StaggeredGridItemSpan.FullLine) {
                             Text("Aún no has guardado productos como favoritos.")
                         }
                         else -> {
-                            items(viewModel.favoritos, key = { "fav-${it.id ?: 0L}" }) { producto ->
+                            items(favoritosVisibles, key = { "fav-${it.id ?: 0L}" }) { producto ->
                                 FilaFavorito(
                                     producto = producto,
                                     quitando = viewModel.idQuitandoFavorito == producto.id,
@@ -511,11 +516,13 @@ fun BuscarProductosScreen(
                             "catalogo-$index"
                         }) { index ->
                             itemsPagina[index]?.let { producto ->
-                                TarjetaProductoListado(producto, seleccionarProducto, puedeGuardarFavoritos,
-                                    producto.id != null && producto.id in idsFavoritos,
-                                    viewModel.idGuardandoFavorito == producto.id || viewModel.idQuitandoFavorito == producto.id,
-                                    viewModel::agregarFavorito, viewModel::quitarFavorito,
-                                    Modifier, filtrarPorVendedor)
+                                if (usuarioId == null || producto.vendedorId != usuarioId) {
+                                    TarjetaProductoListado(producto, seleccionarProducto, puedeGuardarFavoritos,
+                                        producto.id != null && producto.id in idsFavoritos,
+                                        viewModel.idGuardandoFavorito == producto.id || viewModel.idQuitandoFavorito == producto.id,
+                                        viewModel::agregarFavorito, viewModel::quitarFavorito,
+                                        Modifier, filtrarPorVendedor)
+                                }
                             }
                         }
                         when (val append = itemsPagina.loadState.append) {
@@ -535,11 +542,11 @@ fun BuscarProductosScreen(
                         }
                         BuscarProductosUiState.Success -> {
                             item(key = "resultados", span = StaggeredGridItemSpan.FullLine) {
-                                Text(if (viewModel.productos.isEmpty()) "No se encontraron productos disponibles."
-                                    else "${viewModel.productos.size} productos", style = MaterialTheme.typography.labelMedium,
+                                Text(if (productosBusquedaVisibles.isEmpty()) "No se encontraron productos disponibles."
+                                    else "${productosBusquedaVisibles.size} productos", style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            items(viewModel.productos, key = { "producto-${it.id ?: 0L}" }) { producto ->
+                            items(productosBusquedaVisibles, key = { "producto-${it.id ?: 0L}" }) { producto ->
                                 TarjetaProductoListado(producto, onSeleccionarProducto, puedeGuardarFavoritos,
                                     producto.id != null && producto.id in idsFavoritos,
                                     viewModel.idGuardandoFavorito == producto.id || viewModel.idQuitandoFavorito == producto.id,
@@ -559,10 +566,10 @@ fun BuscarProductosScreen(
                                         Text(recomendaciones.mensaje, color = MaterialTheme.colorScheme.error)
                                     }
                                     RecomendacionesUiState.Success -> {
-                                        if (viewModel.recomendacionesVisibles.isEmpty()) {
+                                        if (recomendacionesVisibles.isEmpty()) {
                                             item(span = StaggeredGridItemSpan.FullLine) { Text("No hay recomendaciones relacionadas con esta búsqueda.") }
                                         }
-                                        items(viewModel.recomendacionesVisibles, key = { "rec-${it.id ?: 0L}" }) { producto ->
+                                        items(recomendacionesVisibles, key = { "rec-${it.id ?: 0L}" }) { producto ->
                                             TarjetaProductoListado(producto, onSeleccionarProducto, puedeGuardarFavoritos,
                                                 producto.id != null && producto.id in idsFavoritos,
                                                 viewModel.idGuardandoFavorito == producto.id || viewModel.idQuitandoFavorito == producto.id,

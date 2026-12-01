@@ -389,6 +389,7 @@ fun AppNavegacion(
                 DetalleProductoScreen(
                     productoId = detalleId,
                     puedeComprar = puedeComprar,
+                    usuarioId = usuario.id,
                     onVolver = { estado.cerrarProducto() },
                     onIrACarrito = {
                         estado.abrirDestino(IndicesNavegacion.CARRITO)
@@ -438,6 +439,7 @@ fun AppNavegacion(
                 IndicesNavegacion.CONSULTAS -> key(usuario.id, sesionViewModel.token()) {
                     ConsultasScreen(
                         esVendedor = usuario.rol == "VENDEDOR",
+                        usuarioId = usuario.id,
                         conversacionInicial = destino.conversacionPendienteId ?: destino.conversacionActivaId,
                         onConversacionActivaCambiada = estado::abrirConversacionActiva,
                         modifier = Modifier.padding(padding),
@@ -467,6 +469,7 @@ fun AppNavegacion(
                 // HU 06/07/08/09 - Inicio: catálogo con búsqueda y orden
                 IndicesNavegacion.INICIO -> BuscarProductosScreen(
                     modifier = Modifier.padding(padding),
+                    usuarioId = usuario.id,
                     puedeGuardarFavoritos = puedeComprar,
                     onSeleccionarProducto = { id -> estado.abrirProducto(id) },
                     onAbrirNotificaciones = { estado.abrirDestino(IndicesNavegacion.NOTIFICACIONES) },
@@ -500,6 +503,7 @@ fun AppNavegacion(
                 } else {
                     BuscarProductosScreen(
                         modifier = Modifier.padding(padding),
+                        usuarioId = usuario.id,
                         puedeGuardarFavoritos = puedeComprar,
                         onSeleccionarProducto = { id -> estado.abrirProducto(id) },
                     onAbrirNotificaciones = { estado.abrirDestino(IndicesNavegacion.NOTIFICACIONES) },
@@ -563,6 +567,7 @@ fun AppNavegacion(
                 // en vez de mostrar una pantalla incorrecta.
                 else -> BuscarProductosScreen(
                     modifier = Modifier.padding(padding),
+                    usuarioId = usuario.id,
                     puedeGuardarFavoritos = puedeComprar,
                     onSeleccionarProducto = { id -> estado.abrirProducto(id) },
                     onAbrirNotificaciones = { estado.abrirDestino(IndicesNavegacion.NOTIFICACIONES) },

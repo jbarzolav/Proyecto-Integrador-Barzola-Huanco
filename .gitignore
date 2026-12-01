@@ -41,3 +41,6 @@ backend-user-api/uploads/
 /aws-release-20261130-ready/
 /backend-admin/staticfiles/
 /mobile-android/work/
+
+# APK AWS instalable incluido en la documentacion
+!mobile-android/apk/PulgaTec-Android-AWS-debug.apk

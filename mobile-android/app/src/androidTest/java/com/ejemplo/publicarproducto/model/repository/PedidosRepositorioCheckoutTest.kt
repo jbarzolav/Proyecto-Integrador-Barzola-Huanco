@@ -110,7 +110,7 @@ class PedidosRepositorioCheckoutTest {
         }
     """.trimIndent()
 
-    // ================================================================ HU 15
+    // HU 15
     @Test
     fun confirmarCompraUsaElPostDePedidos() = runTest {
         servidor.responder(201, jsonPedido)
@@ -162,7 +162,7 @@ class PedidosRepositorioCheckoutTest {
         )
     }
 
-    // ================================================================ HU 41
+    // HU 41
     @Test
     fun calificarPedidoUsaElPostDeCalificacion() = runTest {
         servidor.responder(200, jsonPedidoCalificado)
@@ -203,7 +203,7 @@ class PedidosRepositorioCheckoutTest {
         )
     }
 
-    // ================================================================ HU 42
+    // HU 42
     @Test
     fun resenarPedidoUsaElPostDeResena() = runTest {
         servidor.responder(200, jsonPedidoResenado)
@@ -249,7 +249,7 @@ class PedidosRepositorioCheckoutTest {
         )
     }
 
-    // ============================================== la cola de otras funciones
+    // la cola de otras funciones
     @Test
     fun elCheckoutNoBorraLasPendientesDeOtrasFuncionalidades() = runTest {
         // Operación ajena al checkout, ya encolada por otra funcionalidad.

@@ -69,7 +69,7 @@ class ProductosRepositorio(
     private fun mensajePorExcepcion(e: Throwable): String =
         e.message?.takeIf { it.contains("Debes iniciar sesión.") } ?: SIN_CONEXION
 
-    // ------------------------------------------------------------------ HU 05
+    // HU 05
     /** Publicaciones propias del vendedor autenticado. */
     suspend fun listarMisProductos(): ResultadoApi<List<ProductoResponse>> =
         ejecutarPeticion(
@@ -78,7 +78,7 @@ class ProductosRepositorio(
             vacio = { emptyList() }
         ) { api.obtenerMisProductos(vendedorId()) }
 
-    // ------------------------------------------------------------------ HU 03
+    // HU 03
     /**
      * Carga de un producto para el formulario de edición.
      *
@@ -111,7 +111,7 @@ class ProductosRepositorio(
             }
         ) { api.obtenerProducto(idProducto) }
 
-    // ------------------------------------------------------------------ HU 10
+    // HU 10
     /** Disponibilidad y stock vigente del producto. */
     suspend fun obtenerDisponibilidad(
         idProducto: Long,
@@ -126,7 +126,7 @@ class ProductosRepositorio(
             }
         ) { api.obtenerDisponibilidadProducto(idProducto) }
 
-    // -------------------------------------------------------------- HU 06 / 09
+    // HU 06 / 09
     /** Búsqueda por nombre con criterio de orden opcional. */
     suspend fun buscar(
         nombre: String,
@@ -138,7 +138,7 @@ class ProductosRepositorio(
             vacio = { emptyList() }
         ) { api.buscarProductosPorNombre(nombre = nombre, sort = sort) }
 
-    // ------------------------------------------------------------------ HU 07
+    // HU 07
     /** Catálogo público (solo productos DISPONIBLE). */
     suspend fun listarCatalogo(): ResultadoApi<List<ProductoResponse>> =
         ejecutarPeticion(
@@ -160,7 +160,7 @@ class ProductosRepositorio(
         porCodigo = { "No se pudo cargar el catálogo. Inténtalo de nuevo." }
     ) { api.listarCatalogoPagina(page, size, sort, categoria, precioMin, precioMax, vendedorId) }
 
-    // ------------------------------------------------------------------ HU 20
+    // HU 20
     /** Recomendaciones relacionadas con el término buscado. */
     suspend fun listarRecomendaciones(
         termino: String,
@@ -171,7 +171,7 @@ class ProductosRepositorio(
             vacio = { emptyList() }
         ) { api.obtenerRecomendaciones(termino) }
 
-    // ------------------------------------------------------------------ HU 43
+    // HU 43
     /** Resumen de calificaciones del vendedor del producto. */
     suspend fun resumenCalificacionesVendedor(
         vendedorId: Long,
@@ -181,7 +181,7 @@ class ProductosRepositorio(
             porCodigo = { "No se pudieron cargar las calificaciones del vendedor." }
         ) { api.obtenerResumenCalificacionesVendedor(vendedorId) }
 
-    // ------------------------------------------------------------------ HU 44
+    // HU 44
     /** Reseñas públicas del producto. */
     suspend fun listarResenasProducto(
         idProducto: Long,
@@ -192,7 +192,7 @@ class ProductosRepositorio(
             vacio = { emptyList() }
         ) { api.obtenerResenasProducto(idProducto) }
 
-    // ------------------------------------------------------------------ HU 01
+    // HU 01
     /**
      * Registra el producto. El repositorio completa el `vendedorId` (sesión) y
      * el `imagenUrl` pendiente: el ViewModel no conoce esos valores internos.
@@ -213,7 +213,7 @@ class ProductosRepositorio(
             )
         }
 
-    // ------------------------------------------------------------------ HU 02
+    // HU 02
     /**
      * Asocia la imagen real del producto (`multipart/form-data`).
      *
@@ -251,7 +251,7 @@ class ProductosRepositorio(
         }
     }
 
-    // ------------------------------------------------------------------ HU 03
+    // HU 03
     /**
      * Guarda los cambios de una publicación.
      *
@@ -287,7 +287,7 @@ class ProductosRepositorio(
             )
         }
 
-    // ------------------------------------------------------------------ HU 04
+    // HU 04
     /** Baja lógica de la publicación (estado RETIRADO). */
     suspend fun cambiarEstado(
         idProducto: Long,

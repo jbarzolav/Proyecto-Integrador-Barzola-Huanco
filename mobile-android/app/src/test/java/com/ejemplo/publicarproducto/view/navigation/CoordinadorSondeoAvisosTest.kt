@@ -119,7 +119,7 @@ class CoordinadorSondeoAvisosTest {
         coordinador.onCambioPrimerPlano(true)
         acciones.clear()
 
-        // R1/M1 - Se abre una subpantalla sobre la pestaña Consultas: la
+        // Se abre una subpantalla sobre la pestaña Consultas: la
         // pantalla de Consultas sale de la composición y deja de sondear, así
         // que el badge debe asumir el relevo en lugar de quedarse congelado.
         consultasVisible = false

@@ -147,7 +147,7 @@ class MisPedidosViewModelTest {
         ahora = 1_000L
     )
 
-    // ------------------------------------------------------------ estado inicial
+    // estado inicial
     @Test
     fun elEstadoInicialEsElDeLaPantalla() {
         val model = nuevoViewModel()
@@ -169,7 +169,7 @@ class MisPedidosViewModelTest {
         assertEquals(FiltrosPedidos(), model.filtrosAplicados)
     }
 
-    // ------------------------------------------------------------------ HU 46
+    // HU 46
     @Test
     fun cargarDescargaLasComprasDelUsuario() {
         servidor.responder(200, jsonPedidos)
@@ -221,7 +221,7 @@ class MisPedidosViewModelTest {
         assertTrue(model.pedidos.isEmpty())
     }
 
-    // ------------------------------------------------------------ filtros
+    // filtros
     @Test
     fun losFiltrosPorEstadoSeAplicanSobreLasCompras() {
         servidor.responder(200, jsonPedidos)
@@ -311,7 +311,7 @@ class MisPedidosViewModelTest {
         assertEquals(model.pedidos.size, model.pedidosFiltrados.size)
     }
 
-    // ------------------------------------------------------- avisos (Room)
+    // avisos (Room)
     @Test
     fun losAvisosSeObservanDesdeElRepositorio() {
         val model = nuevoViewModel()
@@ -342,7 +342,7 @@ class MisPedidosViewModelTest {
         assertEquals(listOf(11L, 10L), model.notificaciones.map { it.idNotificacion })
     }
 
-    // ------------------------------------------------------- HU 45 - reseñas
+    // HU 45 - reseñas
     @Test
     fun editarResenaGuardaElTextoNuevoEnRoom() {
         servidor.responder(200, jsonPedidos)
@@ -431,7 +431,7 @@ class MisPedidosViewModelTest {
         assertEquals("No debe llamar al backend", 0, servidor.peticionesRecibidas())
     }
 
-    // -------------------------------------------------------- HU 47 - estado
+    // HU 47 - estado
     @Test
     fun actualizarEstadoConfirmaElEstadoConsultado() {
         servidor.responder(

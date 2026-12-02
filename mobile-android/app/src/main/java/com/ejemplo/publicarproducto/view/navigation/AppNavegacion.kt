@@ -169,7 +169,7 @@ fun AppNavegacion(
 
     // HU39 - Avisa en la navegación cuando llega un mensaje de otro participante.
     //
-    // R1/R3 - El sondeo de `GET /api/conversaciones` tiene UN solo responsable
+    // El sondeo de `GET /api/conversaciones` tiene UN solo responsable
     // y solo corre EN PRIMER PLANO:
     // - con la pestaña Consultas activa, sondea el ViewModel de la pantalla
     //   (que además refresca la conversación abierta);
@@ -180,7 +180,7 @@ fun AppNavegacion(
     // Aquí solo se decide a quién le toca; el trabajo se cancela al salir de
     // la sesión autenticada.
     //
-    // R1/M1 - "Consultas activa" NO es solo "pestaña Consultas": cuando se
+    // "Consultas activa" NO es solo "pestaña Consultas": cuando se
     // abre una subpantalla sobre ella (detalle de producto, edición,
     // publicación…), la pantalla de Consultas sale de la composición y su
     // sondeo se detiene. Si el arbitraje no lo tuviera en cuenta, en ese
@@ -265,7 +265,7 @@ fun AppNavegacion(
     // mensajes vistos) sin depender del orden en que Compose aplique los
     // cambios.
     //
-    // R1/M2 - En una recreación de la Activity (rotación) la sesión sigue
+    // En una recreación de la Activity (rotación) la sesión sigue
     // abierta: ahí solo se pausa el sondeo y se conserva la memoria de los
     // mensajes vistos, para no perder el aviso de la barra superior ni los
     // mensajes que lleguen durante la recreación.

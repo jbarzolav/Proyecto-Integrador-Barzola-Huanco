@@ -24,9 +24,7 @@ import org.junit.Test
  */
 class CapasMvvmTest {
 
-    // ---------------------------------------------------------------------
     // Utilidades
-    // ---------------------------------------------------------------------
 
     /** Raíz del código fuente del módulo (`src/main/java`). */
     private fun raizFuentes(): File {
@@ -134,9 +132,7 @@ class CapasMvvmTest {
         }
     }
 
-    // ---------------------------------------------------------------------
     // R5 - Los ViewModels no dependen de la capa de presentación
-    // ---------------------------------------------------------------------
 
     @Test
     fun ningunViewModelImportaLaCapaDePresentacion() {
@@ -181,9 +177,7 @@ class CapasMvvmTest {
         )
     }
 
-    // ---------------------------------------------------------------------
     // Capa de presentación
-    // ---------------------------------------------------------------------
 
     @Test
     fun ningunaVistaAccedeADaoRoomRetrofitNiWorkManager() {
@@ -229,9 +223,7 @@ class CapasMvvmTest {
         )
     }
 
-    // ---------------------------------------------------------------------
-    // R1/R3 - Un único responsable del sondeo de HU39
-    // ---------------------------------------------------------------------
+    // Un único responsable del sondeo de HU39
 
     @Test
     fun elSondeoDeConversacionesViveSoloEnLosViewModels() {
@@ -432,9 +424,7 @@ class CapasMvvmTest {
         )
     }
 
-    // ---------------------------------------------------------------------
     // R2 - Identidad reactiva
-    // ---------------------------------------------------------------------
 
     @Test
     fun laIdentidadDelUsuarioVieneDeUnaFuenteReactiva() {
@@ -487,9 +477,7 @@ class CapasMvvmTest {
         }
     }
 
-    // ---------------------------------------------------------------------
     // R4 / R8 - Invalidación de sesión centralizada
-    // ---------------------------------------------------------------------
 
     @Test
     fun laInvalidacionDeSesionEstaCentralizadaEnElViewModelDeSesion() {
@@ -521,9 +509,7 @@ class CapasMvvmTest {
         )
     }
 
-    // ---------------------------------------------------------------------
     // R7 - Alcance de los ViewModels
-    // ---------------------------------------------------------------------
 
     @Test
     fun laBandejaUsaElViewModelDeLaActivity() {
@@ -540,9 +526,7 @@ class CapasMvvmTest {
         )
     }
 
-    // ---------------------------------------------------------------------
     // R9 - Parada explícita del observador de conectividad
-    // ---------------------------------------------------------------------
 
     @Test
     fun elObservadorDeConectividadTieneRutaDeParada() {
@@ -563,9 +547,7 @@ class CapasMvvmTest {
         )
     }
 
-    // ---------------------------------------------------------------------
     // R10 - Destino seguro de la pantalla principal
-    // ---------------------------------------------------------------------
 
     @Test
     fun laNavegacionUsaUnDestinoSeguroParaIndicesDesconocidos() {

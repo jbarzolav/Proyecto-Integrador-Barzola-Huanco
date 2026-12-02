@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * HU 21 - persistencia de la sesión.
  *
  * HU 23 - Guarda token, identidad, rol y permisos del usuario.
- * AUD-14 - Delegación en un store sustituible y token cifrado en producción.
+ * Delegación en un store sustituible y token cifrado en producción.
  * La contraseña NUNCA se almacena aquí (ni el hash): solo viaja en la
  * petición de login. No hay logout ni refresh token en esta historia
  * (corresponden a historias posteriores).

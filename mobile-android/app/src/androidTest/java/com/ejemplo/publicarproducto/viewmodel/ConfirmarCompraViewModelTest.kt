@@ -121,7 +121,7 @@ class ConfirmarCompraViewModelTest {
         servidor.responder(200, """{"total":300.00}""")
     }
 
-    // ------------------------------------------------------------------ HU 15
+    // HU 15
     @Test
     fun cargarResumenMuestraLosItemsYElTotal() {
         encolarResumen()
@@ -217,7 +217,7 @@ class ConfirmarCompraViewModelTest {
         assertNull(model.pedido)
     }
 
-    // ------------------------------------------------------------------ HU 41
+    // HU 41
     @Test
     fun calificarGuardaLaCalificacionDelPedido() {
         encolarResumen()
@@ -248,7 +248,7 @@ class ConfirmarCompraViewModelTest {
         assertNull(model.mensajeExperiencia)
     }
 
-    // ------------------------------------------------------------------ HU 42
+    // HU 42
     @Test
     fun resenarPublicaLaResenaDelPedido() {
         encolarResumen()
@@ -288,7 +288,7 @@ class ConfirmarCompraViewModelTest {
         assertEquals("No debe llamar al backend", peticionesAntes, servidor.peticionesRecibidas())
     }
 
-    // ================================================== la cola no se toca
+    // la cola no se toca
     @Test
     fun elCheckoutNoEncolaNingunaOperacion() {
         encolarResumen()

@@ -41,7 +41,7 @@ class CarritoRepositorio(
     /** El carrito muestra solo el primer mensaje de `messages[]`. */
     private val primerMensaje: (List<String>) -> String = { lista -> lista.firstOrNull().orEmpty() }
 
-    // ------------------------------------------------------------------ HU 11
+    // HU 11
     /** Agrega un producto al carrito con la cantidad elegida. */
     suspend fun agregarItem(
         idProducto: Long,
@@ -54,7 +54,7 @@ class CarritoRepositorio(
             formatearMensajes = primerMensaje
         ) { api.agregarAlCarrito(ItemCarritoRequest(productoId = idProducto, cantidad = cantidad)) }
 
-    // ------------------------------------------------------------------ HU 12
+    // HU 12
     /** Ítems del carrito del cliente autenticado. */
     suspend fun obtenerCarrito(): ResultadoApi<List<ItemCarritoResponse>> =
         ejecutarPeticion(
@@ -85,7 +85,7 @@ class CarritoRepositorio(
             )
         }
 
-    // ------------------------------------------------------------------ HU 13
+    // HU 13
     /**
      * Elimina un ítem del carrito (HU 13).
      *
@@ -118,7 +118,7 @@ class CarritoRepositorio(
         }
     }
 
-    // ------------------------------------------------------------------ HU 14
+    // HU 14
     /** Total del carrito calculado por Spring Boot. */
     suspend fun obtenerTotal(): ResultadoApi<CarritoTotalResponse> =
         ejecutarPeticion(

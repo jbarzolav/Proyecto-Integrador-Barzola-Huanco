@@ -7,7 +7,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * R1/R3 - Sondeo periódico cancelable.
+ * Sondeo periódico cancelable.
  *
  * Encapsula el único ciclo de sondeo de HU39. Garantiza tres cosas:
  *

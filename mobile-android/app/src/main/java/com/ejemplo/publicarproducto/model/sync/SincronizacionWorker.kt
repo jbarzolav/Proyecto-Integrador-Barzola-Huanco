@@ -15,7 +15,7 @@ import kotlinx.coroutines.CancellationException
  * - Ante un rechazo definitivo del servidor no reintenta.
  * - Ante una sesión expirada detiene la sincronización (las operaciones quedan
  *   esperando a que el usuario vuelva a entrar).
- * - AUD-02: ante un fallo inesperado (por ejemplo, cuando no hay contenedor
+ * - ante un fallo inesperado (por ejemplo, cuando no hay contenedor
  *   inicializado o cualquier excepción no prevista del servicio) no deja
  *   escapar la excepción: pide un reintento. Así la operación de la cola
  *   persistente no se queda en EN_CURSO y se vuelve a intentar más tarde en
@@ -40,7 +40,7 @@ class SincronizacionWorker(
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            // AUD-02: la operación sigue en la cola; WorkManager debe volver
+            // la operación sigue en la cola; WorkManager debe volver
             // a intentarlo y no dejarla marcada permanentemente EN_CURSO.
             Result.retry()
         }

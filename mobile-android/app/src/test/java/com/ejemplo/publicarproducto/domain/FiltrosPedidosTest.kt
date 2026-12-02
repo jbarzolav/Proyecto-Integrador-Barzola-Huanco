@@ -40,13 +40,13 @@ class FiltrosPedidosTest {
         pedido(3, fecha = "2024-07-20T18:30:00", total = "200.00".toBigDecimal(), estado = "CANCELADO")
     )
 
-    // ------------------------------------------------------------ sin filtros
+    // sin filtros
     @Test
     fun sinFiltrosDevuelveTodosLosPedidos() {
         assertEquals(listOf(1L, 2L, 3L), FiltrosPedidos().filtrar(pedidos).map { it.idPedido })
     }
 
-    // --------------------------------------------------------------- estado
+    // estado
     @Test
     fun elFiltroPorEstadoIgnoraMayusculasYMinusculas() {
         val filtrados = FiltrosPedidos(estado = "entregado").filtrar(pedidos)
@@ -66,7 +66,7 @@ class FiltrosPedidosTest {
         assertTrue(FiltrosPedidos(estado = "REGISTRADO").filtrar(lista).isEmpty())
     }
 
-    // --------------------------------------------------------------- fechas
+    // fechas
     @Test
     fun laFechaLimiteInferiorEstaIncluida() {
         val filtrados = FiltrosPedidos(desde = "2024-05-01").filtrar(pedidos)
@@ -101,7 +101,7 @@ class FiltrosPedidosTest {
         assertTrue(FiltrosPedidos(hasta = "2030-01-01").filtrar(conFechaNula).isEmpty())
     }
 
-    // --------------------------------------------------------------- precios
+    // precios
     @Test
     fun unTotalNuloSeExcluyeSoloCuandoHayFiltroDePrecio() {
         val conTotalNulo = listOf(pedido(9, fecha = "2024-05-01T10:00:00", total = null, estado = "REGISTRADO"))
@@ -148,7 +148,7 @@ class FiltrosPedidosTest {
         assertEquals(listOf(1L, 2L, 3L), FiltrosPedidos(montoMin = "abc").filtrar(pedidos).map { it.idPedido })
     }
 
-    // ------------------------------------------------------- combinaciones
+    // combinaciones
     @Test
     fun losCamposEnBlancoNoFiltranNada() {
         val enBlanco = FiltrosPedidos(estado = " ", desde = "", hasta = "  ", montoMin = "", montoMax = " ")
@@ -183,7 +183,7 @@ class FiltrosPedidosTest {
         assertEquals(listOf(1L, 2L, 3L), filtrados.map { it.idPedido })
     }
 
-    // ------------------------------------------------------------ validación
+    // validación
     @Test
     fun sinFiltrosLaValidacionEsNull() {
         assertNull(FiltrosPedidos().errorDeValidacion())

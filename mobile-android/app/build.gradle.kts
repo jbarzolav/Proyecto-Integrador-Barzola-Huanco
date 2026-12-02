@@ -5,13 +5,13 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-// En debug, el emulador Android accede al backend local de la PC por 10.0.2.2.
+// En este entorno local, el emulador Android accede al backend Spring de la PC por 10.0.2.2.
 // PULGATEC_BASE_URL o -PpulgatecBaseUrl permiten sobreescribir la URL en ambos tipos de build.
 val pulgatecBaseUrlOverride = providers.gradleProperty("pulgatecBaseUrl")
     .orElse(providers.environmentVariable("PULGATEC_BASE_URL"))
     .orNull
 val pulgatecDebugBaseUrl = pulgatecBaseUrlOverride ?: "http://10.0.2.2:9000/"
-val pulgatecReleaseBaseUrl = pulgatecBaseUrlOverride ?: "https://18.224.165.185/"
+val pulgatecReleaseBaseUrl = pulgatecBaseUrlOverride ?: "http://10.0.2.2:9000/"
 val pulgatecAdminBaseUrl = providers.gradleProperty("pulgatecAdminBaseUrl")
     .orElse(providers.environmentVariable("PULGATEC_ADMIN_BASE_URL"))
     .getOrElse("http://10.0.2.2:8001/")
@@ -27,15 +27,14 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
-        // AUD-33 - Desde el emulador, 10.0.2.2 apunta a esta computadora.
-        // En un teléfono físico usa la IP LAN actual de esta computadora.
-        // AUD-33 - URL base configurable del backend de usuario (Spring).
+        // Desde el emulador, 10.0.2.2 apunta a esta computadora.
+        // En un teléfono físico usa la IP LAN actual mediante PULGATEC_BASE_URL.
+        // URL base configurable del backend de usuario (Spring).
         // El backend de administración (Django) conserva su propia URL.
         buildConfigField("String", "BASE_URL", "\"$pulgatecDebugBaseUrl\"")
         buildConfigField("String", "ADMIN_BASE_URL", "\"$pulgatecAdminBaseUrl\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // ---------------------------------------------------------------
         // Grupo C - Pruebas de integración contra el BACKEND REAL.
         //
         // No hay ninguna credencial escrita en el código: la URL y la
@@ -47,7 +46,6 @@ android {
         //   $env:PULGATEC_CORREO_REAL   = "<cuenta de pruebas>"
         //   $env:PULGATEC_PASSWORD_REAL = "<contraseña de pruebas>"
         //   .\gradlew.bat integracionRealDebugAndroidTest -PpermiteEscrituraReal=true
-        // ---------------------------------------------------------------
         testInstrumentationRunnerArguments["urlBaseReal"] =
             (project.findProperty("urlBaseReal") as String?) ?: System.getenv("PULGATEC_URL_REAL") ?: ""
         testInstrumentationRunnerArguments["correoReal"] = System.getenv("PULGATEC_CORREO_REAL") ?: ""
@@ -94,7 +92,7 @@ android {
 
     buildFeatures {
         compose = true
-        // AUD-33 - en AGP 8+ BuildConfig no se genera por defecto; es necesario
+        // en AGP 8+ BuildConfig no se genera por defecto; es necesario
         // para leer BASE_URL y ADMIN_BASE_URL desde el código Kotlin.
         buildConfig = true
     }

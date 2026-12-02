@@ -39,6 +39,11 @@ public class Pedido {
     // Nulos en los pedidos históricos: nunca inferir un cobro por el estado de entrega.
     @Column(unique = true, length = 36)
     private String codigoPedido;
+    /** Agrupa subpedidos creados en una sola confirmación del carrito. */
+    @Column(length = 36)
+    private String checkoutGroupId;
+    @Column(length = 64)
+    private String checkoutFingerprint;
     private Long vendedorId;
     private String estadoPago;
     private LocalDateTime reservaHasta;
@@ -82,6 +87,10 @@ public class Pedido {
         return "EFECTIVO".equals(metodoPago) ? "PENDIENTE_EFECTIVO" : "PENDIENTE_YAPE";
     }
     public String getCodigoPedido() { return codigoPedido; }
+    public String getCheckoutGroupId() { return checkoutGroupId; }
+    public void setCheckoutGroupId(String valor) { checkoutGroupId = valor; }
+    public String getCheckoutFingerprint() { return checkoutFingerprint; }
+    public void setCheckoutFingerprint(String valor) { checkoutFingerprint = valor; }
     public Long getVendedorId() { return vendedorId; }
     public String getEstadoPago() { return estadoPago; }
     public void setEstadoPago(String valor) { estadoPago = valor; }

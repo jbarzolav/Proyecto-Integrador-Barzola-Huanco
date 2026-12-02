@@ -47,7 +47,7 @@ class ChatbotRepositorioTest {
                        "categoria":"Periféricos","imagenUrl":"/img/teclado.png"}]}
     """.trimIndent()
 
-    // ------------------------------------------------------------------ HU 16
+    // HU 16
     @Test
     fun recomendarProductosDevuelveElMensajeYLosProductos() = runBlocking {
         servidor.responder(200, cuerpoExito)
@@ -99,7 +99,7 @@ class ChatbotRepositorioTest {
         assertNull(respuesta.productos)
     }
 
-    // ------------------------------------------------------- errores HTTP
+    // errores HTTP
     @Test
     fun unErrorConMessagesUsaElPrimerMensaje() = runBlocking {
         servidor.responderError(400, "No pude encontrar productos para esa consulta")
@@ -173,7 +173,7 @@ class ChatbotRepositorioTest {
         )
     }
 
-    // ------------------------------------------------------- cancelación
+    // cancelación
     @Test
     fun laCancelacionSePropagaYNoSeConvierteEnResultadoDeError() = runBlocking {
         // Petición que nunca responde: la corrutina queda suspendida en la red.

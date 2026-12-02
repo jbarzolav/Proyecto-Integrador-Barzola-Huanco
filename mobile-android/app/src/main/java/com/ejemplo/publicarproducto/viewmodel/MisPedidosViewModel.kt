@@ -50,9 +50,7 @@ class MisPedidosViewModel : BaseOfflineViewModel() {
     var notificaciones by mutableStateOf<List<NotificacionResponse>>(emptyList())
         private set
 
-    // ------------------------------------------------------------------
     // Filtros de la pantalla (borrador que escribe la interfaz).
-    // ------------------------------------------------------------------
     var filtroEstado by mutableStateOf("")
     var filtroDesde by mutableStateOf("")
     var filtroHasta by mutableStateOf("")

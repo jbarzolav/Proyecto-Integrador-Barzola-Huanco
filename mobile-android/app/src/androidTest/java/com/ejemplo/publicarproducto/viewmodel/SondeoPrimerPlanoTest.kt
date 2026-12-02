@@ -266,7 +266,7 @@ class SondeoPrimerPlanoTest {
             runCurrent()
             assertEquals("Producto nuevo", model.avisoMensaje)
 
-            // R1/M2 - Recreación de la Activity: el ciclo de vida pausa el
+            // Recreación de la Activity: el ciclo de vida pausa el
             // sondeo y, al volver, la memoria de mensajes vistos se conserva.
             enPrincipal { registro.currentState = Lifecycle.State.CREATED }
             runCurrent()

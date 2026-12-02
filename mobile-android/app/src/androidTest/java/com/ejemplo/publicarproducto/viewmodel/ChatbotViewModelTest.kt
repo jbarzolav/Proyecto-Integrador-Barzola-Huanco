@@ -96,7 +96,7 @@ class ChatbotViewModelTest {
                        "categoria":"Periféricos","imagenUrl":"/img/teclado.png"}]}
     """.trimIndent()
 
-    // ------------------------------------------------------------ estado inicial
+    // estado inicial
     @Test
     fun elEstadoInicialEsElDeLaPantalla() {
         val model = registrar(ChatbotViewModel())
@@ -122,7 +122,7 @@ class ChatbotViewModelTest {
         assertFalse(model.enviando)
     }
 
-    // ------------------------------------------------------------- carga
+    // carga
     @Test
     fun duranteLaCargaSeActivaElEstadoDeEnvio() {
         servidor.servidor.enqueue(
@@ -144,7 +144,7 @@ class ChatbotViewModelTest {
         assertEquals(3, model.mensajes.size)
     }
 
-    // ------------------------------------------------------------ éxito
+    // éxito
     @Test
     fun unaRecomendacionAgregaElMensajeYLasTarjetas() {
         servidor.responder(200, cuerpoExito)
@@ -190,7 +190,7 @@ class ChatbotViewModelTest {
         assertTrue("Debe usar el endpoint HU 17: $rutas", rutas.contains("/api/chatbot/consultas-tecnicas"))
     }
 
-    // ------------------------------------------------------- error del repositorio
+    // error del repositorio
     @Test
     fun unErrorConMessagesMuestraElPrimerMensajeDelBackend() {
         servidor.responderError(400, "No pude encontrar productos para esa consulta")
@@ -242,7 +242,7 @@ class ChatbotViewModelTest {
         assertFalse(model.enviando)
     }
 
-    // ------------------------------------------------- ausencia de respuesta
+    // ausencia de respuesta
     @Test
     fun sinRespuestaDelBackendSeMuestraElMensajePorDefecto() {
         servidor.responder(200, """{"mensaje":null,"productos":null}""")
@@ -259,7 +259,7 @@ class ChatbotViewModelTest {
         assertFalse(model.enviando)
     }
 
-    // --------------------------------------------------------- cambios de modo
+    // cambios de modo
     @Test
     fun elModoNoCambiaMientrasSeEnvia() {
         servidor.servidor.enqueue(

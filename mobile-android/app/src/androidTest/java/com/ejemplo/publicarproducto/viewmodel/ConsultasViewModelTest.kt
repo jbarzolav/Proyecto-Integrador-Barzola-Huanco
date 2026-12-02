@@ -126,7 +126,7 @@ class ConsultasViewModelTest {
          "pagina":0,"tamano":20,"totalElementos":1,"totalPaginas":1,"tieneSiguiente":false}
     """.trimIndent()
 
-    // ------------------------------------------------------------ estado inicial
+    // estado inicial
     @Test
     fun elEstadoInicialEsElDeLaPantalla() {
         val model = registrar(ConsultasViewModel())
@@ -144,7 +144,7 @@ class ConsultasViewModelTest {
         assertEquals("", model.texto)
     }
 
-    // ------------------------------------------------------------ carga
+    // carga
     @Test
     fun elEstadoDeCargaSeActivaAlDescargar() {
         servidor.servidor.enqueue(
@@ -196,7 +196,7 @@ class ConsultasViewModelTest {
         assertEquals(1, servidor.peticionesRecibidas())
     }
 
-    // ------------------------------------------------------- errores de carga
+    // errores de carga
     @Test
     fun errorDeConfiguracionUsaElTextoPorCodigo() {
         servidor.responder(400, "{}")
@@ -239,7 +239,7 @@ class ConsultasViewModelTest {
         assertFalse(model.cargando)
     }
 
-    // ------------------------------------------------------- mensajes
+    // mensajes
     @Test
     fun cargarMensajesInvierteElOrdenDelBackend() {
         servidor.responder(200, cuerpoMensajes)
@@ -305,7 +305,7 @@ class ConsultasViewModelTest {
         assertFalse(model.cargandoMensajes)
     }
 
-    // ------------------------------------------------------------ envío
+    // envío
     @Test
     fun enviarConsultaUsaElPostDeConversaciones() {
         servidor.responder(200, cuerpoConfiguracion)

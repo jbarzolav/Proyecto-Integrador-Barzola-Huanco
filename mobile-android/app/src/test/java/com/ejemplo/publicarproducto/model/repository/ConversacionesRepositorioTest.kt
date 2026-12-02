@@ -78,7 +78,7 @@ class ConversacionesRepositorioTest {
             fecha = "2026-01-01T10:00:00"
         )
 
-    // ------------------------------------------------------------------ HU 38
+    // HU 38
     @Test
     fun configuracionUsaSuRuta() = runBlocking {
         servidor.responder(200, cuerpoConfiguracion)
@@ -232,7 +232,7 @@ class ConversacionesRepositorioTest {
         assertTrue("Debe enviar la respuesta: $cuerpo", cuerpo.contains("\"mensaje\":\"Sí, quedan 2\""))
     }
 
-    // ------------------------------------------------------- errores HTTP
+    // errores HTTP
     @Test
     fun errorHttpSinMessagesUsaElTextoPorCodigo() = runBlocking {
         servidor.responder(400, "{}")
@@ -295,7 +295,7 @@ class ConversacionesRepositorioTest {
         )
     }
 
-    // ------------------------------------------------------- cancelación
+    // cancelación
     @Test
     fun laCancelacionSePropagaYNoSeConvierteEnResultadoDeError() = runBlocking {
         servidor.servidor.enqueue(

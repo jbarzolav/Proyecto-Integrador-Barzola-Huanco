@@ -11,16 +11,31 @@ import com.google.gson.Gson
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
+import java.util.UUID
 
 class PagoGrupoViewModel : ViewModel() {
     private val repo = com.ejemplo.publicarproducto.model.repository.PagoGrupoRepositorio()
     var pago by mutableStateOf<PagoGrupo?>(null); private set
+    var pagos by mutableStateOf<List<PagoGrupo>>(emptyList()); private set
     var ocupado by mutableStateOf(false); private set
     var error by mutableStateOf<String?>(null); private set
     private var idsPendientesDeRetirar by mutableStateOf<List<Long>>(emptyList())
     val requiereRetiroCarrito: Boolean get() = idsPendientesDeRetirar.isNotEmpty()
     private var lineasPendientesRestaurar by mutableStateOf<List<ItemCarritoResponse>>(emptyList())
     val requiereRestaurarCarrito: Boolean get() = lineasPendientesRestaurar.isNotEmpty()
+    private var claveCheckoutPendiente: String? = null
+    private var huellaCheckoutPendiente: String? = null
+
+    private fun actualizarPago(resultado: PagoGrupo) {
+        pago = resultado
+        pagos = if (pagos.any { it.idPedido == resultado.idPedido }) {
+            pagos.map { if (it.idPedido == resultado.idPedido) resultado else it }
+        } else listOf(resultado)
+    }
+
+    fun seleccionarPago(idPedido: Long) {
+        pagos.firstOrNull { it.idPedido == idPedido }?.let { pago = it }
+    }
 
     private fun ejecutar(
         accion: suspend () -> PagoGrupo,
@@ -31,7 +46,7 @@ class PagoGrupoViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val resultado = accion()
-                pago = resultado
+                actualizarPago(resultado)
                 despuesDeCrear?.invoke(resultado)
             }
             catch (e: CancellationException) { throw e }
@@ -41,22 +56,56 @@ class PagoGrupoViewModel : ViewModel() {
         }
     }
 
-    fun crear(vendedor:Long, ids:List<Long>, metodoPago:String) {
+    fun crear(lineas:List<ItemCarritoResponse>, metodoPago:String) {
         val compradorId = ProveedorDatos.actual.sesion.obtenerUsuarioId()
-        if (compradorId > 0 && compradorId == vendedor) {
+        if (compradorId <= 0) {
+            error = "Inicia sesión de nuevo para verificar tus pedidos antes de comprar."
+            return
+        }
+        if (lineas.any { it.vendedorId == compradorId }) {
             error = "No puedes comprar una publicación de tu propia cuenta."
             return
         }
-        ejecutar(
-            accion = { repo.crear(vendedor,ids,metodoPago) },
-            despuesDeCrear = {
-            // El checkout ya reservó el pedido en el backend. Retiramos del
-            // carrito solo las líneas seleccionadas; el pedido conserva sus
-            // detalles para continuar con el pago y la entrega.
-            idsPendientesDeRetirar = ids.distinct()
-            retirarDelCarrito()
+        val idsCarrito = lineas.mapNotNull { it.id }.distinct()
+        if (idsCarrito.isEmpty() || lineas.any { it.productoId == null }) {
+            error = "No se pudieron identificar los productos seleccionados. Actualiza el carrito."
+            return
+        }
+        if (ocupado) return
+        ocupado = true
+        error = null
+        viewModelScope.launch {
+            try {
+                // Un intento conserva su clave mientras pueda reintentarse;
+                // el backend devuelve los mismos subpedidos si la respuesta
+                // anterior se perdió en la red.
+                val huella = idsCarrito.sorted().joinToString(",") + "|" + metodoPago
+                if (huellaCheckoutPendiente != huella) {
+                    claveCheckoutPendiente = UUID.randomUUID().toString()
+                    huellaCheckoutPendiente = huella
+                }
+                val clave = requireNotNull(claveCheckoutPendiente)
+                val resultados = repo.crearGrupo(idsCarrito, metodoPago, clave)
+                if (resultados.isEmpty()) throw IllegalStateException("El backend no devolvió los pedidos creados")
+                pagos = resultados
+                pago = resultados.first()
+                claveCheckoutPendiente = null
+                huellaCheckoutPendiente = null
+                // El checkout ya reservó el pedido en el backend. Retiramos del
+                // carrito solo las líneas seleccionadas; el pedido conserva sus
+                // detalles para continuar con el pago y la entrega.
+                idsPendientesDeRetirar = idsCarrito
+                retirarDelCarrito()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: HttpException) {
+                error = mensajeCheckout(e)
+            } catch (_: Exception) {
+                error = "No se pudo completar la compra. Comprueba tu conexión y actualiza tus pedidos antes de reintentar."
+            } finally {
+                ocupado = false
             }
-        )
+        }
     }
 
     fun reintentarRetiroDelCarrito() {
@@ -131,11 +180,11 @@ class PagoGrupoViewModel : ViewModel() {
             try {
                 when (val cancelacion = ProveedorDatos.actual.pedidos.cancelarPedido(usuarioId, pedido.idPedido)) {
                     is ResultadoApi.Exito -> {
-                        pago = pedido.copy(
+                        actualizarPago(pedido.copy(
                             estadoPago = "CANCELADO",
                             estadoEntrega = cancelacion.valor.estado ?: "CANCELADO",
                             mensaje = "Reserva cancelada para cambiar el método de pago."
-                        )
+                        ))
                         lineasPendientesRestaurar = lineas
                         if (restaurarLineasEnCarrito()) {
                             finalizarCambioMetodo(alCompletar)
@@ -204,11 +253,12 @@ class PagoGrupoViewModel : ViewModel() {
         lineasPendientesRestaurar = emptyList()
         idsPendientesDeRetirar = emptyList()
         pago = null
+        pagos = emptyList()
         error = null
         alCompletar()
     }
 
-    fun limpiar() { if (!ocupado) { pago=null; error=null } }
+    fun limpiar() { if (!ocupado) { pago=null; pagos=emptyList(); error=null; claveCheckoutPendiente=null; huellaCheckoutPendiente=null } }
 }
 
 private fun mensajeCheckout(e: HttpException): String {

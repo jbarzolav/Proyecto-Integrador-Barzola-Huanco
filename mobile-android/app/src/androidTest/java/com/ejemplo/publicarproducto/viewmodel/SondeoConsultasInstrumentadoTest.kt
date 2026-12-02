@@ -27,7 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * R1/R3 - Sondeo de HU39 contra el servidor real de pruebas.
+ * Sondeo de HU39 contra el servidor real de pruebas.
  *
  * Esta prueba instrumentada verifica, sobre HTTP de verdad (MockWebServer) y
  * con la aplicación en marcha, el contrato del único responsable del sondeo

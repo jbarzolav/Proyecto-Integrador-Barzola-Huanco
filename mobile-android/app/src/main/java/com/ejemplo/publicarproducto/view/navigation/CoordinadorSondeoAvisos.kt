@@ -1,7 +1,7 @@
 package com.ejemplo.publicarproducto.view.navigation
 
 /**
- * R1/R3 - Aplica la regla de arbitraje del sondeo de `GET /api/conversaciones`.
+ * Aplica la regla de arbitraje del sondeo de `GET /api/conversaciones`.
  *
  * La regla [debeSonearAvisosDeConversacion] decide **quién** sondea; este
  * coordinador mantiene el estado necesario para decidir y **aplica** la

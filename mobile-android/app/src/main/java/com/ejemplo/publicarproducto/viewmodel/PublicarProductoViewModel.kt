@@ -146,9 +146,7 @@ class PublicarProductoViewModel(application: Application) :
         uiState = PublicarUiState.Idle
     }
 
-    // ------------------------------------------------------------------
     // Utilidades de imagen
-    // ------------------------------------------------------------------
 
     private fun resolver() = getApplication<Application>().contentResolver
 
@@ -174,9 +172,7 @@ class PublicarProductoViewModel(application: Application) :
         return extensionOk && mimeOk
     }
 
-    // ------------------------------------------------------------------
     // Validación
-    // ------------------------------------------------------------------
 
     private fun validar(): Boolean {
         erroresCampo = ValidadorPublicacion.validar(
@@ -191,9 +187,7 @@ class PublicarProductoViewModel(application: Application) :
         return erroresCampo.isEmpty()
     }
 
-    // ------------------------------------------------------------------
     // Publicar (HU01 + HU02)
-    // ------------------------------------------------------------------
 
     fun publicar() {
         if (!validar()) {

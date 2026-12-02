@@ -26,7 +26,7 @@ import java.math.BigDecimal
  */
 object Mapeadores {
 
-    // ---------- Notificaciones ----------
+    // Notificaciones
 
     fun aEntidad(
         dto: NotificacionResponse,
@@ -81,7 +81,7 @@ object Mapeadores {
         fechaSincronizacion = ahora
     )
 
-    // ---------- Pedidos ----------
+    // Pedidos
 
     fun aEntidad(
         dto: PedidoResponse,

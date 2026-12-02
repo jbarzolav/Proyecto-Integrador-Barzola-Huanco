@@ -296,9 +296,7 @@ class PruebasIntegracionEscrituraBackendReal {
         )
     }
 
-    // ------------------------------------------------------------------
     // Utilidades
-    // ------------------------------------------------------------------
 
     /**
      * Publica un producto de pruebas con stock suficiente y devuelve su

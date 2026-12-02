@@ -38,7 +38,7 @@ class SesionViewModel(application: Application) : AndroidViewModel(application) 
         private set
 
     init {
-        // AUD-19: centraliza la reacción a la expiración del Bearer. El
+        // centraliza la reacción a la expiración del Bearer. El
         // ViewModel no vuelve a publicar SesionExpirada, evitando un ciclo.
         viewModelScope.launch {
             BusEventosSesion.eventos.collect { evento ->

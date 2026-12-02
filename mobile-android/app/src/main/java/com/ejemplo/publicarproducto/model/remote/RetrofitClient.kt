@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit
  */
 object UserApiClient {
 
-    // AUD-33: la URL se configura por variante en BuildConfig.
+    // la URL se configura por variante en BuildConfig.
     private val BASE_URL: String = BuildConfig.BASE_URL
     private const val TIMEOUT_SEGUNDOS = 15L
 

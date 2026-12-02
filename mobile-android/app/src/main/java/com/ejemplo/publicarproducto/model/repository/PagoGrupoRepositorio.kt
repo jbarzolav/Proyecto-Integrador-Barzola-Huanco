@@ -5,6 +5,8 @@ import com.ejemplo.publicarproducto.model.remote.*
 class PagoGrupoRepositorio(private val api: CheckoutApi = UserApiClient.checkoutApi) {
     suspend fun crear(vendedor: Long, items: List<Long>, metodoPago: String) =
         api.crear(SeleccionGrupo(vendedor, items, metodoPago))
+    suspend fun crearGrupo(items: List<Long>, metodoPago: String, claveCheckout: String) =
+        api.crearGrupo(SeleccionCarritoCompleto(items, metodoPago, claveCheckout))
     suspend fun resumen(id: Long) = api.resumen(id)
     suspend fun listarChatsEntrega() = api.listarChatsEntrega()
     suspend fun reintentar(id: Long) = api.reintentar(id)

@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * R1/R3 - Regla de arbitraje del sondeo de HU39.
+ * Regla de arbitraje del sondeo de HU39.
  *
  * El sondeo de `GET /api/conversaciones` debe tener UN solo responsable y solo
  * debe correr con la aplicación EN PRIMER PLANO:
@@ -80,9 +80,7 @@ class ArbitrajeSondeoTest {
         }
     }
 
-    // ---------------------------------------------------------------------
-    // R1/M1 - La pantalla de Consultas solo es responsable si está en pantalla
-    // ---------------------------------------------------------------------
+    // La pantalla de Consultas solo es responsable si está en pantalla
 
     @Test
     fun `la pantalla de Consultas solo es responsable si esta realmente en pantalla`() {
@@ -147,9 +145,7 @@ class ArbitrajeSondeoTest {
         )
     }
 
-    // ---------------------------------------------------------------------
-    // R1/M2 - Qué hacer con el sondeo al salir de la pantalla autenticada
-    // ---------------------------------------------------------------------
+    // Qué hacer con el sondeo al salir de la pantalla autenticada
 
     @Test
     fun `al salir con la sesion abierta solo se pausa y al cerrarla se limpia todo`() {

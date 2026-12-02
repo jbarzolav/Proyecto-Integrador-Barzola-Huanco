@@ -64,7 +64,7 @@ class ProductosRepositorioTest {
          "imagenUrl":"/imagenes/7.png","vendedorId":42,"esDestacado":false}
     """.trimIndent()
 
-    // ------------------------------------------------------------------ HU 05
+    // HU 05
     @Test
     fun listarMisProductosDevuelveLaListaYEnviaElVendedorDeLaSesion() = runBlocking {
         servidor.responder(200, "[$cuerpoProducto]")
@@ -115,7 +115,7 @@ class ProductosRepositorioTest {
         assertTrue((resultado as ResultadoApi.Exito).valor.isEmpty())
     }
 
-    // -------------------------------------------------------------- HU 06/HU 09
+    // HU 06/HU 09
     @Test
     fun buscarEnviaElNombreYElCriterioDeOrden() = runBlocking {
         servidor.responder(200, "[$cuerpoProducto]")
@@ -151,7 +151,7 @@ class ProductosRepositorioTest {
         )
     }
 
-    // ------------------------------------------------------------------ HU 07
+    // HU 07
     @Test
     fun listarCatalogoUsaLaRutaDeCatalogo() = runBlocking {
         servidor.responder(200, "[$cuerpoProducto]")
@@ -175,7 +175,7 @@ class ProductosRepositorioTest {
         )
     }
 
-    // ------------------------------------------------------------------ HU 20
+    // HU 20
     @Test
     fun listarRecomendacionesUsaElTerminoConsultado() = runBlocking {
         servidor.responder(200, "[$cuerpoProducto]")
@@ -212,7 +212,7 @@ class ProductosRepositorioTest {
         )
     }
 
-    // ------------------------------------------------------------------ HU 03
+    // HU 03
     @Test
     fun obtenerProductoUsaLaRutaDeDetalle() = runBlocking {
         servidor.responder(200, cuerpoProducto)
@@ -276,7 +276,7 @@ class ProductosRepositorioTest {
         )
     }
 
-    // ------------------------------------------------------------------ HU 10
+    // HU 10
     @Test
     fun obtenerDisponibilidadUsaLaRutaDeDisponibilidad() = runBlocking {
         servidor.responder(
@@ -290,7 +290,7 @@ class ProductosRepositorioTest {
         assertEquals("/api/productos/7/disponibilidad", servidor.ultimaRuta())
     }
 
-    // ------------------------------------------------------------------ HU 01
+    // HU 01
     @Test
     fun crearProductoCompletaElVendedorYLaImagenPendiente() = runBlocking {
         servidor.responder(200, cuerpoProducto)
@@ -335,7 +335,7 @@ class ProductosRepositorioTest {
         )
     }
 
-    // ------------------------------------------------------------------ HU 02
+    // HU 02
     @Test
     fun subirImagenUsaElMultipartEnLaRutaEsperada() = runBlocking {
         servidor.responder(200, cuerpoProducto)
@@ -396,7 +396,7 @@ class ProductosRepositorioTest {
         )
     }
 
-    // ------------------------------------------------------------------ HU 03
+    // HU 03
     @Test
     fun actualizarProductoUsaElPutYElDuenoDeLaPublicacion() = runBlocking {
         servidor.responder(200, cuerpoProducto)
@@ -459,7 +459,7 @@ class ProductosRepositorioTest {
         )
     }
 
-    // ------------------------------------------------------------------ HU 04
+    // HU 04
     @Test
     fun cambiarEstadoAplicaLaBajaLogica() = runBlocking {
         servidor.responder(200, cuerpoProducto)
@@ -493,12 +493,84 @@ class ProductosRepositorioTest {
 
         assertTrue(resultado is ResultadoApi.Error)
         assertEquals(
+
             "El producto ya no está disponible.",
             (resultado as ResultadoApi.Error).mensaje
         )
     }
 
-    // -------------------------------------------------------------- HU 43/HU 44
+    // HU 19
+    @Test
+    fun gestionarDestacadoEnviaElIndicadorYElVendedor() = runBlocking {
+        servidor.responder(200, cuerpoProducto)
+
+        val resultado = repositorio.gestionarDestacado(idProducto = 7, destacado = true)
+
+        assertTrue("Debería destacar: $resultado", resultado is ResultadoApi.Exito)
+        val peticion = servidor.ultimaPeticion()
+        assertEquals("/api/productos/7/destacado?vendedorId=42", peticion.path)
+        assertEquals("PATCH", peticion.method)
+        val cuerpo = peticion.body.readUtf8()
+        assertTrue(
+            "Debe enviar el destacado: $cuerpo",
+            cuerpo.contains("\"destacado\":true")
+        )
+    }
+
+    @Test
+    fun gestionarDestacadoConservaElMensajePorCodigo() = runBlocking {
+        servidor.responder(500, "{}")
+
+        val resultado = repositorio.gestionarDestacado(idProducto = 7, destacado = false)
+
+        assertTrue(resultado is ResultadoApi.Error)
+        assertEquals(
+            "Error 500: no se pudo actualizar el destacado.",
+            (resultado as ResultadoApi.Error).mensaje
+        )
+    }
+
+    // HU 18
+    @Test
+    fun consultarPlanPremiumUsaLaRutaDelPlan() = runBlocking {
+        servidor.responder(
+            200,
+            """{"nombre":"Premium","descripcion":"Plan destacado","beneficios":["Destacado"]}"""
+        )
+
+        val resultado = repositorio.consultarPlanPremium()
+
+        assertTrue(resultado is ResultadoApi.Exito)
+        assertEquals("/api/planes/premium", servidor.ultimaRuta())
+    }
+
+    @Test
+    fun consultarPlanPremiumConservaElMensajePorCodigo() = runBlocking {
+        servidor.responder(500, "{}")
+
+        val resultado = repositorio.consultarPlanPremium()
+
+        assertTrue(resultado is ResultadoApi.Error)
+        assertEquals(
+            "No se pudo consultar el plan Premium. Error HTTP 500.",
+            (resultado as ResultadoApi.Error).mensaje
+        )
+    }
+
+    @Test
+    fun consultarPlanPremiumSinConexionInformaMantenimiento() = runBlocking {
+        servidor.apagar()
+
+        val resultado = repositorio.consultarPlanPremium()
+
+        assertTrue(resultado is ResultadoApi.Error)
+        assertEquals(
+            MENSAJE_MANTENIMIENTO,
+            (resultado as ResultadoApi.Error).mensaje
+        )
+    }
+
+    // HU 43/HU 44
     @Test
     fun resumenCalificacionesUsaLaRutaDelVendedor() = runBlocking {
         servidor.responder(
@@ -552,7 +624,7 @@ class ProductosRepositorioTest {
         )
     }
 
-    // ------------------------------------------------------------------ sesión
+    // sesión
     @Test
     fun sinSesionElErrorConservaElMensajeDeInicioDeSesion() = runBlocking {
         val repositorioSinSesion = ProductosRepositorio(servidor.api) { 0L }

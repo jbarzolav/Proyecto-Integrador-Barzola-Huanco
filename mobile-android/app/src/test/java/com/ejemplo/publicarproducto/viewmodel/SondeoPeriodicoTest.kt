@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * R1/R3 - Ciclo del sondeo periódico de HU39.
+ * Ciclo del sondeo periódico de HU39.
  *
  * Verifica el contrato del único trabajo de sondeo de la aplicación:
  * - espera el intervalo completo antes de la primera ejecución (el

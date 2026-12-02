@@ -18,7 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * R1/R3 - Cesión del sondeo de HU39 entre los dos responsables.
+ * Cesión del sondeo de HU39 entre los dos responsables.
  *
  * El sondeo de `GET /api/conversaciones` solo puede tener un responsable:
  *
@@ -204,9 +204,7 @@ class AvisosConversacionSondeoTest {
         }
     }
 
-    // ---------------------------------------------------------------------
-    // R1/M2 - Qué se conserva al salir de la pantalla autenticada
-    // ---------------------------------------------------------------------
+    // Qué se conserva al salir de la pantalla autenticada
 
     @Test
     fun laRecreacionDeLaActivityConservaElAvisoYLaMemoriaDeMensajes() = runTest {
@@ -227,7 +225,7 @@ class AvisosConversacionSondeoTest {
             runCurrent()
             assertEquals("Producto nuevo", viewModel.avisoMensaje)
 
-            // R1/M2 - Recreación de la Activity (rotación): la sesión sigue
+            // Recreación de la Activity (rotación): la sesión sigue
             // abierta, así que solo se pausa el sondeo.
             viewModel.pausar()
 
@@ -274,7 +272,7 @@ class AvisosConversacionSondeoTest {
             runCurrent()
             assertEquals("Producto nuevo", viewModel.avisoMensaje)
 
-            // R1/M2 - Salida de la sesión: se limpia todo.
+            // Salida de la sesión: se limpia todo.
             viewModel.detener()
 
             assertNull(

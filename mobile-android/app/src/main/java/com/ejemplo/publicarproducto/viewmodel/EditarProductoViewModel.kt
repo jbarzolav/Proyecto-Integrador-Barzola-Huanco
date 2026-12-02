@@ -63,9 +63,7 @@ class EditarProductoViewModel : ViewModel() {
     val estaRetirado: Boolean
         get() = producto?.estado.equals(ESTADO_RETIRADO, ignoreCase = true)
 
-    // ------------------------------------------------------------------
     // Cambios de campo
-    // ------------------------------------------------------------------
 
     fun onIdChange(v: String) {
         idTexto = v
@@ -108,9 +106,7 @@ class EditarProductoViewModel : ViewModel() {
         uiState = EditarUiState.Idle
     }
 
-    // ------------------------------------------------------------------
     // HU 03 - Cargar producto (GET) y precargar el formulario
-    // ------------------------------------------------------------------
 
     fun agregarFoto(id: Long, uri: android.net.Uri, resolver: android.content.ContentResolver) {
         if (producto?.id != id || estaRetirado || uiState == EditarUiState.Loading) return
@@ -174,9 +170,7 @@ class EditarProductoViewModel : ViewModel() {
         erroresCampo = emptyMap()
     }
 
-    // ------------------------------------------------------------------
     // HU 03 - Guardar cambios (PUT)
-    // ------------------------------------------------------------------
 
     fun guardar() {
         val productoActual = producto
@@ -225,9 +219,7 @@ class EditarProductoViewModel : ViewModel() {
         }
     }
 
-    // ------------------------------------------------------------------
     // HU 04 - Retirar publicación (baja lógica)
-    // ------------------------------------------------------------------
 
     fun pedirConfirmacionRetiro() {
         if (producto == null) {
@@ -276,9 +268,7 @@ class EditarProductoViewModel : ViewModel() {
         }
     }
 
-    // ------------------------------------------------------------------
     // Utilidades
-    // ------------------------------------------------------------------
 
     fun limpiar() {
         producto = null

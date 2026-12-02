@@ -80,7 +80,7 @@ class RecuperacionViewModel : ViewModel() {
         uiState = RecuperacionUiState.Initial
     }
 
-    // ---------------------------------------------------------- paso CORREO
+    // paso CORREO
     fun solicitarCodigo() {
         if (ocupado()) return
         val validaciones = mutableMapOf<String, String>()
@@ -126,7 +126,7 @@ class RecuperacionViewModel : ViewModel() {
         uiState = RecuperacionUiState.Initial
     }
 
-    // ---------------------------------------------------------- paso CODIGO
+    // paso CODIGO
     fun verificarCodigo() {
         if (ocupado()) return
         val limpio = codigo.trim()
@@ -188,7 +188,7 @@ class RecuperacionViewModel : ViewModel() {
         uiState = RecuperacionUiState.Initial
     }
 
-    // ------------------------------------------------------- paso CONTRASENA
+    // paso CONTRASENA
     fun guardarPassword() {
         if (ocupado()) return
         val validaciones = mutableMapOf<String, String>()

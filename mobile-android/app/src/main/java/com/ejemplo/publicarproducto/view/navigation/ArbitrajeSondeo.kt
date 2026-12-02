@@ -1,7 +1,7 @@
 package com.ejemplo.publicarproducto.view.navigation
 
 /**
- * R1/R3 - Regla de arbitraje del sondeo de HU39 (`GET /api/conversaciones`).
+ * Regla de arbitraje del sondeo de HU39 (`GET /api/conversaciones`).
  *
  * El sondeo de conversaciones tiene UN solo responsable en cada momento, y
  * además solo puede correr con la aplicación EN PRIMER PLANO:
@@ -31,7 +31,7 @@ fun debeSonearAvisosDeConversacion(
 ): Boolean = !consultasActiva && appEnPrimerPlano
 
 /**
- * R1/M1 - ¿Es la pantalla de Consultas la responsable del sondeo?
+ * ¿Es la pantalla de Consultas la responsable del sondeo?
  *
  * No basta con que la pestaña activa sea Consultas: cuando se abre una
  * subpantalla sobre ella (detalle de producto, edición, publicación…), la
@@ -49,7 +49,7 @@ fun consultasSonResponsable(estado: EstadoNavegacion): Boolean =
     estado.pestana == IndicesNavegacion.CONSULTAS && estado.enPantallaPrincipal
 
 /**
- * R1/M2 - Qué hay que hacer con el sondeo al salir de la pantalla autenticada.
+ * Qué hay que hacer con el sondeo al salir de la pantalla autenticada.
  */
 enum class AccionAlSalir {
     /**
@@ -65,7 +65,7 @@ enum class AccionAlSalir {
 }
 
 /**
- * R1/M2 - Decide qué hacer con el sondeo al salir de la pantalla autenticada.
+ * Decide qué hacer con el sondeo al salir de la pantalla autenticada.
  *
  * - Sesión abierta (`usuarioActivo = true`): la Activity se recreará, luego
  *   solo se pausa el sondeo y se conserva la memoria de los mensajes vistos.

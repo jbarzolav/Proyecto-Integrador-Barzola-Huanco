@@ -33,7 +33,7 @@ interface AdminApi {
 
 /** Cliente admin distinto del cliente Spring; Authorization usa la sesión única compartida. */
 object AdminApiClient {
-    // AUD-33: la URL se configura por variante en BuildConfig.
+    // la URL se configura por variante en BuildConfig.
     private val BASE_URL: String = BuildConfig.ADMIN_BASE_URL
 
     val api: AdminApi by lazy {

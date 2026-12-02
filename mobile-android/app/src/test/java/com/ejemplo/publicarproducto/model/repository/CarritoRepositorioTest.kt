@@ -39,7 +39,7 @@ class CarritoRepositorioTest {
          "precioUnitario":150.00,"subtotal":300.00,"stockDisponible":5}
     """.trimIndent()
 
-    // ------------------------------------------------------------------ HU 11
+    // HU 11
     @Test
     fun agregarItemUsaElPostDelCarrito() = runBlocking {
         servidor.responder(200, cuerpoItem)
@@ -96,7 +96,7 @@ class CarritoRepositorioTest {
         )
     }
 
-    // ------------------------------------------------------------------ HU 12
+    // HU 12
     @Test
     fun obtenerCarritoDevuelveLosItems() = runBlocking {
         servidor.responder(200, "[$cuerpoItem]")
@@ -184,7 +184,7 @@ class CarritoRepositorioTest {
         )
     }
 
-    // ------------------------------------------------------------------ HU 13
+    // HU 13
     @Test
     fun eliminarItemUsaElDeleteYDevuelveExitoSinCuerpo() = runBlocking {
         servidor.responder(204, "")
@@ -235,7 +235,7 @@ class CarritoRepositorioTest {
         )
     }
 
-    // ------------------------------------------------------------------ HU 14
+    // HU 14
     @Test
     fun obtenerTotalUsaLaRutaDelTotal() = runBlocking {
         servidor.responder(200, """{"total":300.00}""")

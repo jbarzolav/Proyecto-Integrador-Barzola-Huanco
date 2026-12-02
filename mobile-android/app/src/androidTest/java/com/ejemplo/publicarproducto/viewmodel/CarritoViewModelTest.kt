@@ -105,7 +105,7 @@ class CarritoViewModelTest {
             stockDisponible = 5
         )
 
-    // ------------------------------------------------------------------ HU 12
+    // HU 12
     @Test
     fun cargarCarritoMuestraLosItemsYElTotalDelBackend() {
         servidor.responder(200, "[$cuerpoItem]")
@@ -224,7 +224,7 @@ class CarritoViewModelTest {
         assertEquals("No debe cambiar el ítem", 2, model.items.first().cantidad)
     }
 
-    // ------------------------------------------------------------------ HU 13
+    // HU 13
     @Test
     fun eliminarProductoQuitaElItemYRecargaElTotal() {
         servidor.responder(200, "[$cuerpoItem]")
@@ -259,7 +259,7 @@ class CarritoViewModelTest {
         assertEquals("No debe quitar el ítem", 1, model.items.size)
     }
 
-    // ------------------------------------------------------------------ HU 14
+    // HU 14
     @Test
     fun errorAlConsultarElTotalMuestraElMensajeOriginal() {
         servidor.responder(200, "[$cuerpoItem]")

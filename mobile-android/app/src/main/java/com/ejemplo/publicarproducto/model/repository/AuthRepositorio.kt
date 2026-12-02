@@ -47,7 +47,7 @@ class AuthRepositorio(
     private val sesion: SessionManager,
 ) {
 
-    // ------------------------------------------------------------ HU 21
+    // HU 21
     /** Inicia sesión y, solo en éxito, persiste token/identidad/permisos. */
     suspend fun iniciarSesion(correo: String, password: String): ResultadoApi<LoginResponse> {
         val resultado = ejecutarPeticion(
@@ -69,7 +69,7 @@ class AuthRepositorio(
         return resultado
     }
 
-    // ------------------------------------------------------------ HU 26
+    // HU 26
     /** Crea la cuenta. No inicia sesión por sí mismo: decide el ViewModel. */
     suspend fun registrar(request: RegistroRequest): ResultadoApi<AuthMessageResponse> =
         ejecutarPeticion(
@@ -85,7 +85,7 @@ class AuthRepositorio(
             leerMensajes = { it == 400 || it == 409 }
         ) { api.registro(request) }
 
-    // ------------------------------------------------------------ HU 23
+    // HU 23
     /**
      * Identidad y permisos vigentes en el backend. NO persiste la respuesta:
      * la actualización local la decide el ViewModel tras la guarda de token.
@@ -106,7 +106,7 @@ class AuthRepositorio(
             leerMensajes = { true }
         ) { api.cerrarSesion() }
 
-    // ------------------------------------------------- acceso a la sesión
+    // acceso a la sesión
     fun token(): String? = sesion.obtenerToken()
 
     fun haySesion(): Boolean = sesion.haySesion()
@@ -128,7 +128,7 @@ class AuthRepositorio(
         return usuarioId
     }
 
-    // ------------------------------------------------------------ HU 22
+    // HU 22
     suspend fun solicitarRecuperacion(correo: String): ResultadoApi<RecuperacionResponse> =
         ejecutarPeticion(
             sinRed = "No hay conexión con el servidor.",
@@ -174,7 +174,7 @@ class AuthRepositorio(
             api.restablecer(RestablecerRequest(token, password, confirmacion))
         }
 
-    // ------------------------------------------------------- HU 27 / HU 28
+    // HU 27 / HU 28
     suspend fun obtenerPerfil(): ResultadoApi<PerfilUsuarioResponse> =
         ejecutarPeticion(
             sinRed = "No se pudo conectar con el servidor.",
@@ -209,7 +209,7 @@ class AuthRepositorio(
         return resultado
     }
 
-    // ---------------------------------------------------------------- HU 30
+    // HU 30
     /**
      * Sube la foto del perfil. El repositorio arma el `MultipartBody.Part`
      * para que el ViewModel no dependa de Retrofit.
@@ -228,7 +228,7 @@ class AuthRepositorio(
         ) { api.actualizarFotoPerfil(archivo) }
     }
 
-    // ---------------------------------------------------------------- HU 29
+    // HU 29
     suspend fun obtenerPerfilVendedor(): ResultadoApi<PerfilVendedorResponse> =
         ejecutarPeticion(
             sinRed = "No hay conexión con el servidor.",
@@ -243,7 +243,7 @@ class AuthRepositorio(
             porCodigo = { "No se pudo guardar la información. Inténtalo de nuevo." }
         ) { api.guardarPerfilVendedor(request) }
 
-    // ------------------------------------------------------------ HU 21
+    // HU 21
     /** Persiste la sesión local sin contraseña (la decide el Bearer). */
     private fun guardarSesion(respuesta: LoginResponse) {
         sesion.guardarSesion(

@@ -46,9 +46,7 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
     var estado by mutableStateOf<PerfilUiState>(PerfilUiState.Cargando)
         private set
 
-    // ------------------------------------------------------------
     // HU 28 - edición de datos personales
-    // ------------------------------------------------------------
     var editando by mutableStateOf(false)
         private set
     var nombre by mutableStateOf("")
@@ -157,9 +155,7 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    // ------------------------------------------------------------
     // HU 29 - perfil comercial del vendedor
-    // ------------------------------------------------------------
     var cargandoVendedor by mutableStateOf(false)
         private set
     var perfilVendedor by mutableStateOf<PerfilVendedorResponse?>(null)
@@ -314,9 +310,7 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    // ============================================================
     // HU 28 - editar datos personales
-    // ============================================================
     fun iniciarEdicion() {
         val perfil = (estado as? PerfilUiState.Exito)?.perfil ?: return
         nombre = perfil.nombre.orEmpty()
@@ -429,9 +423,7 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    // ============================================================
     // HU 29 - perfil comercial del vendedor
-    // ============================================================
     fun cargarPerfilVendedor() {
         cargandoVendedor = true
         avisoVendedor = null

@@ -46,7 +46,7 @@ class ConversacionesRepositorio(
     /** El chatbot y las consultas muestran solo el primer mensaje. */
     private val primerMensaje: (List<String>) -> String = { lista -> lista.firstOrNull().orEmpty() }
 
-    // ------------------------------------------------------------------ HU 38
+    // HU 38
     /** Configuración de las consultas (longitud máxima del mensaje). */
     suspend fun configuracion(): ResultadoApi<ConfiguracionConsultas> =
         ejecutarPeticion(
@@ -123,7 +123,7 @@ class ConversacionesRepositorio(
             formatearMensajes = primerMensaje
         ) { api.consultar(ConsultaRequest(productoId = productoId, mensaje = mensaje)) }
 
-    // ------------------------------------------------------------------ HU 39
+    // HU 39
     /** HU 39 - Responde una conversación (`POST /api/conversaciones/{id}/mensajes`). */
     suspend fun responderConsulta(
         idConversacion: Long,

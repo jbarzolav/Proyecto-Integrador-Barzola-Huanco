@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 /**
  * HU 39 - sondea conversaciones y publica avisos por mensajes entrantes nuevos.
  *
- * R1/R3 - Único responsable del sondeo CUANDO LA PESTAÑA DE CONSULTAS NO ESTÁ
+ * Único responsable del sondeo CUANDO LA PESTAÑA DE CONSULTAS NO ESTÁ
  * ACTIVA Y LA APLICACIÓN ESTÁ EN PRIMER PLANO.
  *
  * El sondeo de `GET /api/conversaciones` solo puede tener un responsable:
@@ -91,7 +91,7 @@ class AvisosConversacionViewModel(
     }
 
     /**
-     * R1/R3 - Detiene el sondeo de este ViewModel.
+     * Detiene el sondeo de este ViewModel.
      *
      * Se cancela el trabajo en curso (no hay peticiones HTTP) y se conserva
      * la memoria de los mensajes vistos para no perder avisos.

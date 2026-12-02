@@ -21,7 +21,7 @@ class FavoritosRepositorio(
     private val api: ProductoApi,
 ) {
 
-    // ------------------------------------------------------- HU 31 / HU 32
+    // HU 31 / HU 32
     /**
      * Favoritos del cliente autenticado.
      *
@@ -42,7 +42,7 @@ class FavoritosRepositorio(
             vacio = { emptyList() }
         ) { api.listarFavoritos() }
 
-    // ------------------------------------------------------------------ HU 35
+    // HU 35
     /** Estado puntual del favorito de un producto. */
     suspend fun consultarEstadoFavorito(
         idProducto: Long,
@@ -52,7 +52,7 @@ class FavoritosRepositorio(
             porCodigo = { "No se pudo consultar el favorito. Inténtalo de nuevo." }
         ) { api.consultarEstadoFavorito(idProducto) }
 
-    // ------------------------------------------------------------------ HU 31
+    // HU 31
     /**
      * Guarda un producto como favorito.
      *
@@ -76,7 +76,7 @@ class FavoritosRepositorio(
         return resultado
     }
 
-    // ------------------------------------------------------- HU 32 / HU 33
+    // HU 32 / HU 33
     /**
      * Quita el favorito; solo se elimina la relación, no el producto.
      *

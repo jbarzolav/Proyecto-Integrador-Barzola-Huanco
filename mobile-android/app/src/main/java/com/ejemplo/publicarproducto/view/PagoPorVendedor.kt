@@ -43,8 +43,9 @@ fun PagoPorVendedor(
     onAbrirCoordinacion: (Long) -> Unit
 ) {
     val vm: PagoGrupoViewModel = viewModel(key = "pagar-$cuenta")
-    var vendedor by rememberSaveable { mutableStateOf<Long?>(null) }
-    var seleccion by rememberSaveable { mutableStateOf(longArrayOf()) }
+    var seleccion by remember(items) {
+        mutableStateOf(items.filter { it.vendedorId != null && (it.stockDisponible ?: 0) >= (it.cantidad ?: 1) }.mapNotNull { it.id }.toLongArray())
+    }
     var idActual by rememberSaveable { mutableStateOf<Long?>(null) }
     var metodo by rememberSaveable { mutableStateOf("YAPE") }
     var codigo by rememberSaveable { mutableStateOf("") }
@@ -84,7 +85,6 @@ fun PagoPorVendedor(
                                 idActual = null
                                 codigo = ""
                                 comentario = ""
-                                vendedor = null
                                 seleccion = longArrayOf()
                                 recargar()
                             }
@@ -114,7 +114,7 @@ fun PagoPorVendedor(
             }
             Text("Confirma tu compra", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                 color = RojoPulgaTecOscuro)
-            Text("Cada vendedor genera un pedido independiente.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Confirma una sola vez. PulgaTec separará la compra en un pedido y un total para cada vendedor.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             items.groupBy { it.vendedorId }.forEach { (id, grupo) ->
                 Card(
@@ -125,7 +125,7 @@ fun PagoPorVendedor(
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
-                            text = "Productos de esta tienda",
+                            text = "Productos de esta tienda · vendedor ${id ?: "sin identificar"}",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = RojoPulgaTecOscuro
@@ -137,15 +137,14 @@ fun PagoPorVendedor(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 val itemId = item.id
-                                val sinStock = item.stockDisponible?.let { it <= 0 } == true
+                                val sinStock = item.stockDisponible?.let { it < (item.cantidad ?: 1) } != false
                                 Checkbox(
-                                    checked = id == vendedor && itemId != null && itemId in seleccion,
+                                    checked = itemId != null && itemId in seleccion,
                                     enabled = id != null && itemId != null && !vm.ocupado && !sinStock,
                                     colors = CheckboxDefaults.colors(checkedColor = AzulProfundoTecsup),
                                     onCheckedChange = { marcado ->
                                         if (itemId != null) {
-                                            val prev = if (vendedor == id) seleccion.toSet() else emptySet()
-                                            vendedor = id
+                                            val prev = seleccion.toSet()
                                             seleccion = (if (marcado) prev + itemId else prev - itemId).toLongArray()
                                         }
                                     }
@@ -187,6 +186,10 @@ fun PagoPorVendedor(
                                 Text("S/ ${item.subtotal}", fontWeight = FontWeight.Bold, color = AzulNocheTecsup)
                             }
                         }
+                        val totalTienda = grupo.filter { it.id in seleccion.toSet() }
+                            .fold(BigDecimal.ZERO) { suma, item -> suma + (item.subtotal ?: BigDecimal.ZERO) }
+                        Text("Subtotal de esta tienda: S/ $totalTienda", fontWeight = FontWeight.Bold,
+                            color = AzulNocheTecsup, modifier = Modifier.align(Alignment.End))
                     }
                 }
             }
@@ -221,13 +224,17 @@ fun PagoPorVendedor(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    val elegidos = items.filter { it.vendedorId == vendedor && it.id in seleccion.toSet() }
-                    val hayElegidosSinStock = elegidos.any { it.stockDisponible?.let { stock -> stock <= 0 } == true }
+                    val idsElegidos = seleccion.toSet()
+                    val elegidos = items.filter { it.id in idsElegidos }
+                    val hayElegidosSinStock = elegidos.any { item ->
+                        val cantidad = item.cantidad ?: 1
+                        item.stockDisponible?.let { it < cantidad } != false
+                    }
                     val total = elegidos.fold(BigDecimal.ZERO) { suma, item -> suma + (item.subtotal ?: BigDecimal.ZERO) }
                     Surface(shape = MaterialTheme.shapes.medium, color = AcentoPago) {
                         Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically) {
-                            Text("Total seleccionado", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                            Text("Total de la compra", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
                                 color = RojoPulgaTecOscuro)
                             Text("S/ $total", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold,
                                 color = AzulNocheTecsup)
@@ -238,17 +245,71 @@ fun PagoPorVendedor(
                         shape = MaterialTheme.shapes.medium,
                         colors = ButtonDefaults.buttonColors(containerColor = AzulAccionPago, contentColor = com.ejemplo.publicarproducto.view.theme.GrafitoPulgaTec),
                         enabled = elegidos.isNotEmpty() && !hayElegidosSinStock && !vm.ocupado && !vm.requiereRetiroCarrito,
-                        onClick = {
-                            vendedor?.let { id ->
-                                vm.crear(id, elegidos.mapNotNull { it.id }, metodo)
-                            }
-                        }
+                        onClick = { vm.crear(elegidos, metodo) }
                     ) {
-                        Text(if (vm.ocupado) "Preparando pedido…" else "Reservar y continuar")
+                        Text(if (vm.ocupado) "Confirmando compra…" else "Confirmar compra")
                     }
                 }
             }
         } else {
+            val (tituloConfirmacion, textoSiguientePaso) = when {
+                pago.estadoEntrega == "CANCELADO" || pago.estadoPago == "CANCELADO" ->
+                    "Pedido cancelado" to "Este pedido ya no está activo. Puedes consultar el historial de tus compras."
+                pago.estadoPago == "REEMBOLSADO" ->
+                    "Reembolso realizado" to "El reembolso de este pedido fue registrado."
+                pago.estadoPago == "RECHAZADO" ->
+                    "El pago necesita atención" to "Revisa las instrucciones para enviar nuevamente los datos del comprobante."
+                pago.estadoPago == "PAGADO" ->
+                    "¡Pedido registrado con éxito!" to "El pago está confirmado. Puedes continuar la coordinación de la entrega desde tus pedidos."
+                pago.metodoPago == "EFECTIVO" ->
+                    "¡Pedido registrado con éxito!" to "El pedido fue enviado al vendedor. Cuando lo acepte, podrán coordinar la entrega y pagar al recibirlo."
+                !pago.codigoOperacion.isNullOrBlank() && pago.estadoPago == "PENDIENTE_YAPE" ->
+                    "¡Pedido registrado con éxito!" to "Tu comprobante fue enviado. El vendedor debe confirmar el pago para continuar."
+                else ->
+                    "¡Pedido registrado con éxito!" to "Sigue las instrucciones de pago para que el vendedor pueda confirmar tu pedido."
+            }
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = AcentoPago,
+                shape = MaterialTheme.shapes.large
+            ) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        tituloConfirmacion,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = RojoPulgaTecOscuro
+                    )
+                    Text(textoSiguientePaso, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (vm.pagos.size > 1) {
+                        Text(
+                            "Tu compra se organizó en ${vm.pagos.size} pedidos, uno por tienda.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            if (vm.pagos.size > 1) {
+                Text("Pedidos de tu compra", style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold, color = RojoPulgaTecOscuro)
+                vm.pagos.forEachIndexed { indice, pedido ->
+                    val seleccionado = pedido.idPedido == pago.idPedido
+                    OutlinedButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { vm.seleccionarPago(pedido.idPedido) },
+                        shape = MaterialTheme.shapes.medium,
+                        border = androidx.compose.foundation.BorderStroke(
+                            if (seleccionado) 2.dp else 1.dp,
+                            if (seleccionado) AzulProfundoTecsup else BordePago
+                        )
+                    ) {
+                        Text("Pedido ${indice + 1} · ${pedido.moneda} ${pedido.total} · ${estadoLegible(pedido.estadoPago)}")
+                    }
+                }
+                Text("Cada tienda gestiona su pago por separado.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.large,
@@ -262,7 +323,6 @@ fun PagoPorVendedor(
                         color = RojoPulgaTecOscuro)
                     Text("Método de pago: ${if (pago.metodoPago == "EFECTIVO") "Efectivo" else "Yape"}", color = RojoPulgaTecOscuro)
                     Text("Estado del pago: ${estadoLegible(pago.estadoPago)}", fontWeight = FontWeight.Bold, color = AzulNocheTecsup)
-                    pago.mensaje?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 }
             }
 
@@ -273,7 +333,6 @@ fun PagoPorVendedor(
                     onClick = {
                         vm.reintentarRestauracionCarrito {
                             idActual = null
-                            vendedor = null
                             seleccion = longArrayOf()
                             recargar()
                         }
@@ -281,7 +340,7 @@ fun PagoPorVendedor(
                 ) {
                     Text(if (vm.ocupado) "Restaurando productos…" else "Reintentar devolver productos al carrito")
                 }
-            } else if (
+            } else if (vm.pagos.size <= 1 &&
                 pago.estadoEntrega == "REGISTRADO" &&
                 pago.codigoOperacion.isNullOrBlank() &&
                 pago.estadoPago in listOf("PENDIENTE", "PENDIENTE_YAPE", "PENDIENTE_EFECTIVO", "RECHAZADO")
@@ -389,7 +448,7 @@ fun PagoPorVendedor(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text("Comprobante #${pago.codigoOperacion} registrado con éxito.", fontWeight = FontWeight.Bold,
+                                        Text("Comprobante enviado con éxito.", fontWeight = FontWeight.Bold,
                                             color = RojoPulgaTecOscuro)
                                         pago.comentarioPago?.let { Text("Comentario: $it", style = MaterialTheme.typography.bodySmall) }
                                         Text("Espera a que el vendedor verifique y confirme el cobro.", style = MaterialTheme.typography.bodySmall)

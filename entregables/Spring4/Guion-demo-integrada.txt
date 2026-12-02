@@ -1,0 +1,17 @@
+INTRO
+Presentamos PulgaTec, una plataforma de compra y venta con experiencias para Android y web, acompañadas por un panel administrativo desarrollado en Django.
+
+WEB_PUENTE
+Continuamos en la tienda web: el catálogo, las compras y la coordinación también se consultan desde el navegador.
+
+WEB
+La web abre con el inicio de sesión y conduce al espacio de compra. En la portada se encuentra el catálogo, con publicaciones, categorías y controles para buscar o explorar productos. Al abrir una publicación se ven sus fotos, precio, unidades disponibles, descripción y opciones para contactar al vendedor o añadir al carrito. En Mis compras el usuario revisa sus pedidos registrados y puede abrir el detalle. La pantalla muestra el número del pedido, los artículos, cantidades, precio total y el estado que corresponde. Desde ahí puede volver a las acciones disponibles para continuar el seguimiento. El perfil personal reúne los datos de la cuenta y permite acceder a distintas funciones desde la navegación principal. El menú organiza apartados de compras y ventas, consultas, coordinación, publicaciones y alertas de stock. En las vistas de coordinación aparecen las conversaciones asociadas a la entrega, de modo que comprador y vendedor pueden retomar los mensajes del pedido desde la web. También se muestran notificaciones y consultas en apartados separados para encontrar con claridad los avisos y preguntas. El recorrido web complementa la experiencia móvil: permite consultar información desde un navegador, revisar pedidos, acceder a la ficha del producto y continuar la conversación. Al cerrar esta sección, pasamos al panel Django para ver las herramientas de administración que supervisan el funcionamiento del marketplace.
+
+DJANGO_PUENTE
+Pasamos al panel administrativo de Django para revisar la actividad de PulgaTec.
+
+DJANGO
+El panel administrativo de PulgaTec está construido con Django. Tras ingresar, el tablero ofrece acceso a los módulos de gestión. En la sección de usuarios se consultan las cuentas registradas y sus datos. Los registros de auditoría presentan acciones realizadas en el sistema y permiten revisar la actividad administrativa. El módulo de pedidos reúne operaciones de compra con sus estados e información asociada. Esto facilita ubicar cada registro cuando se necesita supervisar una operación. La sección de alertas de stock ayuda a localizar publicaciones que requieren atención por sus existencias. El administrador también puede consultar los filtros y el detalle de cada registro para dar seguimiento al proceso. El menú lateral mantiene estas herramientas ordenadas y permite cambiar entre usuarios, auditoría, pedidos y stock. Así, Django aporta una vista de administración para gestionar y observar la plataforma, mientras Android y la web concentran las interacciones de comprador y vendedor. La demo muestra las pantallas disponibles en este entorno y cierra el recorrido con los tres componentes del proyecto.
+
+CIERRE
+Con esto finaliza la demo de PulgaTec. Android y web muestran las funciones de compra y venta; Django permite supervisar usuarios, pedidos, auditoría y stock. Los tres perfiles forman parte de una misma solución.

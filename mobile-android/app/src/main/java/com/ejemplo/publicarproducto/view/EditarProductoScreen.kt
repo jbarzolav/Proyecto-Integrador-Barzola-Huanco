@@ -98,9 +98,7 @@ fun EditarProductoScreen(
             )
         }
 
-        // --------------------------------------------------------------
         // Formulario (solo si hay producto cargado)
-        // --------------------------------------------------------------
         if (viewModel.producto != null) {
             val producto = viewModel.producto!!
             val fotos = producto.imagenes.orEmpty().ifEmpty { listOfNotNull(producto.imagenUrl?.takeIf { it.isNotBlank() }) }
@@ -237,9 +235,7 @@ fun EditarProductoScreen(
             }
         }
 
-        // --------------------------------------------------------------
         // Retroalimentación
-        // --------------------------------------------------------------
         when (val state = viewModel.uiState) {
             is EditarUiState.Loading -> {
                 Row(
@@ -281,9 +277,7 @@ fun EditarProductoScreen(
     }
     }
 
-    // --------------------------------------------------------------
     // HU 04 - Diálogo de confirmación antes de retirar
-    // --------------------------------------------------------------
     if (viewModel.mostrarDialogoRetiro) {
         AlertDialog(
             onDismissRequest = viewModel::cancelarRetiro,

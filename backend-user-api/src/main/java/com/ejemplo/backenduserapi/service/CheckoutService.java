@@ -7,6 +7,9 @@ import com.ejemplo.backenduserapi.repository.YapeVendedorRepository;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
@@ -102,6 +105,103 @@ public class CheckoutService {
         // vendedores que aún esperan su checkout.
         items.forEach(em::remove);
         return vista(p);
+    }
+
+    /**
+     * Confirma varias tiendas con una sola petición. Cada vendedor recibe un
+     * pedido propio, conservando su subtotal, reserva y flujo de pago. La
+     * clave hace idempotentes los reintentos cuando la respuesta HTTP se pierde.
+     */
+    public List<Vista> iniciarGrupo(Usuario u, List<Long> ids, String metodoPago, String claveCheckout) {
+        if (ids == null || ids.isEmpty() || ids.contains(null) || new HashSet<>(ids).size() != ids.size())
+            throw new ResponseStatusException(BAD_REQUEST, "Selección de carrito inválida");
+        final String grupo;
+        try {
+            grupo = UUID.fromString(Objects.requireNonNullElse(claveCheckout, "").trim()).toString();
+        } catch (RuntimeException ex) {
+            throw new ResponseStatusException(BAD_REQUEST, "La clave de compra no es válida");
+        }
+
+        String metodo = normalizarMetodo(metodoPago);
+        String huella = huella(ids, metodo);
+        // Serializa dos reintentos del mismo comprador antes de comprobar si
+        // la operación ya se había confirmado.
+        em.find(Usuario.class, u.getId(), LockModeType.PESSIMISTIC_WRITE);
+        List<Pedido> previos = em.createQuery(
+                "select distinct p from Pedido p where p.clienteId=:cliente and p.checkoutGroupId=:grupo order by p.vendedorId",
+                Pedido.class)
+                .setParameter("cliente", u.getId())
+                .setParameter("grupo", grupo)
+                .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+                .getResultList();
+        if (!previos.isEmpty()) {
+            if (previos.stream().anyMatch(p -> !Objects.equals(p.getCheckoutFingerprint(), huella)))
+                throw new ResponseStatusException(CONFLICT, "La clave de compra ya fue usada con otros productos");
+            return previos.stream().map(CheckoutService::vista).toList();
+        }
+
+        List<ItemCarrito> items = em.createQuery(
+                "select i from ItemCarrito i where i.carrito.clienteId=:cliente and i.id in :ids order by i.producto.id",
+                ItemCarrito.class)
+                .setParameter("cliente", u.getId())
+                .setParameter("ids", ids)
+                .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+                .getResultList();
+        if (items.size() != ids.size())
+            throw new ResponseStatusException(BAD_REQUEST, "Uno o más productos ya no están en tu carrito");
+        if (items.stream().anyMatch(i -> i.getProducto().getVendedorId() == null))
+            throw new ResponseStatusException(CONFLICT, "No se pudo identificar al vendedor de un producto");
+        if (items.stream().anyMatch(i -> Objects.equals(i.getProducto().getVendedorId(), u.getId())))
+            throw new ExperienciaCompraException(FORBIDDEN, "No puedes comprar tus propias publicaciones.");
+
+        Map<Long, List<ItemCarrito>> porVendedor = new TreeMap<>();
+        for (ItemCarrito item : items)
+            porVendedor.computeIfAbsent(item.getProducto().getVendedorId(), ignored -> new ArrayList<>()).add(item);
+
+        // Valida previamente la configuración Yape de todos los vendedores;
+        // si uno no está listo, no se crea parcialmente ningún pedido.
+        Map<Long, String> yapePorVendedor = new HashMap<>();
+        if ("YAPE".equals(metodo))
+            for (Long vendedorId : porVendedor.keySet())
+                yapePorVendedor.put(vendedorId, numeroYape(vendedorId, metodo));
+
+        List<Pedido> creados = new ArrayList<>();
+        LocalDateTime ahora = LocalDateTime.now();
+        for (var entrada : porVendedor.entrySet()) {
+            Long vendedorId = entrada.getKey();
+            Pedido pedido = new Pedido(u.getId(), ahora);
+            pedido.iniciarCheckout(vendedorId, metodo);
+            pedido.setCheckoutGroupId(grupo);
+            pedido.setCheckoutFingerprint(huella);
+            pedido.setTelefonoYape(yapePorVendedor.get(vendedorId));
+            for (ItemCarrito item : entrada.getValue()) {
+                DetallePedido detalle = new DetallePedido(pedido, item.getProducto(), item.getCantidad(), item.getPrecioUnitario());
+                detalle.setItemOrigenId(item.getId());
+                pedido.getDetalles().add(detalle);
+                pedido.setTotal(pedido.getTotal().add(detalle.getSubtotal()));
+            }
+            validarReserva(pedido);
+            em.persist(pedido);
+            creados.add(pedido);
+        }
+        // El carrito se vacía al registrar la compra, sin esperar a que el
+        // vendedor acepte el pedido ni a que el pago quede confirmado. Al ser
+        // la misma transacción, nunca queda creado el pedido con sus líneas
+        // todavía activas en el carrito si la operación termina correctamente.
+        items.forEach(em::remove);
+        em.flush();
+        creados.forEach(notificaciones::notificarNuevaCompra);
+        return creados.stream().map(CheckoutService::vista).toList();
+    }
+
+    private String huella(List<Long> ids, String metodo) {
+        String contenido = ids.stream().sorted().map(String::valueOf).reduce((a, b) -> a + "," + b).orElse("") + "|" + metodo;
+        try {
+            byte[] bytes = MessageDigest.getInstance("SHA-256").digest(contenido.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(bytes);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 no está disponible", ex);
+        }
     }
     /** Yape o efectivo: cualquier otro valor se rechaza antes de tocar el carrito. */
     static String normalizarMetodo(String metodoPago) {

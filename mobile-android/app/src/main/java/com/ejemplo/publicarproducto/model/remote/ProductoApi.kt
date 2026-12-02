@@ -288,10 +288,8 @@ interface ProductoApi {
 
 
 
-    // ------------------------------------------------------------------
     // HU 57 - Métricas de ventas del vendedor.
     // El backend deriva al vendedor de la sesión: no se envía su identidad.
-    // ------------------------------------------------------------------
 
     @GET("api/vendedores/me/metricas/ventas")
     suspend fun obtenerMetricasVentas(
@@ -300,9 +298,7 @@ interface ProductoApi {
         @Query("compararPeriodoAnterior") compararPeriodoAnterior: Boolean? = null
     ): Response<MetricasVentasResponse>
 
-    // ------------------------------------------------------------------
     // HU 58 - Umbrales de stock y avisos de stock bajo del vendedor.
-    // ------------------------------------------------------------------
 
     /** Panel: publicaciones propias con su umbral y estado de stock. */
     @GET("api/vendedores/me/umbrales-stock")

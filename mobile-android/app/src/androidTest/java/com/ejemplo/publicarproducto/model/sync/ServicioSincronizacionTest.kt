@@ -376,9 +376,7 @@ class ServicioSincronizacionTest {
         assertEquals("REGISTRADO", pedido.estado)
     }
 
-    // ------------------------------------------------------------------
     // HU 58 - Umbral de stock (misma cola persistente existente).
-    // ------------------------------------------------------------------
 
     /** Publicación propia con un umbral propuesto en el dispositivo. */
     private suspend fun guardarPublicacionConUmbralPendiente() {

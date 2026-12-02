@@ -41,7 +41,7 @@ class ChatbotRepositorioTest {
                        "categoria":"Periféricos","imagenUrl":"/img/teclado.png"}]}
     """.trimIndent()
 
-    // ------------------------------------------------------------------ HU 16
+    // HU 16
     @Test
     fun recomendarProductosUsaElEndpointDeRecomendaciones() = runBlocking {
         servidor.responder(200, cuerpoExito)
@@ -63,7 +63,7 @@ class ChatbotRepositorioTest {
         )
     }
 
-    // ------------------------------------------------------------------ HU 17
+    // HU 17
     @Test
     fun consultarComponenteTecnicoUsaSuEndpoint() = runBlocking {
         servidor.responder(200, cuerpoExito)
@@ -82,7 +82,7 @@ class ChatbotRepositorioTest {
         )
     }
 
-    // ------------------------------------------------------- errores HTTP
+    // errores HTTP
     @Test
     fun unErrorConMessagesUsaElPrimerMensaje() = runBlocking {
         servidor.responderError(400, "No pude encontrar productos para esa consulta")

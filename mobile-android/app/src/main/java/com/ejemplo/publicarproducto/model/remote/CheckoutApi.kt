@@ -4,6 +4,7 @@ import retrofit2.http.*
 import java.math.BigDecimal
 
 data class SeleccionGrupo(val vendedorId: Long, val itemIds: List<Long>, val metodoPago: String)
+data class SeleccionCarritoCompleto(val itemIds: List<Long>, val metodoPago: String, val claveCheckout: String)
 data class CodigoOperacionYape(val codigoOperacion: String, val comentario: String?)
 data class ResultadoReembolso(val resultado: String)
 data class MotivoRechazo(val motivo: String?)
@@ -25,6 +26,7 @@ data class PagoGrupo(val idPedido: Long, val codigoPedido: String, val vendedorI
 
 interface CheckoutApi {
     @POST("api/pedidos/checkout") suspend fun crear(@Body seleccion: SeleccionGrupo): PagoGrupo
+    @POST("api/pedidos/checkout/grupos") suspend fun crearGrupo(@Body seleccion: SeleccionCarritoCompleto): List<PagoGrupo>
     @POST("api/pedidos/checkout/{id}/reintentar") suspend fun reintentar(@Path("id") id: Long): PagoGrupo
 
     @GET("api/pedidos/{id}/pago") suspend fun verPago(@Path("id") id: Long): PagoGrupo

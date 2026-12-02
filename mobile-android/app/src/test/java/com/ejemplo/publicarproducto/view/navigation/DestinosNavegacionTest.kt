@@ -74,14 +74,12 @@ class DestinosNavegacionTest {
         )
     }
 
-    // ------------------------------------------------------------------
     // R10 - Destino seguro de la pantalla principal.
     //
     // Antes, la rama `else` del `when` de navegación renderizaba Plan
     // Premium para cualquier destino no contemplado: tras una restauración
     // de estado con una versión anterior, el usuario veía una pantalla
     // incorrecta. Ahora un índice desconocido vuelve a Inicio.
-    // ------------------------------------------------------------------
 
     @Test
     fun `un indice desconocido vuelve a la pantalla de inicio`() {

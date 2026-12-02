@@ -415,7 +415,6 @@ class PedidosRepositorio(
         bd.productoDao().borrarUsuario(usuarioId)
     }
 
-    // ==================================================================
     // Checkout (HU 15, HU 41, HU 42 y HU 59.4)
     //
     // Son operaciones EN LÍNEA: no escriben en Room y NO se encolan.
@@ -425,7 +424,6 @@ class PedidosRepositorio(
     // se trata como una compra distinta. Aun así el checkout sigue siendo
     // bloqueante y en línea, para que la interfaz muestre el comprobante
     // apenas el backend responde.
-    // ==================================================================
 
     /**
      * HU 15 - Registra el pedido con `POST /api/pedidos` y devuelve el
@@ -475,9 +473,7 @@ class PedidosRepositorio(
 
 typealias VentasLocales = com.ejemplo.publicarproducto.model.VentasLocales
 
-// ==================================================================
 // HU 45 - Edición de reseñas
-// ==================================================================
 
 /**
  * HU 45 - Coordinación de la edición de una reseña: **Retrofit primero,

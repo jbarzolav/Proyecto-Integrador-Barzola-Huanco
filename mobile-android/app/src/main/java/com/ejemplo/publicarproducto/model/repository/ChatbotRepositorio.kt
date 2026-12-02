@@ -48,7 +48,7 @@ class ChatbotRepositorio(
     /** Texto por código HTTP, idéntico al que ya construía la interfaz. */
     private val porCodigo: (Int) -> String = { SIN_MENSAJES }
 
-    // ------------------------------------------------------------------ HU 16
+    // HU 16
     /**
      * Recomienda productos para la consulta del usuario
      * (`POST /api/chatbot/recomendaciones`).
@@ -61,7 +61,7 @@ class ChatbotRepositorio(
             formatearMensajes = primerMensaje
         ) { api.recomendarProductos(ChatbotRequest(consulta = consulta)) }
 
-    // ------------------------------------------------------------------ HU 17
+    // HU 17
     /**
      * Responde una consulta técnica sobre componentes electrónicos
      * (`POST /api/chatbot/consultas-tecnicas`).

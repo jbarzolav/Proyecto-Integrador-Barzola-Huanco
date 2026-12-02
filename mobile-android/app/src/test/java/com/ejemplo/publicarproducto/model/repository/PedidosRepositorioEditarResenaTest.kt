@@ -50,7 +50,7 @@ class PedidosRepositorioEditarResenaTest {
          "fechaModificacion":"2024-05-03T08:30:00"}
     """.trimIndent()
 
-    // ------------------------------------------------------------ éxito
+    // éxito
     @Test
     fun laEdicionExitosaUsaElPutDeLaResena() = runBlocking {
         servidor.responder(200, cuerpoResena)
@@ -95,7 +95,7 @@ class PedidosRepositorioEditarResenaTest {
         assertEquals("Retrofit debe ir primero: $peticionesAlEscribir", 1, peticionesAlEscribir)
     }
 
-    // ------------------------------------------------------- errores HTTP
+    // errores HTTP
     @Test
     fun unErrorSinMessagesUsaElTextoPorCodigo() = runBlocking {
         servidor.responder(400, "{}")
@@ -204,7 +204,7 @@ class PedidosRepositorioEditarResenaTest {
         assertFalse(error.mensaje.startsWith("No hay conexión"))
     }
 
-    // ------------------------------------------------- fallo de Room (local)
+    // fallo de Room (local)
     @Test
     fun unFalloLocalUsaUnMensajeSeguroParaElUsuario() = runBlocking {
         servidor.responder(200, cuerpoResena)
@@ -234,7 +234,7 @@ class PedidosRepositorioEditarResenaTest {
         )
     }
 
-    // ---------------------------------------------------------- cancelación
+    // cancelación
     @Test
     fun laCancelacionSePropagaYNoSeConvierteEnResultadoDeError() = runBlocking {
         servidor.servidor.enqueue(

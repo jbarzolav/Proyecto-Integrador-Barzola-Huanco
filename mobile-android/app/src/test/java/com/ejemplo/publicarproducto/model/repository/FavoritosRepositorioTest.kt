@@ -33,7 +33,7 @@ class FavoritosRepositorioTest {
         servidor.cerrar()
     }
 
-    // ------------------------------------------------------------------ HU 31
+    // HU 31
     @Test
     fun listarFavoritosUsaLaRutaDelUsuario() = runBlocking {
         servidor.responder(200, "[]")
@@ -69,7 +69,7 @@ class FavoritosRepositorioTest {
         assertEquals("No hay conexión para cargar tus favoritos.", error.mensaje)
     }
 
-    // ------------------------------------------------------------------ HU 35
+    // HU 35
     @Test
     fun consultarEstadoFavoritoUsaLaRutaDeEstado() = runBlocking {
         servidor.responder(200, """{"productoId":7,"favorito":true}""")
@@ -107,7 +107,7 @@ class FavoritosRepositorioTest {
         )
     }
 
-    // ------------------------------------------------------------------ HU 31
+    // HU 31
     @Test
     fun agregarFavoritoUsaElPostDelUsuario() = runBlocking {
         servidor.responder(200, """{"productoId":7,"favorito":true}""")
@@ -158,7 +158,7 @@ class FavoritosRepositorioTest {
         )
     }
 
-    // ------------------------------------------------------------------ HU 33
+    // HU 33
     @Test
     fun quitarFavoritoUsaElDeleteDelUsuario() = runBlocking {
         servidor.responder(204, "")

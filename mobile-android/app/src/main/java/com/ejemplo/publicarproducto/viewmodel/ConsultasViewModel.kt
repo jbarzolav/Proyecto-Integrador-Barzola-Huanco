@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
  * [ConversacionesRepositorio] y conserva únicamente el estado de la
  * pantalla, la selección de la conversación y la paginación.
  *
- * R1/R3 - El ViewModel es el ÚNICO responsable del sondeo de HU39.
+ * El ViewModel es el ÚNICO responsable del sondeo de HU39.
  *
  * Antes coexistían dos sondeos de `GET /api/conversaciones`: el `LaunchedEffect`
  * de la pantalla y el del ViewModel de avisos. Ahora el sondeo vive aquí, con
@@ -105,7 +105,7 @@ class ConsultasViewModel(
     }
 
     /**
-     * R1/R3 - Inicia el sondeo de HU39 (lista de conversaciones y
+     * Inicia el sondeo de HU39 (lista de conversaciones y
      * conversación abierta).
      *
      * Solo hay un sondeo activo: las llamadas posteriores no lo duplican. La
@@ -117,7 +117,7 @@ class ConsultasViewModel(
     }
 
     /**
-     * R1/R3 - Detiene el sondeo de HU39.
+     * Detiene el sondeo de HU39.
      *
      * La cancelación del trabajo no se muestra como error: el `finally` del
      * refresco deja el estado como estaba.
